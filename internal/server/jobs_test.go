@@ -111,3 +111,23 @@ func TestStylesAreListedForTheBoard(t *testing.T) {
 		}
 	}
 }
+
+func TestOverviewAndReportAreServed(t *testing.T) {
+	s := &Server{Project: t.TempDir(), Version: "test", port: 8787, token: testToken}
+	if body := get(t, s, "/api/overview").Body.String(); !strings.Contains(body, `"overview":null`) {
+		t.Fatalf("no overview yet must be null: %s", body)
+	}
+	os.MkdirAll(filepath.Join(s.Project, ".fitting-room"), 0o755)
+	os.WriteFile(filepath.Join(s.Project, ".fitting-room", "overview.json"), []byte(`{"purpose":"Plant care","screens":[{"name":"Home","purpose":"Start"}]}`), 0o644)
+	if body := get(t, s, "/api/overview").Body.String(); !strings.Contains(body, "Plant care") {
+		t.Fatalf("overview not served: %s", body)
+	}
+	rec := get(t, s, "/api/report")
+	if !strings.Contains(rec.Header().Get("Content-Disposition"), "design-report.md") || !strings.Contains(rec.Body.String(), "## What this app does") || !strings.Contains(rec.Body.String(), "Plant care") {
+		t.Fatalf("report must be a download that includes the overview: %s", rec.Body)
+	}
+	os.WriteFile(filepath.Join(s.Project, ".fitting-room", "overview.json"), []byte(`{broken`), 0o644)
+	if body := get(t, s, "/api/overview").Body.String(); !strings.Contains(body, "not valid JSON") {
+		t.Fatalf("a broken file must be explained: %s", body)
+	}
+}

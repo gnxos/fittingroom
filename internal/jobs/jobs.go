@@ -53,7 +53,7 @@ var (
 	ErrNoClaude = errors.New("Claude Code was not found on this machine (the `claude` command)")
 
 	screenRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._ -]{0,80}$`)
-	kinds    = map[string]string{"redesign": "Build looks", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Check the app again", "suggest": "Suggest improvements", "fix": "Repair the queued fixes", "apply": "Apply the chosen look to my project"}
+	kinds    = map[string]string{"scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Build looks", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Check the app again", "suggest": "Suggest improvements", "fix": "Repair the queued fixes", "apply": "Apply the chosen look to my project"}
 )
 
 // Runner runs jobs for one project.
@@ -118,6 +118,10 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 	case "redesign":
 		args := strings.TrimSpace(q.Screen + " " + q.Style)
 		text = "/fitting-room:redesign-screen " + args + "." + notes
+	case "scan":
+		text = "/fitting-room:fitting-room"
+	case "overview":
+		text = "/fitting-room:overview"
 	case "understand":
 		text = "/fitting-room:understand." + notes
 	case "read":

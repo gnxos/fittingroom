@@ -110,6 +110,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/jobs", s.startJob)
 	mux.HandleFunc("GET /api/jobs", s.listJobs)
 	mux.HandleFunc("POST /api/jobs/{id}/cancel", s.cancelJob)
+	mux.HandleFunc("GET /api/overview", s.overviewAPI)
+	mux.HandleFunc("GET /api/report", s.reportAPI)
 	mux.HandleFunc("GET /api/styles", s.stylesAPI)
 	mux.HandleFunc("GET /api/intent", s.getIntent)
 	mux.HandleFunc("PUT /api/intent", s.putIntent)

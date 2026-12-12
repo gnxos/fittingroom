@@ -11,6 +11,7 @@ import (
 	"github.com/gnxos/fittingroom/internal/claims"
 	"github.com/gnxos/fittingroom/internal/datadir"
 	"github.com/gnxos/fittingroom/internal/design"
+	"github.com/gnxos/fittingroom/internal/overview"
 	"github.com/gnxos/fittingroom/internal/snapshot"
 )
 
@@ -58,6 +59,9 @@ func Build(project string) string {
 	fmt.Fprintf(&b, "# Design record\n\nExported %s with Fitting Room. Dates and commits say when each point was confirmed or last changed; a point that is older than the code may no longer hold.\n", time.Now().Format("2006-01-02"))
 	section(&b, "Who uses the app", users, "No confirmed points yet.")
 	section(&b, "How the design feels and what works", feel, "No confirmed points yet.")
+	if o, err := overview.Load(project); err == nil && o != nil {
+		b.WriteString("\n" + o.Markdown())
+	}
 	b.WriteString("\n## Design system\n\n")
 	if c, ok := design.Chosen(project); ok {
 		fmt.Fprintf(&b, "Chosen: **%s** (%s).\n", c.System, c.At)

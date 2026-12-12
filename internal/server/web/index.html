@@ -24,6 +24,9 @@ html,body{overflow-x:clip}
 .stepbtn{font:inherit;color:var(--ink);background:none;border:1px solid transparent;border-radius:8px;padding:8px 16px;cursor:pointer}
 .stepbtn[aria-current=true]{background:var(--panel);border-color:var(--line);font-weight:700}
 .work{border:1px solid var(--accent);border-radius:8px;padding:12px 16px;margin:12px 0;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:13px;color:var(--mute)}
+.ovgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
 .work[hidden]{display:none}
 .doit{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
 .field{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -90,6 +93,8 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
       <div class="stepbox" data-step="understand">
       <div class="warn" id="next" hidden></div>
       <div class="warn" id="chgBanner" hidden></div>
+      <div class="doit"><button class="b main" data-job="scan">Scan the whole app</button><button class="b" data-job="overview">Explain what this app does</button><a class="b" href="/api/report" download>Download the report</a></div>
+      <div id="overview"></div>
       <div class="doit"><button class="b" data-job="read">Read the app again</button><button class="b" data-job="recheck">Check the app again</button><button class="b" data-job="suggest">Suggest improvements</button></div>
       <h2 style="margin-top:12px">Screens</h2>
       <div id="screens"></div>
@@ -375,7 +380,7 @@ document.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => showStep
 showStep(location.hash.slice(1));
 
 let lastJob = null, dismissed = "";
-function refreshAll() { loadStatus(); load(); loadClaims(); loadStyles(); }
+function refreshAll() { loadStatus(); load(); loadClaims(); loadStyles(); loadOverview(); }
 async function pollJobs() {
   let d; try { d = await (await fetch("/api/jobs")).json(); } catch (e) { return; }
   const j = d.current, box = $("work");
@@ -422,6 +427,22 @@ function updateApply() {
   $("apply-go").disabled = !pick;
 }
 $("apply-go").onclick = () => { if (confirm("Claude will edit your project's files on a new git branch. Your current branch stays as it is, and nothing is merged or pushed. Continue?")) runJob("apply", {confirm: true}); };
+
+// What this app does: Claude's written overview, shown as purpose, features, flows and what it could not tell.
+function loadOverview() {
+  fetch("/api/overview").then(r => r.json()).then(d => {
+    const o = d.overview, box = $("overview");
+    if (d.error) { box.innerHTML = `<p class="warn">${esc(d.error)}</p>`; return; }
+    if (!o) { box.innerHTML = `<p class="mute">No overview yet. <b>Explain what this app does</b> makes Claude read your code and screens and write down what the app is for, what it can do, and how people move through it. <b>Scan the whole app</b> captures it, reads it and writes the report in one go.</p>`; return; }
+    const list = a => (a || []).filter(Boolean);
+    box.innerHTML = `<h2>What this app does</h2><p>${esc(o.purpose || "")}</p>`
+      + (list(o.users).length ? `<p class="mute"><b>Who uses it:</b> ${list(o.users).map(esc).join("; ")}</p>` : "")
+      + (list(o.features).length ? `<h3>Features</h3><div class="ovgrid">${o.features.map(f => `<div class="card"><b>${esc(f.name)}</b><div>${esc(f.what || "")}</div><div class="chips">${list(f.screens).map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>`).join("")}</div>` : "")
+      + (list(o.flows).length ? `<h3>Flows</h3>${o.flows.map(f => `<div class="card" style="margin-bottom:12px"><b>${esc(f.name)}</b> <span class="mute">${esc(f.goal || "")}</span><ol>${list(f.steps).map(st => `<li><b>${esc(st.screen)}</b>: ${esc(st.action || "")}</li>`).join("")}</ol></div>`).join("")}` : "")
+      + (list(o.unknown).length ? `<details class="about"><summary>What Claude could not tell (${o.unknown.length})</summary><ul>${o.unknown.map(u => `<li>${esc(u)}</li>`).join("")}</ul></details>` : "");
+  });
+}
+loadOverview();
 </script>
 </body>
 </html>

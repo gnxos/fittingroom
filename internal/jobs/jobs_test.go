@@ -140,3 +140,17 @@ func TestMissingClaudeIsSaidClearly(t *testing.T) {
 		t.Skipf("claude exists in a fallback location here: %v", err)
 	}
 }
+
+func TestScanAndOverviewAreJobs(t *testing.T) {
+	claude, argsFile := fake(t)
+	r := &Runner{Project: t.TempDir(), Claude: claude}
+	for kind, want := range map[string]string{"scan": "/fitting-room:fitting-room", "overview": "/fitting-room:overview"} {
+		if _, err := r.Start(Request{Kind: kind}); err != nil {
+			t.Fatal(err)
+		}
+		wait(t, r, "done")
+		if args, _ := os.ReadFile(argsFile); !strings.Contains(string(args), want) {
+			t.Errorf("%s did not run %s:\n%s", kind, want, args)
+		}
+	}
+}

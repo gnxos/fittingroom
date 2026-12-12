@@ -7,7 +7,9 @@ import (
 	"path/filepath"
 
 	"github.com/gnxos/fittingroom/internal/datadir"
+	"github.com/gnxos/fittingroom/internal/docs"
 	"github.com/gnxos/fittingroom/internal/jobs"
+	"github.com/gnxos/fittingroom/internal/overview"
 	"github.com/gnxos/fittingroom/internal/styles"
 )
 
@@ -98,4 +100,21 @@ func (s *Server) stylesAPI(w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"styles": list})
+}
+
+// overviewAPI returns Claude's written understanding of the app, or why it cannot be shown.
+func (s *Server) overviewAPI(w http.ResponseWriter, _ *http.Request) {
+	o, err := overview.Load(s.Project)
+	out := map[string]any{"overview": o}
+	if err != nil {
+		out["error"] = err.Error()
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// reportAPI is the whole report as a Markdown download: what the app does, the readings, faults and decisions.
+func (s *Server) reportAPI(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="design-report.md"`)
+	_, _ = w.Write([]byte(docs.Build(s.Project)))
 }
