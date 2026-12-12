@@ -154,3 +154,25 @@ func TestScanAndOverviewAreJobs(t *testing.T) {
 		}
 	}
 }
+
+func TestEveryJobIsToldItRunsInsideTheBoard(t *testing.T) {
+	claude, argsFile := fake(t)
+	r := &Runner{Project: t.TempDir(), Claude: claude}
+	for _, k := range []string{"redesign", "understand", "read", "recheck", "suggest", "fix", "scan", "overview"} {
+		if _, err := r.Start(Request{Kind: k}); err != nil {
+			t.Fatal(k, err)
+		}
+		wait(t, r, "done")
+		args, _ := os.ReadFile(argsFile)
+		if !strings.Contains(string(args), "do not start, stop or restart the board") {
+			t.Errorf("%s must be told not to touch the board:\n%s", k, args)
+		}
+	}
+	if _, err := r.Start(Request{Kind: "apply", Confirm: true}); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, r, "done")
+	if args, _ := os.ReadFile(argsFile); !strings.Contains(string(args), "do not start, stop or restart the board") {
+		t.Errorf("apply must be told not to touch the board:\n%s", args)
+	}
+}

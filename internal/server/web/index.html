@@ -27,6 +27,18 @@ html,body{overflow-x:clip}
 .chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
 .chip{border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:13px;color:var(--mute)}
 .ovgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+.rvgrid{display:grid;grid-template-columns:minmax(0,224px) minmax(0,1fr);gap:16px;align-items:start}
+#rv-list{display:flex;flex-direction:column;gap:4px}
+#rv-list button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left}
+#rv-list button[aria-current=true]{border-color:var(--accent);font-weight:700}
+#rv-list button span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rv-list button span:last-child{white-space:nowrap}
+.stepbox>p.mute,#overview p,#rv-main p{max-width:65ch}
+p,li{text-wrap:pretty}
+.shot{display:block;padding:0;border:1px solid var(--line);background:var(--paper);cursor:zoom-in;max-width:100%}
+.shot img{display:block;max-width:100%;max-height:70vh;margin:0 auto}
+.plain{list-style:none;padding:0;margin:0}.plain li{padding:4px 0}
+@media(max-width:700px){.rvgrid{grid-template-columns:minmax(0,1fr)}}
 .work[hidden]{display:none}
 .doit{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
 .field{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -86,7 +98,7 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
 <main>
   <div class="top"><div><h1>Fitting Room</h1><p class="mute" id="line">Connecting…</p></div>
     <button class="b main" id="toggle" aria-expanded="true" aria-controls="panel">Reading</button></div>
-  <nav class="steps" aria-label="Design steps"><button class="stepbtn" data-go="understand">1 Understand</button><button class="stepbtn" data-go="tell">2 Tell Claude</button><button class="stepbtn" data-go="options">3 Looks</button><button class="stepbtn" data-go="apply">4 Apply</button></nav>
+  <nav class="steps" aria-label="Design steps"><button class="stepbtn" data-go="understand">1 Understand</button><button class="stepbtn" data-go="review">2 Review screens</button><button class="stepbtn" data-go="tell">3 Tell Claude</button><button class="stepbtn" data-go="options">4 Looks</button><button class="stepbtn" data-go="apply">5 Apply</button></nav>
   <div class="work" id="work" role="status" aria-live="polite" hidden></div>
   <div class="layout" id="layout">
     <div>
@@ -103,6 +115,11 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
       <details class="about" id="chg-box"><summary>What changed since the last capture</summary><div id="changed"></div></details>
       <details class="about" id="log-box"><summary>What was read on each screen</summary><div id="readlog"></div></details>
       <details class="about" id="map-box"><summary>How you reach each screen</summary><ul id="map"></ul></details>
+      </div>
+      <div class="stepbox" data-step="review" hidden>
+        <h2>Review the screens one by one</h2>
+        <p class="mute" id="rv-progress"></p>
+        <div class="rvgrid"><nav id="rv-list" aria-label="Screens to review"></nav><div id="rv-main"></div></div>
       </div>
       <div class="stepbox" data-step="tell" hidden>
         <h2>Tell Claude what you want</h2>
@@ -212,6 +229,7 @@ function draw() {
       $("zoom-wrap").appendChild(d);
     });
   }
+  window.drawPinsHook = drawPins;
   $("zoom-img").onclick = async ev => {
     const r = ev.target.getBoundingClientRect(), x = Math.round((ev.clientX - r.left) / r.width * 100), y = Math.round((ev.clientY - r.top) / r.height * 100);
     const note = prompt("What should change here?", ""); if (note === null) return;
@@ -369,7 +387,7 @@ loadClaims();
 setInterval(() => { if (!typing()) loadClaims(); }, 3000);
 
 // ---- steps, work bar and the buttons that start Claude ----
-const STEPS = ["understand", "tell", "options", "apply"];
+const STEPS = ["understand", "review", "tell", "options", "apply"];
 function showStep(n) {
   if (!STEPS.includes(n)) n = "understand";
   document.querySelectorAll(".stepbox").forEach(e => { e.hidden = e.dataset.step !== n; });
@@ -380,7 +398,7 @@ document.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => showStep
 showStep(location.hash.slice(1));
 
 let lastJob = null, dismissed = "";
-function refreshAll() { loadStatus(); load(); loadClaims(); loadStyles(); loadOverview(); }
+function refreshAll() { loadStatus(); load(); loadClaims(); loadStyles(); loadOverview(); loadReview(); }
 async function pollJobs() {
   let d; try { d = await (await fetch("/api/jobs")).json(); } catch (e) { return; }
   const j = d.current, box = $("work");
@@ -443,6 +461,49 @@ function loadOverview() {
   });
 }
 loadOverview();
+
+// Review the screens one by one: the picture, what it is for, what was found, your note, and looks for just this screen.
+const rv = {units: [], key: "", view: "desktop"};
+function openZoom(file) { zoomFile = file; $("zoom-img").src = "/screens/" + encodeURIComponent(file); if (window.drawPinsHook) window.drawPinsHook(); $("zoom").showModal(); }
+async function saveReview(u, status, note) { await send("/api/review", {key: u.key, status, note}); }
+function loadReview() {
+  fetch("/api/review").then(r => r.json()).then(d => {
+    rv.units = d.units;
+    if (!rv.units.some(u => u.key === rv.key)) rv.key = (rv.units.find(u => u.status !== "done") || rv.units[0] || {}).key || "";
+    $("rv-progress").textContent = d.total ? `${d.done} of ${d.total} screens reviewed` : "";
+    drawReview();
+  });
+}
+function drawReview() {
+  const list = $("rv-list"), main = $("rv-main");
+  if (!rv.units.length) { list.innerHTML = ""; main.innerHTML = `<p class="mute">No screens yet. <b>Scan the whole app</b> on step 1 captures them.</p>`; return; }
+  list.innerHTML = rv.units.map(u => `<button class="b" data-key="${esc(u.key)}" title="${esc(u.name)}" aria-current="${u.key === rv.key}"><span>${esc(u.name)}</span><span class="mute">${u.status === "done" ? "reviewed" : u.issues.length ? u.issues.length + " found" : ""}</span></button>`).join("");
+  list.querySelectorAll("button").forEach(b => { b.onclick = async () => { await keepNote(); rv.key = b.dataset.key; drawReview(); }; });
+  const i = rv.units.findIndex(u => u.key === rv.key), u = rv.units[i], file = rv.view === "phone" && u.phone ? u.phone : u.desktop || u.phone;
+  const styleOpts = $("b-style").innerHTML;
+  main.innerHTML = `<h3>${esc(u.name)}</h3><p class="mute">${esc(u.how)}</p>
+    <div class="doit"><button class="b" id="rv-prev" ${i === 0 ? "disabled" : ""}>Previous</button><span class="mute">Screen ${i + 1} of ${rv.units.length}</span><button class="b" id="rv-next" ${i === rv.units.length - 1 ? "disabled" : ""}>Next</button><label for="rv-view" class="mute">View</label><select id="rv-view"><option value="desktop"${rv.view === "desktop" ? " selected" : ""}>Desktop</option><option value="phone"${rv.view === "phone" ? " selected" : ""}>Phone</option></select></div>
+    ${file ? `<button class="shot" id="rv-shot" aria-label="Open ${esc(u.name)} to draw on it and pin what should change"><img src="/screens/${encodeURIComponent(file)}" alt="Screenshot of ${esc(u.name)}"></button><p class="mute">Click the picture to pin what should change.</p>` : `<p class="mute">No picture of this screen.</p>`}
+    ${u.purpose ? `<div class="card"><b>What this screen is for</b><p>${esc(u.purpose)}</p>${(u.actions || []).length ? `<ul>${u.actions.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}</div>` : ""}
+    <h3>Already found here</h3>${u.issues.length ? `<ul class="plain">${u.issues.map(x => `<li>${esc(x.text)}</li>`).join("")}</ul>` : `<p class="mute">Nothing found on this screen yet.</p>`}
+    ${u.mockups.length ? `<p><b>Looks built for this screen (${u.mockups.length}).</b> <button class="b" data-go="options">See them in step 4</button></p>` : ""}
+    <label for="rv-note"><b>What I want for this screen</b></label><textarea id="rv-note" rows="4" placeholder="What is wrong, what matters most here, how it should feel.">${esc(u.note || "")}</textarea>
+    <div class="doit"><label for="rv-style" class="mute">Style</label><select id="rv-style">${styleOpts}</select><button class="b main" id="rv-build">Build looks for this screen</button><button class="b" id="rv-done">${u.status === "done" ? "Reviewed (undo)" : "Mark reviewed"}</button></div>`;
+  main.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => showStep(b.dataset.go); });
+  $("rv-prev").onclick = async () => { await keepNote(); rv.key = rv.units[i - 1].key; drawReview(); };
+  $("rv-next").onclick = async () => { await keepNote(); rv.key = rv.units[i + 1].key; drawReview(); };
+  $("rv-view").onchange = e => { rv.view = e.target.value; drawReview(); };
+  if (file) $("rv-shot").onclick = () => openZoom(file);
+  $("rv-note").onblur = keepNote;
+  $("rv-build").onclick = async () => { await keepNote(); runJob("redesign", {screen: u.name, style: $("rv-style").value}); };
+  $("rv-done").onclick = async () => { await saveReview(u, u.status === "done" ? "todo" : "done", $("rv-note").value); const nxt = rv.units[i + 1]; if (u.status !== "done" && nxt) rv.key = nxt.key; loadReview(); };
+}
+async function keepNote() {
+  const u = rv.units.find(x => x.key === rv.key), box = $("rv-note");
+  if (!u || !box || box.value === (u.note || "")) return;
+  try { await saveReview(u, u.status || "todo", box.value); u.note = box.value; } catch (e) { alert(e.message); }
+}
+loadReview();
 </script>
 </body>
 </html>

@@ -79,6 +79,14 @@ func main() {
 		if err != nil {
 			fatal(err)
 		}
+		if os.Getenv("FITTING_ROOM_JOB") == "1" { // Claude is running inside the board: it must not stop or restart the board that runs it
+			if in, ok := daemon.Running(abs); ok {
+				fmt.Printf("Fitting Room board: %s (already running; left as it is)\n", in.URL)
+			} else {
+				fmt.Println("Not changing the board from inside a job.")
+			}
+			return
+		}
 		if os.Args[1] == "stop" {
 			was, err := daemon.Stop(abs)
 			if err != nil {

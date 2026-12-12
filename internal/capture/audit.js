@@ -131,7 +131,7 @@ async () => { await document.fonts.ready;
   X.noActiveState = q('button,[role=button],a.btn').length && !activeRule ? 1 : 0;
   X.videoNoPoster = q('video').filter(v => !v.getAttribute('poster')).length;
   X.controlHeight = q('button,[role=button],a.btn,input:not([type=hidden]),select').filter(e => { if (!seen(e)) return false; const h = e.getBoundingClientRect().height; return h > 0 && (h < 44 || h > 52); }).length;
-  X.footerWrap = q('footer a, nav a, [role=tab], [aria-label=breadcrumb] a').filter(e => { if (!seen(e) || !(e.innerText || '').trim()) return false; const rg = document.createRange(); rg.selectNodeContents(e); return new Set([...rg.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top / 4))).size > 1; }).length;
+  X.footerWrap = q('footer a, nav a, [role=tab], [aria-label=breadcrumb] a').filter(e => seen(e) && (e.innerText || '').trim() && lineCount(e) > 1).length;
   // 22 zero chroma, 7b pure surface, 74 stock swatch, 24b off-scale spacing
   X.pureSurface = pureTokens; X.zeroChroma = zeroChromaTokens; X.offScale = offScaleN > 3 ? offScaleN : 0;
   X.stockSwatch = [...stockHex].filter(h => allCss.toLowerCase().includes(h)).length >= 2 ? 1 : 0;
@@ -218,7 +218,8 @@ async () => { await document.fonts.ready;
   const capsTightLeading = q('body *').filter(e => { if (!hasText(e)) return false; const cs = getComputedStyle(e), lh = parseFloat(cs.lineHeight), fs = parseFloat(cs.fontSize); return cs.textTransform === 'uppercase' && lh > 0 && lh / fs < 1; }).length;
   const stickyTop = q('body *').filter(e => { const cs = getComputedStyle(e); return cs.position === 'sticky' && parseFloat(cs.top) === 0; }).length, stickyStack = Math.max(0, stickyTop - 1, stickyRules - 1);
   const autoplayVideo = q('video[autoplay]').filter(v => !v.muted && !v.hasAttribute('muted')).length;
-  const labelWrap = q('button, a.btn, nav a, [role=button]').filter(e => { if (!seen(e) || !(e.innerText || '').trim()) return false; const rg = document.createRange(); rg.selectNodeContents(e); return new Set([...rg.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top / 4))).size > 1; }).length;
+  const lineCount = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); const rs = [...rg.getClientRects()].filter(r => r.width > 0 && r.height > 0).sort((a, b) => a.top - b.top); let n = 0, bottom = -Infinity; for (const r of rs) { if (r.top >= bottom - 2) { n++; bottom = r.bottom; } else bottom = Math.max(bottom, r.bottom); } return n; };
+  const labelWrap = q('button, a.btn, nav a, [role=button]').filter(e => seen(e) && (e.innerText || '').trim() && lineCount(e) > 1).length;
   const chromeAncestor = (e) => { for (let n = e; n; n = n.parentElement) { const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
   const textCovered = q('body *').filter(e => { if (!hasText(e) || !seen(e) || chromeAncestor(e)) return false; const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.top < 0 || r.bottom > innerHeight) return false;
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!top || top === e || e.contains(top) || top.contains(e)) return false;

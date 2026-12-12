@@ -113,31 +113,32 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 	}
 	// Claude may run only fitting-room, read files, and write inside .fitting-room: nothing else, no prompts.
 	tools = []string{"Bash(fitting-room:*)", "Read", "Glob", "Grep", "Write(.fitting-room/**)", "Edit(.fitting-room/**)"}
-	notes := " My words are in .fitting-room/intent.md and my drawings are pictures in .fitting-room/annotations/; read them first if they exist."
+	inBoard := " You are running inside the Fitting Room board and I am looking at it now: do not start, stop or restart the board, and give no board address."
+	notes := inBoard + " My words are in .fitting-room/intent.md and my drawings are pictures in .fitting-room/annotations/; read them first if they exist."
 	switch q.Kind {
 	case "redesign":
 		args := strings.TrimSpace(q.Screen + " " + q.Style)
 		text = "/fitting-room:redesign-screen " + args + "." + notes
 	case "scan":
-		text = "/fitting-room:fitting-room"
+		text = "/fitting-room:fitting-room." + inBoard
 	case "overview":
-		text = "/fitting-room:overview"
+		text = "/fitting-room:overview." + inBoard
 	case "understand":
 		text = "/fitting-room:understand." + notes
 	case "read":
-		text = "/fitting-room:read-app"
+		text = "/fitting-room:read-app." + inBoard
 	case "recheck":
-		text = "/fitting-room:recheck"
+		text = "/fitting-room:recheck." + inBoard
 	case "suggest":
-		text = "/fitting-room:suggest"
+		text = "/fitting-room:suggest." + inBoard
 	case "fix":
-		text = "/fitting-room:fix"
+		text = "/fitting-room:fix." + inBoard
 		tools = append(tools[:len(tools):len(tools)], "Write", "Edit", "Bash(git:*)")
 	case "apply":
 		if !q.Confirm {
 			return "", "", nil, errors.New("applying changes your project: confirm it first")
 		}
-		text = "/fitting-room:apply. I confirmed in the board that you may edit my project on a new git branch."
+		text = "/fitting-room:apply." + inBoard + " I confirmed in the board that you may edit my project on a new git branch."
 		tools = []string{"Bash(fitting-room:*)", "Bash(git:*)", "Bash(npm test:*)", "Bash(go test:*)", "Bash(pytest:*)", "Bash(make test:*)", "Read", "Glob", "Grep", "Write", "Edit"}
 	}
 	return title, text, tools, nil
@@ -174,6 +175,7 @@ func (r *Runner) Start(q Request) (Job, error) {
 	args = append(args, tools...)
 	cmd := exec.CommandContext(ctx, claude, args...)
 	cmd.Dir = r.Project
+	cmd.Env = append(os.Environ(), "FITTING_ROOM_JOB=1") // tells fitting-room it runs inside the board
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) } // the whole group, so no stray child keeps writing
 	stdout, err := cmd.StdoutPipe()
