@@ -21,6 +21,17 @@ Open the screenshots with Read (the `flow-NN-*` screens too, desktop and phone) 
 ```
 fitting-room claim add --project . --kind fix --text "Looks generic: every screen is a grid of equal cards" --evidence "week, month and tasks screens all use the same card"
 ```
+Hallmark's judged checks (the ones no tool can measure; Hallmark leaves them to the reviewer too). For each, look for the sign; add a fix only if you can point at it:
+- **Template shape (gate 8):** the app or a mock-up is the stock template, hero then three features then a call to action then a footer.
+- **Same separation everywhere (gate 9):** every section is divided the same way with the same gap.
+- **Centred hero (gate 6b):** the title, lede, action and picture all sit on one centred axis.
+- **Bare figure headline (gate 46b):** a lone number is the only headline of a screen.
+- **Fake product (gate 84):** a screen shows a hand-built mock of a product that exists and could be captured, or a drawn interface where a real screenshot belonged.
+- **Imitation material (gate 47c):** a product UI made of styled boxes, a jagged `clip-path` standing in for a photo edge, bevels faking a physical object, or a decorative grid with nothing under it.
+- **Decoration text (gate 66):** rotated vertical text with nothing to say, scroll cues, a version or BETA badge, a weather or locale strip, or a `01 / 4` count on tiles.
+- **Celebratory toast (gate 16):** a "Saved!" or confetti message for something the person already sees happen.
+(Hallmark's gate 32, repetition across earlier builds, needs its own build log and does not apply here.)
+
 Do not add a sign you cannot point to on a screen. Do not write style opinions about fonts or colours that are only taste.
 
 ## 3. Report

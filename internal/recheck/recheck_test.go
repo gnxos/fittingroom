@@ -3,6 +3,7 @@ package recheck
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -234,6 +235,19 @@ func TestEveryMeasuredCheckReachesTheGate(t *testing.T) {
 		}
 		if !strings.Contains(joined, m.text) {
 			t.Errorf("check %s never reaches the gate: %q", m.name, m.text)
+		}
+	}
+}
+
+func TestAntislopCommandCoversTheJudgedGates(t *testing.T) {
+	_, here, _, _ := runtime.Caller(0)
+	b, err := os.ReadFile(filepath.Join(filepath.Dir(here), "..", "..", "commands", "antislop.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, g := range []string{"gate 8", "gate 9", "gate 6b", "gate 46b", "gate 84", "gate 47c", "gate 66", "gate 16"} {
+		if !strings.Contains(string(b), g) {
+			t.Errorf("/fitting-room:antislop does not cover Hallmark's judged %s", g)
 		}
 	}
 }
