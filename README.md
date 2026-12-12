@@ -55,6 +55,8 @@ Fitting Room keeps a small shelf of third-party design skills ("styles"). `fitti
 - **Use the one you know:** `/fitting-room:redesign-screen home taste-skill` builds the mock-up in that style, installing it first if needed.
 - **No style named:** it uses `hallmark`.
 - **Compare (optional):** say "compare" (or name several) and it builds one mock-up per style, all five on the shelf if you name none. The board shows them side by side, labelled by style, and **Choose this one** records your pick.
+- **Side by side:** the board's **Screen mock-ups** panel shows every look at true desktop size, scaled down, in a grid; switch it to Phone to see the 390px layout, or open any look full size.
+- **More:** **More like this** queues a request; run `/fitting-room:redesign-screen` again and it builds two new variations of that style (`home--taste-skill-v2`, `-v3`).
 - **Apply:** `/fitting-room:apply` puts the chosen mock-up into your project on a branch.
 
 On the shelf: hallmark (graphic, distinctive; the default), frontend-design (refined, editorial), taste-skill (clean, bold, illustrative), ui-ux-pro-max (neo-brutalist) and anti-ui-slop (playful). Their licences are theirs; read each skill's own LICENSE before relying on its output commercially.

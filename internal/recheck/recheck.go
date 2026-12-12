@@ -72,7 +72,7 @@ type page struct {
 }
 
 // pageOnly metrics describe marketing pages. The gate on a mock-up applies them; the recheck of a dense app does not.
-var pageOnly = map[string]bool{"wordBudget": true, "noContainerCap": true, "foldMiss": true, "heroLow": true, "templateShape": true, "sameSeparation": true, "centredHero": true, "bareFigureHead": true, "decorationText": true, "sameComposition": true, "stockDisplayFont": true, "sectionGaps": true, "smallSectionHeads": true, "emptyPicture": true, "countingDevice": true, "photoWall": true, "stockClose": true, "wireframeSlots": true, "controlHeight": true, "accentCoverage": true, "namedLook": true, "cardTells": true, "aiChrome": true, "echoedFact": true, "nextSectionY": true, "deadBand": true, "thinSection": true, "pageInvariants": true, "scrollPatterns": true}
+var pageOnly = map[string]bool{"wordBudget": true, "orphanGrid": true, "noContainerCap": true, "foldMiss": true, "heroLow": true, "templateShape": true, "sameSeparation": true, "centredHero": true, "bareFigureHead": true, "decorationText": true, "sameComposition": true, "stockDisplayFont": true, "sectionGaps": true, "smallSectionHeads": true, "emptyPicture": true, "countingDevice": true, "photoWall": true, "stockClose": true, "wireframeSlots": true, "controlHeight": true, "accentCoverage": true, "namedLook": true, "cardTells": true, "aiChrome": true, "echoedFact": true, "nextSectionY": true, "deadBand": true, "thinSection": true, "pageInvariants": true, "scrollPatterns": true}
 
 // optIn metrics apply only when asked for: the stamp is Hallmark's provenance mark, not a design property.
 var optIn = map[string]bool{"noStamp": true}

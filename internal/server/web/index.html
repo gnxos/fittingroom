@@ -19,7 +19,12 @@
 html,body{overflow-x:clip}
 :where(a,button,summary,select,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pin{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:var(--pin);color:var(--on-pin);font-weight:700;font-size:13px;line-height:22px;text-align:center;pointer-events:none}
-.mock{width:100%;height:420px;border:1px solid var(--line);background:var(--paper)}
+.mockgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:16px;margin-top:8px}
+.tile{margin:0;padding:0;background:none;border:0;border-radius:0}.tile figcaption{padding:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tile figcaption button.b{display:inline-block;width:auto;padding:4px 12px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.view{position:relative;overflow:hidden;border:1px solid var(--line);background:var(--paper)}
+.view iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:var(--paper)}
+.tile.chosen .view{outline:3px solid var(--ok)}
 @font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(/fonts/atkinson-400.woff2) format("woff2")}
 @font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(/fonts/atkinson-700.woff2) format("woff2")}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font)}
@@ -82,7 +87,7 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
       <details class="about" id="apply-box" hidden><summary>Changes on a branch</summary><div id="applied"></div></details>
       <details class="about" id="chg-box"><summary>What changed since the last capture</summary><div id="changed"></div></details>
       <details class="about" id="feat-box"><summary>Feature redesigns</summary><div id="features"></div></details>
-      <details class="about" id="mock-box"><summary>Screen mock-ups</summary><div id="mockups"></div></details>
+      <details class="about" id="mock-box" open><summary>Screen mock-ups</summary><div id="mockups"></div></details>
       <details class="about" id="log-box"><summary>What was read on each screen</summary><div id="readlog"></div></details>
       <details class="about" id="map-box"><summary>How you reach each screen</summary><ul id="map"></ul></details>
       <details class="about" id="design-box"><summary>Design systems</summary><div id="design"></div></details>
@@ -226,9 +231,17 @@ function renderDesign() {
 function loadMap() { fetch("/api/map").then(r => r.json()).then(d => { $("map").innerHTML = d.map.length ? d.map.map(m => `<li><b>${esc(m.name)}</b> (${esc(m.devices.join(", "))}): ${esc(m.how)}${m.skipped ? ` <span class="tag low">skipped: ${esc(m.skipped)}</span>` : ""}</li>`).join("") : "<li class='mute'>No click-through screens yet. Capture with a flow to see how each screen is reached.</li>"; }); }
 function loadIdeas() {
   fetch("/api/features").then(r => r.json()).then(d => { $("features").innerHTML = d.features.length ? d.features.map(f => `<details><summary>${esc(f.title)}</summary><pre style="white-space:pre-wrap;font:inherit">${esc(f.text)}</pre></details>`).join("") : "<p class='mute'>None yet. Ask Claude to run <code>/fitting-room:redesign-feature</code> for a feature you mark.</p>"; });
-  fetch("/api/mockups").then(r => r.json()).then(d => { const label = n => { const [screen, style] = n.split("--"); return style ? `${screen} (${style} style)` : screen; };
-    $("mockups").innerHTML = d.mockups.length ? d.mockups.map(n => `<figure><figcaption><b>${esc(label(n))}</b> <button class="b" data-choose="${esc(n)}">Choose this one</button></figcaption><iframe src="/mockups/${encodeURIComponent(n)}.html" sandbox title="Mock-up ${esc(label(n))}" class="mock"></iframe></figure>`).join("") : "<p class='mute'>None yet. Ask Claude to run <code>/fitting-room:redesign-screen</code> for a screen you marked.</p>";
-    $("mockups").querySelectorAll("[data-choose]").forEach(el => el.onclick = async () => { const n = el.dataset.choose; try { await send("/api/claims", {kind: "redesign", text: "Chosen: " + label(n), evidence: "mockup: " + n}); loadClaims(); el.textContent = "Chosen"; el.disabled = true; } catch (err) { alert(err.message); } }); });
+  fetch("/api/mockups").then(r => r.json()).then(d => {
+    const label = n => { const [screen, style] = n.split("--"); return style ? `${screen} (${style.replace(/-v(\d+)$/, " variation $1")} style)` : screen; };
+    const chosen = new Set(claims.filter(c => c.kind === "redesign" && /^mockup: /.test(c.evidence || "")).map(c => c.evidence.slice(8)));
+    const phone = $("mockups").dataset.view === "phone";
+    $("mockups").innerHTML = d.mockups.length ? `<p class="mute">${d.mockups.length} look${d.mockups.length === 1 ? "" : "s"} side by side. View: <select id="mockview" aria-label="Mock-up view"><option value="desktop"${phone ? "" : " selected"}>Desktop</option><option value="phone"${phone ? " selected" : ""}>Phone</option></select> Pick the one you like, or ask for more like it.</p><div class="mockgrid">` + d.mockups.map(n => `<figure class="tile${chosen.has(n) ? " chosen" : ""}"><figcaption><b>${esc(label(n))}</b><button class="b" data-choose="${esc(n)}" ${chosen.has(n) ? "disabled" : ""}>${chosen.has(n) ? "Chosen" : "Choose this one"}</button><button class="b" data-more="${esc(n)}">More like this</button><a class="b" href="/mockups/${encodeURIComponent(n)}.html" target="_blank" rel="noopener">Open full size</a></figcaption><div class="view" data-w="${phone ? 390 : 1440}" data-h="${phone ? 844 : 900}"><iframe src="/mockups/${encodeURIComponent(n)}.html" sandbox tabindex="-1" title="Mock-up ${esc(label(n))}" width="${phone ? 390 : 1440}" height="${phone ? 844 : 900}"></iframe></div></figure>`).join("") + "</div>" : "<p class='mute'>None yet. Ask Claude to run <code>/fitting-room:redesign-screen</code> for a screen you marked.</p>";
+    const fit = () => document.querySelectorAll("#mockups .view").forEach(v => { const k = v.clientWidth / +v.dataset.w; v.style.height = (+v.dataset.h * k) + "px"; v.firstElementChild.style.transform = `scale(${k})`; });
+    fit(); window.onresize = fit;
+    const sel = $("mockview"); if (sel) sel.onchange = () => { $("mockups").dataset.view = sel.value; loadIdeas(); };
+    $("mockups").querySelectorAll("[data-choose]").forEach(el => el.onclick = async () => { const n = el.dataset.choose; try { await send("/api/claims", {kind: "redesign", text: "Chosen: " + label(n), evidence: "mockup: " + n}); loadClaims(); el.textContent = "Chosen"; el.disabled = true; el.closest(".tile").classList.add("chosen"); } catch (err) { alert(err.message); } });
+    $("mockups").querySelectorAll("[data-more]").forEach(el => el.onclick = async () => { const n = el.dataset.more; try { await send("/api/claims", {kind: "redesign", text: "More like: " + label(n), evidence: "more: " + n}); loadClaims(); el.textContent = "Asked. Run /fitting-room:redesign-screen"; el.disabled = true; } catch (err) { alert(err.message); } });
+  });
 }
 function loadApplied() { fetch("/api/applied").then(r => r.json()).then(d => {
   $("apply-box").hidden = !d.open; if (!d.open) return;
@@ -251,8 +264,8 @@ function loadChanged() { fetch("/api/changed").then(r => r.json()).then(({diff: 
 function loadLog() { fetch("/api/readlog").then(r => r.json()).then(d => { $("readlog").innerHTML = (d.pending.length ? `<p class="mute">${d.pending.length} screen${d.pending.length === 1 ? "" : "s"} not read yet, or changed since: the next reading looks at only these.</p>` : `<p class="mute">Every screen has been read.</p>`) + (d.log.length ? `<ul>${d.log.map(e => `<li><b>${esc(e.screen)}</b> (${esc(e.at)}): ${esc(e.note)}</li>`).join("")}</ul>` : ""); }); }
 function loadBrief() { fetch("/api/brief").then(r => r.json()).then(d => { const el = $("brief"); if (el.textContent !== d.brief) el.textContent = d.brief; }); }
 function loadClaims() {
-  loadBrief(); loadDesign(); loadMap(); loadIdeas(); loadChanged(); loadLog(); loadApplied();
-  fetch("/api/claims").then(r => r.json()).then(d => { claims = d.claims; if (!typing()) drawReading(); });
+  loadBrief(); loadDesign(); loadMap(); loadChanged(); loadLog(); loadApplied();
+  fetch("/api/claims").then(r => r.json()).then(d => { claims = d.claims; loadIdeas(); if (!typing()) drawReading(); });
   fetch("/api/next").then(r => r.json()).then(n => {
     const box = $("next");
     box.hidden = false;
