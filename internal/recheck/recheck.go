@@ -441,7 +441,10 @@ func (d data) Evaluate(check string) (pass bool, detail string, known bool) {
 func Gate(dir string) ([]string, error) { return GateWith(dir, GateOptions{}) }
 
 // GateOptions say what kind of page is checked and which opt-in rules apply.
-type GateOptions struct{ App, Stamp bool }
+type GateOptions struct {
+	App, Stamp bool
+	Allow      map[string]bool // checks the user chose to accept, by name (for example drawnIllustration)
+}
 
 // GateScoped is Gate for a page (app false) or an app screen (app true).
 func GateScoped(dir string, app bool) ([]string, error) { return GateWith(dir, GateOptions{App: app}) }
@@ -458,7 +461,7 @@ func GateWith(dir string, o GateOptions) ([]string, error) {
 		if m.name == "noFavicon" || m.name == "noFocus" || m.name == "errors" {
 			continue // a mock-up has no icon, and these say nothing about the look
 		}
-		if (o.App && pageOnly[m.name]) || (optIn[m.name] && !o.Stamp) {
+		if (o.App && pageOnly[m.name]) || (optIn[m.name] && !o.Stamp) || o.Allow[m.name] {
 			continue
 		}
 		dev := ""

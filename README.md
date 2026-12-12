@@ -50,8 +50,14 @@ The board's Reading panel starts with **Fixes needed**. `fitting-room recheck` a
 
 The reading is documentation, not an exam: Claude does not interrupt with questions. It writes its best guesses as low-confidence assumptions, and you **Strike off** (or Edit) the ones that turn out wrong, whenever you know more.
 
-## Styles: try several looks and pick one
-Fitting Room keeps a small shelf of third-party design skills ("styles"): `fitting-room styles list` shows them, `fitting-room styles add NAME` (or `--starter`) installs one into `.fitting-room/styles/` in your project's data folder, pinned to one exact commit (so nothing in your own project or your Claude settings changes), and `styles rm NAME` removes it. When you redesign the whole look of a screen, `/fitting-room:redesign-screen` builds one mock-up per installed style (or the ones you name), checks each with the anti-slop gate, and the board shows them side by side labelled by style. **Choose this one** records your pick; `/fitting-room:apply` then puts that one into your project on a branch. The starter styles are frontend-design (refined, editorial), taste-skill (clean, bold, illustrative) and hallmark (graphic, distinctive); others on the shelf are ui-ux-pro-max, anti-ui-slop and impeccable. Their licences are theirs; read each skill's own LICENSE before relying on its output commercially.
+## Styles: pick the look you want
+Fitting Room keeps a small shelf of third-party design skills ("styles"). `fitting-room styles list` shows them; `styles add NAME` installs one into `.fitting-room/styles/` in your project's data folder, pinned to one exact commit (nothing changes in your own project or your Claude settings); `styles rm NAME` removes it.
+- **Use the one you know:** `/fitting-room:redesign-screen home taste-skill` builds the mock-up in that style, installing it first if needed.
+- **No style named:** it uses `hallmark`.
+- **Compare (optional):** say "compare" (or name several) and it builds one mock-up per style. The board shows them side by side, labelled by style, and **Choose this one** records your pick.
+- **Apply:** `/fitting-room:apply` puts the chosen mock-up into your project on a branch.
+
+On the shelf: frontend-design (refined, editorial), taste-skill (clean, bold, illustrative), hallmark (graphic, distinctive; the default), ui-ux-pro-max (neo-brutalist), anti-ui-slop (playful) and impeccable (product-like). Their licences are theirs; read each skill's own LICENSE before relying on its output commercially.
 
 ## Design: marks, systems, mock-ups, records
 - **Fix it:** on a fix, **Ask Claude to fix this** queues it; `/fitting-room:fix` repairs the queued fixes and runs the recheck. A fix that still fails stays queued.

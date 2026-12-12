@@ -263,3 +263,14 @@ func TestSameCompositionNeedsTwoPagesWithTheSameShape(t *testing.T) {
 		t.Fatalf("different shapes must not be reported: %v", issues)
 	}
 }
+
+func TestAllowAcceptsANamedCheck(t *testing.T) {
+	d := t.TempDir()
+	os.WriteFile(filepath.Join(d, "audit.json"), []byte(`{"home-desktop":{"icons":[],"drawnIllustration":2}}`), 0o644)
+	if issues, _ := Gate(d); len(issues) != 1 {
+		t.Fatalf("the illustration must be reported by default: %v", issues)
+	}
+	if issues, _ := GateWith(d, GateOptions{Allow: map[string]bool{"drawnIllustration": true}}); len(issues) != 0 {
+		t.Fatalf("an allowed check must not be reported: %v", issues)
+	}
+}

@@ -423,6 +423,7 @@ func main() {
 	case "antislop":
 		fs := flag.NewFlagSet("antislop", flag.ExitOnError)
 		base := fs.String("base", "", "address that serves the page, for example the board's address for a mock-up")
+		allow := fs.String("allow", "", "comma-separated checks to accept, for example drawnIllustration")
 		stamp := fs.Bool("stamp", false, "also require the Hallmark stamp as the first line of the CSS (for pages built with Hallmark)")
 		scope := fs.String("scope", "page", "page (a landing page or mock-up) or app (a dense tool screen, exempt from the word budget and container cap)")
 		_ = fs.Parse(os.Args[2:])
@@ -437,7 +438,7 @@ func main() {
 		if _, err := capture.Run(context.Background(), capture.Options{BaseURL: *base, Paths: fs.Args(), Out: tmp}); err != nil {
 			fatal(err)
 		}
-		issues, err := recheck.GateWith(tmp, recheck.GateOptions{App: *scope == "app", Stamp: *stamp})
+		issues, err := recheck.GateWith(tmp, recheck.GateOptions{App: *scope == "app", Stamp: *stamp, Allow: allowSet(*allow)})
 		if err != nil {
 			fatal(err)
 		}
@@ -692,4 +693,15 @@ func orNone(s string) string {
 		return "(no text yet, only a question)"
 	}
 	return s
+}
+
+// allowSet turns "a,b" into a set of check names.
+func allowSet(list string) map[string]bool {
+	out := map[string]bool{}
+	for _, n := range strings.Split(list, ",") {
+		if n = strings.TrimSpace(n); n != "" {
+			out[n] = true
+		}
+	}
+	return out
 }
