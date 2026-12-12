@@ -56,6 +56,7 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
   <div class="layout" id="layout">
     <div>
       <div class="warn" id="next" hidden></div>
+      <div class="warn" id="chgBanner" hidden></div>
       <h2 style="margin-top:12px">Screens</h2>
       <div id="screens"></div>
       <div id="skipped" hidden><h2>Screens that could not be captured</h2><div class="card" id="skipped-list"></div></div>
@@ -193,6 +194,10 @@ function loadIdeas() {
 function loadChanged() { fetch("/api/changed").then(r => r.json()).then(({diff: d, label}) => {
   const el = $("changed"), n = d.changed.length + d.new.length + d.removed.length;
   $("chg-box").querySelector("summary").textContent = d.snapshot ? `What changed since the last capture (${n})` : "What changed since the last capture";
+  const bn = $("chgBanner");
+  bn.hidden = !n;
+  if (n) bn.innerHTML = `<b>The app changed since the last capture:</b> ${d.changed.length} screen${d.changed.length === 1 ? "" : "s"} changed, ${d.new.length} new, ${d.removed.length} gone. <a href="#chg-box" id="chgLink">See before and after</a>`;
+  if (n) $("chgLink").onclick = () => { $("chg-box").open = true; };
   if (!d.snapshot) { el.innerHTML = "<p class='mute'>No earlier capture to compare with yet. After the app changes, capture again and the differences show here.</p>"; return; }
   if (!n) { el.innerHTML = `<p class="mute">Nothing changed on any screen since ${esc(label)}.</p>`; return; }
   el.innerHTML = `<p class="mute">Compared with the capture of ${esc(label)}. Screens that show the time or live data can differ without a real change.</p>` +
