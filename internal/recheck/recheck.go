@@ -17,17 +17,21 @@ import (
 )
 
 type page struct {
-	NoFocus      int    `json:"noFocus"`
-	LowContrast  int    `json:"lowContrast"`
-	TinyText     int    `json:"tinyText"`
-	Unlabelled   int    `json:"unlabelled"`
-	HeadingSkips int    `json:"headingSkips"`
-	SlopGradient int    `json:"slopGradient"`
-	SlopRounding int    `json:"slopRounding"`
-	SlopFonts    int    `json:"slopFonts"`
-	Text         string `json:"text"`
-	OverflowX    int    `json:"overflowX"`
-	Imgs         []struct {
+	NoFocus       int    `json:"noFocus"`
+	LowContrast   int    `json:"lowContrast"`
+	TinyText      int    `json:"tinyText"`
+	Unlabelled    int    `json:"unlabelled"`
+	HeadingSkips  int    `json:"headingSkips"`
+	SlopGradient  int    `json:"slopGradient"`
+	SlopRounding  int    `json:"slopRounding"`
+	SlopFonts     int    `json:"slopFonts"`
+	TransitionAll int    `json:"transitionAll"`
+	TrackedCaps   int    `json:"trackedCaps"`
+	MiddleDots    int    `json:"middleDots"`
+	NoClip        int    `json:"noClip"`
+	Text          string `json:"text"`
+	OverflowX     int    `json:"overflowX"`
+	Imgs          []struct {
 		Broken bool `json:"broken"`
 	} `json:"imgs"`
 	Buttons []struct{ W, H int } `json:"buttons"`
@@ -50,6 +54,11 @@ var metrics = []struct{ name, device, text string }{
 	{"slopFonts", "desktop", "Looks generic: the page uses only stock system fonts, so it has no typographic voice."},
 	{"slopGradient", "desktop", "Looks generic: a purple-to-blue gradient, the stock look of machine-made pages."},
 	{"slopRounding", "desktop", "Looks generic: nearly every shape has the same rounded corners, so nothing stands out."},
+	// rules from the design checklist that code can decide
+	{"transitionAll", "desktop", "A control animates every property (transition: all), which makes the page feel sluggish and can animate layout."},
+	{"trackedCaps", "desktop", "Labels are set in spaced-out capitals, a stock look; use plain sentence case."},
+	{"middleDots", "desktop", "Text strings are joined with middle dots (for example \"Reading · 2 to check\"); use words or parentheses."},
+	{"noClip", "desktop", "The page does not clip sideways overflow on the page and body (overflow-x: clip), so one wide element can make the whole page scroll."},
 	{"slopCopy", "desktop", "Looks generic: filler or marketing words in the copy (for example \"seamless\" or \"lorem ipsum\")."},
 }
 
@@ -157,6 +166,14 @@ func (d data) count(metric, device string) int {
 			n += p.SlopGradient
 		case "slopRounding":
 			n += p.SlopRounding
+		case "transitionAll":
+			n += p.TransitionAll
+		case "trackedCaps":
+			n += p.TrackedCaps
+		case "middleDots":
+			n += p.MiddleDots
+		case "noClip":
+			n += p.NoClip
 		case "slopCopy":
 			low := strings.ToLower(p.Text)
 			for _, w := range fillerWords {

@@ -274,3 +274,43 @@ func TestKeptScreensSurviveACapture(t *testing.T) {
 		t.Fatalf("kept screen not restored: %q", got)
 	}
 }
+
+func TestAuditMeasuresChecklistRules(t *testing.T) {
+	if _, ok := doctor.Chrome(); !ok {
+		t.Skip("Chrome is not installed")
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		if r.URL.Path == "/good" {
+			_, _ = w.Write([]byte(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Good</title><style>html,body{overflow-x:clip}</style></head><body><h1>Hello</h1><p>Reading (2 to check)</p></body></html>`))
+			return
+		}
+		_, _ = w.Write([]byte(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Bad</title><style>button{transition:all .2s}.l{text-transform:uppercase;letter-spacing:.1em}</style></head><body><h1>Hello</h1><button>Go</button><span class="l">Label</span><p>Reading · 2 to check</p></body></html>`))
+	}))
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	defer cancel()
+	out := t.TempDir()
+	if _, err := Run(ctx, Options{BaseURL: srv.URL, Paths: []string{"/bad", "/good"}, Out: out}); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(out, "audit.json"))
+	var all map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &all); err != nil {
+		t.Fatal(err)
+	}
+	num := func(page, key string) float64 {
+		var m map[string]any
+		_ = json.Unmarshal(all[page+"-desktop"], &m)
+		v, _ := m[key].(float64)
+		return v
+	}
+	for _, k := range []string{"transitionAll", "trackedCaps", "middleDots", "noClip"} {
+		if num("bad", k) < 1 {
+			t.Errorf("bad page: %s not measured", k)
+		}
+		if num("good", k) != 0 {
+			t.Errorf("good page: %s = %v, want 0", k, num("good", k))
+		}
+	}
+}

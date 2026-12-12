@@ -154,3 +154,15 @@ func TestGateOnlyCountsSmallButtonsOnAPhone(t *testing.T) {
 		t.Fatalf("a 30px phone button must fail the gate: %v", issues)
 	}
 }
+
+func TestGateReportsChecklistRules(t *testing.T) {
+	d := t.TempDir()
+	os.WriteFile(filepath.Join(d, "audit.json"), []byte(`{"home-desktop":{"icons":[],"transitionAll":2,"trackedCaps":1,"middleDots":3,"noClip":1}}`), 0o644)
+	issues, _ := Gate(d)
+	joined := strings.Join(issues, "\n")
+	for _, want := range []string{"transition: all", "spaced-out capitals", "middle dots", "overflow-x: clip"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("gate missed %q in:\n%s", want, joined)
+		}
+	}
+}

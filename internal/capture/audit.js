@@ -35,6 +35,13 @@ async () => { await document.fonts.ready;
   const slopRounding = radiusTotal >= 12 && radiusTop / radiusTotal >= 0.85 ? 1 : 0;
   const stock = ['arial', 'helvetica', 'helvetica neue', 'times new roman', 'times', 'system-ui', '-apple-system', 'blinkmacsystemfont', 'segoe ui', 'roboto', 'sans-serif', 'serif', 'georgia', 'monospace', 'ui-sans-serif', 'ui-serif', 'inter', 'sf pro text'];
   const slopFonts = !faces.length && Object.keys(fam).length > 0 && Object.keys(fam).every(f => stock.includes(f.toLowerCase())) ? 1 : 0;
+  // ---- rules a designer's checklist states in code terms ----
+  let transitionAll = 0, trackedCaps = 0;
+  q('body, body *').forEach(e => { const cs = getComputedStyle(e);
+    if (cs.transitionProperty === 'all' && parseFloat(cs.transitionDuration) > 0) transitionAll++;
+    if (hasText(e) && (cs.textTransform === 'uppercase' || cs.fontVariantCaps.includes('caps')) && parseFloat(cs.letterSpacing) > 0) trackedCaps++; });
+  const middleDots = (document.body.innerText.match(/\S [\u00b7\u2022] \S/g) || []).length;
+  const noClip = [document.documentElement, document.body].some(e => getComputedStyle(e).overflowX !== 'clip') ? 1 : 0;
   const label = (e) => (e.innerText || e.value || e.getAttribute('aria-label') || e.title || '').trim().replace(/\s+/g,' ').slice(0,80);
   const rect = (e) => { const r = e.getBoundingClientRect(); return {x: Math.round(r.x), y: Math.round(r.y + scrollY), w: Math.round(r.width), h: Math.round(r.height)}; };
   const headings = q('h1,h2,h3').slice(0,30).map(e => ({tag: e.tagName, text: label(e)}));
@@ -42,6 +49,6 @@ async () => { await document.fonts.ready;
   const buttons = q('button, [role=button], a.btn, input[type=submit]').slice(0,60).map(e => ({text: label(e), ...rect(e)}));
   const inputs = q('input, select, textarea').slice(0,40).map(e => ({type: e.type || e.tagName.toLowerCase(), name: e.name || e.id || '', label: (e.labels && e.labels[0] ? e.labels[0].innerText.trim() : (e.getAttribute('aria-label') || e.placeholder || '')).slice(0,80)}));
   return {title: document.title, lang: document.documentElement.lang, text: document.body.innerText.slice(0, 5000), headings, nav, buttons, inputs,
-    fam, sizes, faces, icons, meta, imgs, colours, radii, svgIcons: q('svg').length, emoji, noFocus, lowContrast, tinyText, unlabelled, headingSkips, slopGradient, slopRounding, slopFonts,
+    fam, sizes, faces, icons, meta, imgs, colours, radii, svgIcons: q('svg').length, emoji, noFocus, lowContrast, tinyText, unlabelled, headingSkips, slopGradient, slopRounding, slopFonts, transitionAll, trackedCaps, middleDots, noClip,
     overflowX: document.documentElement.scrollWidth - innerWidth, h1: q('h1').length, height: document.documentElement.scrollHeight};
 }
