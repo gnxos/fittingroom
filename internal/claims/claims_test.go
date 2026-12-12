@@ -1,6 +1,7 @@
 package claims
 
 import (
+	"os/exec"
 	"strings"
 	"testing"
 )
@@ -109,5 +110,39 @@ func TestRemoveAndPersistence(t *testing.T) {
 	}
 	if err := again.Remove(a.ID); err == nil {
 		t.Error("removing twice must be an error")
+	}
+}
+
+func TestConfirmedClaimRemembersTheCommit(t *testing.T) {
+	dir := t.TempDir()
+	git := func(args ...string) {
+		c := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.com"}, args...)...)
+		if out, err := c.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	git("init", "-q")
+	git("commit", "-q", "--allow-empty", "-m", "one")
+	st, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, _ := st.Add(Claim{Kind: "users", Text: "Two parents", Confidence: "high"})
+	if c.Commit != "" {
+		t.Fatalf("an unchecked claim has no commit, got %q", c.Commit)
+	}
+	kept := "kept"
+	c, _ = st.Update(c.ID, Patch{Status: &kept})
+	first := c.Commit
+	if first == "" || first != Head(dir) {
+		t.Fatalf("kept claim should carry HEAD %q, got %q", Head(dir), first)
+	}
+	git("commit", "-q", "--allow-empty", "-m", "two")
+	if c, _ = st.Update(c.ID, Patch{Status: &kept}); c.Commit == first {
+		t.Fatal("confirming again should move the claim to the new commit")
+	}
+	wrong := "wrong"
+	if c, _ = st.Update(c.ID, Patch{Status: &wrong}); c.Commit != "" {
+		t.Fatalf("a rejected claim has no commit, got %q", c.Commit)
 	}
 }

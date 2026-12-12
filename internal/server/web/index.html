@@ -9,7 +9,14 @@
 @media (prefers-color-scheme:dark){:root{--bg:#14140f;--panel:#1d1d17;--ink:#ecebe4;--mute:#a8a69c;--line:#35342b;--ok:#5fcf8e;--no:#ff8a73;--accent:#8ea2ff}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+main{max-width:1700px;margin:0 auto;padding:24px 16px 48px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:20px;align-items:start}.layout.noreading{grid-template-columns:minmax(0,1fr)}
+#panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 14px 14px}.noreading #panel{display:none}
+#panel .phead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg);padding-top:8px;z-index:1}#panel h2{margin:8px 0}
+.sec{margin:10px 0}.sec>summary{cursor:pointer;padding:8px 0;position:sticky;top:44px;background:var(--bg);z-index:1}.sec>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.about summary{cursor:pointer;margin:20px 0 8px}
+@media(max-width:1000px){.layout{grid-template-columns:minmax(0,1fr)}#panel{position:static;max-height:none}}
 h1{font-size:24px;margin:0 0 4px}
 h2{font-size:17px;margin:28px 0 10px}h3{font-size:15px;margin:18px 0 8px}
 .mute{color:var(--mute)}.ok{color:var(--ok)}.no{color:var(--no)}
@@ -44,19 +51,24 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
 </head>
 <body>
 <main>
-  <h1>Fitting Room</h1>
-  <p class="mute" id="line">Connecting...</p>
-  <div class="warn" id="next" hidden></div>
-  <div class="card" id="info" hidden></div>
-  <div class="card" id="checks" hidden style="margin-top:12px"></div>
-
-  <h2>Reading</h2>
-  <div id="reading"></div>
-
-  <h2>Screens</h2>
-  <div id="screens"></div>
-  <div id="skipped" hidden><h2>Screens that could not be captured</h2><div class="card" id="skipped-list"></div></div>
-  <div id="facts-wrap" hidden><h2>What the audit found</h2><div class="facts" id="facts"></div></div>
+  <div class="top"><div><h1>Fitting Room</h1><p class="mute" id="line">Connecting...</p></div>
+    <button class="b main" id="toggle" aria-expanded="true" aria-controls="panel">Reading</button></div>
+  <div class="layout" id="layout">
+    <div>
+      <div class="warn" id="next" hidden></div>
+      <h2 style="margin-top:12px">Screens</h2>
+      <div id="screens"></div>
+      <div id="skipped" hidden><h2>Screens that could not be captured</h2><div class="card" id="skipped-list"></div></div>
+      <div id="facts-wrap" hidden><h2>What the audit found</h2><div class="facts" id="facts"></div></div>
+      <details class="about"><summary>About this run</summary>
+        <div class="card" id="info" hidden></div>
+        <div class="card" id="checks" hidden style="margin-top:12px"></div></details>
+    </div>
+    <aside id="panel" aria-label="Reading">
+      <div class="phead"><h2>Reading</h2><button class="b" id="panel-close" aria-label="Hide the reading">Hide</button></div>
+      <div id="reading"></div>
+    </aside>
+  </div>
 </main>
 <dialog id="zoom"><img id="zoom-img" alt=""><form method="dialog"><button>Close</button></form></dialog>
 <script>
@@ -65,7 +77,9 @@ const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({"&":"&amp;
 const $ = id => document.getElementById(id);
 let data = {screens: [], facts: [], errors: {}, flow: []}, filter = {page: "", device: "desktop", theme: "light"};
 
-fetch("/api/status").then(r => r.json()).then(s => {
+let head = "";
+const loadStatus = () => fetch("/api/status").then(r => r.json()).then(s => {
+  head = s.commit || "";
   $("line").textContent = "The server is running on this machine only.";
   $("info").hidden = false;
   $("info").innerHTML = `<div class="row"><span class="mute">Version</span><span>${esc(s.version)}</span></div>
@@ -73,7 +87,10 @@ fetch("/api/status").then(r => r.json()).then(s => {
     <div class="row"><span class="mute">Git branch</span><span>${esc(s.branch) || "not a git repository"}</span></div>`;
   $("checks").hidden = false;
   $("checks").innerHTML = s.checks.map(k => `<div class="row"><span>${esc(k.name)}</span><span class="${k.ok ? "ok" : "no"}">${k.ok ? "found" : "missing: " + esc(k.fix)}</span></div>`).join("");
+  if (typeof drawReading === "function") drawReading();
 }).catch(() => { $("line").textContent = "Could not reach the server."; });
+loadStatus();
+window.addEventListener("focus", loadStatus); // the app may have changed while this tab was in the background
 
 function load() {
   fetch("/api/screens").then(r => r.json()).then(d => { data = d; if (!pages().includes(filter.page)) { filter.page = pages()[0] || ""; fitFilters(); } draw(); });
@@ -154,23 +171,35 @@ function loadClaims() {
 function claimCard(c) {
   if (editing === c.id) return `<div class="card claim" data-id="${c.id}"><textarea id="edit-text">${esc(c.text)}</textarea>
     <div class="acts"><button class="b main" data-act="save">Save</button><button class="b" data-act="cancel">Cancel</button></div></div>`;
-  const done = c.status === "kept" || c.status === "edited";
+  const done = c.status === "kept" || c.status === "edited", stale = done && c.commit && head && c.commit !== head;
   return `<div class="card claim" data-id="${c.id}">
     <div>${c.text ? esc(c.text) : '<i class="mute">(no answer yet)</i>'}</div>
-    <div class="meta"><span class="tag ${esc(c.confidence)}">${esc(c.confidence)} confidence</span><span class="tag ${esc(c.status)}">${esc(c.status)}</span>${c.evidence ? `<span>evidence: ${esc(c.evidence)}</span>` : ""}</div>
+    <div class="meta"><span class="tag ${esc(c.confidence)}">${esc(c.confidence)} confidence</span><span class="tag ${esc(c.status)}">${esc(c.status)}</span>${stale ? `<span class="tag low" title="Confirmed at ${esc(c.commit)}; the project is now at ${esc(head)}">app changed since</span>` : ""}${c.evidence ? `<span>evidence: ${esc(c.evidence)}</span>` : ""}</div>
     ${c.question ? `<div class="meta"><b>Claude asks:</b> ${esc(c.question)}</div><div class="acts"><input type="text" size="40" data-answer value="${esc(c.answer)}" placeholder="Your answer"><button class="b" data-act="answer">Send answer</button></div>` : ""}
-    <div class="acts"><button class="b keep" data-act="kept" ${done ? "disabled" : ""}>Keep</button><button class="b" data-act="edit">Edit</button><button class="b wrong" data-act="wrong">Wrong</button><button class="b" data-act="unsure">Not sure</button></div></div>`;
+    <div class="acts"><button class="b keep" data-act="kept" ${done && !stale ? "disabled" : ""}>${stale ? "Still true" : "Keep"}</button><button class="b" data-act="edit">Edit</button><button class="b wrong" data-act="wrong">Wrong</button><button class="b" data-act="unsure">Not sure</button></div></div>`;
 }
+const minimised = new Set(); // sections the user folded, kept across the 3-second refresh
 function drawReading() {
   const box = $("reading");
-  const group = (kind, title) => { const l = claims.filter(c => c.kind === kind); return l.length ? `<h3>${title}</h3>${l.map(claimCard).join("")}` : ""; };
+  const group = (kind, title) => {
+    const l = claims.filter(c => c.kind === kind); if (!l.length) return "";
+    const ok = l.filter(c => c.status === "kept" || c.status === "edited").length;
+    return `<details class="sec" data-sec="${kind}" ${minimised.has(kind) ? "" : "open"}><summary><b>${title}</b> <span class="mute">${ok} of ${l.length} confirmed</span></summary>${l.map(claimCard).join("")}</details>`;
+  };
   const open = claims.filter(c => c.status === "unreviewed").length;
-  box.innerHTML = (claims.length ? `<div class="warn"><b>Check this before anything is designed.</b> This is what Claude understood from your app. It may have picked the wrong users or misread the design. Choose <b>Keep</b>, <b>Edit</b>, <b>Wrong</b> or <b>Not sure</b> for each point. Only kept and edited points are treated as facts later.</div>
+  const stale = claims.filter(c => (c.status === "kept" || c.status === "edited") && c.commit && head && c.commit !== head).length;
+  $("toggle").textContent = open ? `Reading · ${open} to check` : "Reading";
+  box.innerHTML = (claims.length ? `<div class="warn"><b>Check this before anything is designed.</b> This is what Claude understood from your app. It may have picked the wrong users or misread the design. Choose <b>Keep</b>, <b>Edit</b>, <b>Wrong</b> or <b>Not sure</b> on each point; only points you keep or edit count as facts.</div>
+      ${stale ? `<div class="warn"><b>The app has changed since ${stale} confirmed point${stale === 1 ? "" : "s"} ${stale === 1 ? "was" : "were"} checked.</b> Skim ${stale === 1 ? "it" : "them"} and press <b>Still true</b> on each that holds. Nothing is changed for you.</div>` : ""}
       <div class="acts"><button class="b main" data-act="keepall" ${open ? "" : "disabled"}>Keep all ${open} unchecked</button><span class="mute">${claims.filter(c => c.status === "kept" || c.status === "edited").length} of ${claims.length} confirmed</span></div>`
     : '<div class="empty">No reading yet. After capturing, run <code>/fitting-room:read-app</code> in Claude Code.</div>')
-    + group("users", "Who uses this and what they need") + group("design", "The design as it is today")
-    + `<h3>Add a point yourself</h3><div class="acts"><select id="new-kind"><option value="users">Users and what they need</option><option value="design">Design</option></select><input type="text" id="new-text" size="48" placeholder="Something Claude missed or got wrong"><button class="b" data-act="add">Add</button></div><div class="no" id="read-err"></div>`;
+    + group("users", "Who uses this and what they need") + group("design", "How it feels and where it falls short")
+    + `<details class="sec" data-sec="add" ${minimised.has("add") ? "" : "open"}><summary><b>Add a point yourself</b></summary><div class="acts"><select id="new-kind"><option value="users">Users and what they need</option><option value="design">Design</option></select><input type="text" id="new-text" size="30" placeholder="Something Claude missed or got wrong"><button class="b" data-act="add">Add</button></div><div class="no" id="read-err" role="alert"></div></details>`;
 }
+$("reading").addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.sec; if (k) e.target.open ? minimised.delete(k) : minimised.add(k); }, true);
+const setReading = on => { $("layout").classList.toggle("noreading", !on); $("toggle").setAttribute("aria-expanded", String(on)); };
+$("toggle").onclick = () => setReading($("layout").classList.contains("noreading"));
+$("panel-close").onclick = () => setReading(false);
 $("reading").addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act, card = b.closest("[data-id]"), id = card && card.dataset.id;

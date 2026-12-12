@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gnxos/fittingroom/internal/claims"
 	"github.com/gnxos/fittingroom/internal/doctor"
 	"github.com/gnxos/fittingroom/internal/status"
 )
@@ -83,6 +84,7 @@ func (s *Server) status(w http.ResponseWriter, _ *http.Request) {
 		"version": s.Version,
 		"project": s.Project,
 		"branch":  strings.TrimSpace(string(branch)),
+		"commit":  claims.Head(s.Project),
 		"checks":  doctor.Run(),
 	})
 }

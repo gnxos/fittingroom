@@ -33,7 +33,7 @@ Before taking any screenshot, capture checks each page for real-looking personal
 
 ### Read the app
 
-After capturing, run `/fitting-room:read-app`. Claude writes down who it thinks uses your app and what its design is, as claims with the evidence and a confidence level, and asks you questions where it cannot tell (an empty or very thin app gets an interview instead of guesses). The board's Reading section shows each point with **Keep**, **Edit**, **Wrong** and **Not sure**; answer the questions there. Only points you keep or edit count as facts for later stages. Run the command again after correcting and Claude reworks only the points you marked wrong or unsure.
+After capturing, run `/fitting-room:read-app`. Claude writes down who it thinks uses your app and what its design is, as claims with the evidence and a confidence level, and asks you questions where it cannot tell (an empty or very thin app gets an interview instead of guesses). The board's Reading panel (on the right, with a Hide button; screenshots stay on top) shows each point, grouped in sections you can fold, with **Keep**, **Edit**, **Wrong** and **Not sure**; answer the questions there. Design points are about feel and what works, never fonts or colours (the audit lists those, and they are easy to change). Only points you keep or edit count as facts for later stages, and each remembers the git commit it was confirmed at: when the app changes, the board says so and you press **Still true** on the ones that hold. Run the command again after correcting and Claude reworks only the points you marked wrong or unsure.
 
 ## Safety
 The server listens on 127.0.0.1 only and refuses any request whose Host or Origin is not its own address. It sends nothing off your machine.

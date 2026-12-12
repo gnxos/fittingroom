@@ -95,7 +95,7 @@ func Compute(project string) Report {
 		r.Next = fmt.Sprintf("Rework %s you marked wrong or not sure.", plural(r.Wrong+r.Unsure, "point", "points"))
 	case r.Unreviewed > 0:
 		r.Stage = Review
-		r.Next = fmt.Sprintf("Check %s in the Reading section of the board: keep, edit, mark wrong, or answer the questions.", plural(r.Unreviewed, "point", "points"))
+		r.Next = fmt.Sprintf("Check %s in the Reading panel on the right of the board: keep, edit, mark wrong, or answer the questions.", plural(r.Unreviewed, "point", "points"))
 	default:
 		r.Stage = Confirmed
 		r.Next = fmt.Sprintf("Your reading is confirmed (%s). The next stage is not built yet.", plural(r.Confirmed, "point", "points"))

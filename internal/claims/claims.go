@@ -9,7 +9,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -27,6 +29,7 @@ type Claim struct {
 	Answer     string `json:"answer,omitempty"`   // the user's answer
 	Status     string `json:"status"`             // see Statuses
 	Original   string `json:"original,omitempty"` // Claude's wording, kept when the user edits
+	Commit     string `json:"commit,omitempty"`   // the project's git commit when the user confirmed it, so the board can say the app has changed since
 	At         int64  `json:"at"`
 }
 
@@ -53,8 +56,9 @@ type Patch struct {
 
 // Store is the claims file of one project.
 type Store struct {
-	path string
-	mu   sync.Mutex
+	path    string
+	project string
+	mu      sync.Mutex
 }
 
 // Open returns the store for a project, creating the data folder.
@@ -63,7 +67,7 @@ func Open(project string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Store{path: filepath.Join(dir, "claims.json")}, nil
+	return &Store{path: filepath.Join(dir, "claims.json"), project: project}, nil
 }
 
 func in(list []string, v string) bool {
@@ -133,6 +137,15 @@ func validate(c Claim) error {
 	return nil
 }
 
+// Head is the short git commit of a project, or "" when it is not a git repository.
+func Head(project string) string {
+	out, err := exec.Command("git", "-C", project, "rev-parse", "--short", "HEAD").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
 // Add stores a new claim. Missing confidence defaults to medium and status to unreviewed.
 func (s *Store) Add(c Claim) (Claim, error) {
 	if c.Confidence == "" {
@@ -147,6 +160,9 @@ func (s *Store) Add(c Claim) (Claim, error) {
 	b := make([]byte, 4)
 	_, _ = rand.Read(b)
 	c.ID, c.At = hex.EncodeToString(b), time.Now().Unix()
+	if c.Confirmed() {
+		c.Commit = Head(s.project)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return c, s.save(append(s.load(), c))
@@ -190,6 +206,11 @@ func (s *Store) Update(id string, p Patch) (Claim, error) {
 		}
 		if err := validate(c); err != nil {
 			return Claim{}, err
+		}
+		if c.Confirmed() && (p.Status != nil || p.Text != nil) {
+			c.Commit = Head(s.project) // confirming again says "still true now"
+		} else if !c.Confirmed() {
+			c.Commit = ""
 		}
 		all[i] = c
 		return c, s.save(all)
