@@ -117,3 +117,28 @@ func TestAQueuedFixStaysQueuedUntilItPasses(t *testing.T) {
 		}
 	}
 }
+
+func TestGateListsGenericLookAndAccessibilityIssues(t *testing.T) {
+	d := t.TempDir()
+	bad := `{"home-desktop":{"slopFonts":1,"slopGradient":1,"lowContrast":2,"icons":[],"text":"Unlock the power of notes"},"home-mobile":{"overflowX":9,"icons":[]}}`
+	if err := os.WriteFile(filepath.Join(d, "audit.json"), []byte(bad), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	issues, err := Gate(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(issues, "\n")
+	for _, want := range []string{"stock system fonts", "purple-to-blue", "too little contrast", "filler or marketing", "scrolls sideways"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("gate missed %q in:\n%s", want, joined)
+		}
+	}
+	if strings.Contains(joined, "favicon") {
+		t.Error("a mock-up must not be failed for having no favicon")
+	}
+	os.WriteFile(filepath.Join(d, "audit.json"), []byte(`{"home-desktop":{"icons":[],"text":"A clear heading"}}`), 0o644)
+	if issues, _ := Gate(d); len(issues) != 0 {
+		t.Fatalf("a clean page should pass, got %v", issues)
+	}
+}

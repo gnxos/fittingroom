@@ -63,9 +63,10 @@ type data struct {
 	skips  []struct{ name, device, reason string }
 }
 
-func load(project string) (data, error) {
+func load(project string) (data, error) { return loadDir(datadir.Path(project)) }
+
+func loadDir(dir string) (data, error) {
 	d := data{pages: map[string]page{}, errors: map[string]int{}, flows: map[string]bool{}}
-	dir := datadir.Path(project)
 	raw, err := os.ReadFile(filepath.Join(dir, "audit.json"))
 	if err != nil {
 		return d, fmt.Errorf("no capture yet: run the capture first (%w)", err)
@@ -187,6 +188,25 @@ func (d data) Evaluate(check string) (pass bool, detail string, known bool) {
 		return n == 0, fmt.Sprintf("%d found", n), true
 	}
 	return false, "", false
+}
+
+// Gate lists what is wrong with a page that was just captured into dir (a proposed design, say):
+// the generic-look signs and the accessibility faults, on every device. An empty list means clean.
+func Gate(dir string) ([]string, error) {
+	d, err := loadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, m := range metrics {
+		if m.name == "noFavicon" || m.name == "noFocus" || m.name == "errors" {
+			continue // a mock-up has no icon, and these say nothing about the look
+		}
+		if n := d.count(m.name, ""); n > 0 {
+			out = append(out, fmt.Sprintf("%s (%d found)", m.text, n))
+		}
+	}
+	return out, nil
 }
 
 // Run adds a fix for every measured fault that has none, tests every fix that has a check,

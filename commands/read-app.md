@@ -45,7 +45,7 @@ The reading is documentation; the fixes are the work. Run `fitting-room recheck 
 ```
 fitting-room claim add --project . --kind fix --text "The Month view cuts entry names off" --evidence "month screenshot: 'Night stay: took care of t...'"
 ```
-Add `--check screen:<name>:<device>` or `--check audit:<metric>:<device>` only when one of those can really test it (metrics: noFocus, overflowX, brokenImages, smallTargets, noFavicon, errors). Without a check I mark it fixed by hand on the board. Keep each fix to one plain sentence about what is wrong, never a long design opinion.
+Add `--check screen:<name>:<device>` or `--check audit:<metric>:<device>` only when one of those can really test it (metrics: noFocus, overflowX, brokenImages, smallTargets, noFavicon, errors). Without a check I mark it fixed by hand on the board. Keep each fix to one plain sentence about what is wrong, never a long design opinion. Then load `fitting-room:antislop` to look for a generic, machine-made look; those fixes start with "Looks generic:".
 
 ## 4b. Refresh
 The app changes over time, and so may who uses it and how it should feel. A confirmed point stays mine: never edit or delete it, and never ask me to confirm it again unless the app clearly contradicts it. Look only at the claims the board flags as changed since (their `commit` differs from `git rev-parse --short HEAD`) and at what changed in the app (`git log` since that commit, the new screens). Then:

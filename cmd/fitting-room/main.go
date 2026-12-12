@@ -37,6 +37,7 @@ const usage = `fitting-room ` + version + `
                                                    finds the app and its pages itself when not given.
                                                    Stops (exit 3) if pages show personal data unless --allow-user-data.
                                                    --flow FILE adds screens reached by clicking (see the capture-app command).
+  antislop --base URL /page ...                    check a proposed page for a generic look and accessibility faults (exit 1 if any)
   recheck [--project DIR]                          add the faults the capture measured as fixes, then test every fix again
   claim   add|list|rm [--project DIR] ...          what Claude believes about the app's users and design
                                                    add --kind users|design --text T [--evidence E] [--confidence high|medium|low]
@@ -124,6 +125,33 @@ func main() {
 		}
 	case "claim":
 		runClaim(os.Args[2:])
+	case "antislop":
+		fs := flag.NewFlagSet("antislop", flag.ExitOnError)
+		base := fs.String("base", "", "address that serves the page, for example the board's address for a mock-up")
+		_ = fs.Parse(os.Args[2:])
+		if *base == "" || fs.NArg() == 0 {
+			fatal(fmt.Errorf("usage: antislop --base URL /path [/path...]  (for a mock-up: --base <board address> /mockups/NAME.html)"))
+		}
+		tmp, err := os.MkdirTemp("", "fitting-room-gate-")
+		if err != nil {
+			fatal(err)
+		}
+		defer os.RemoveAll(tmp)
+		if _, err := capture.Run(context.Background(), capture.Options{BaseURL: *base, Paths: fs.Args(), Out: tmp}); err != nil {
+			fatal(err)
+		}
+		issues, err := recheck.Gate(tmp)
+		if err != nil {
+			fatal(err)
+		}
+		for _, i := range issues {
+			fmt.Println("ISSUE: " + i)
+		}
+		if len(issues) > 0 {
+			fmt.Printf("%d issues: revise and run again\n", len(issues))
+			os.Exit(1)
+		}
+		fmt.Println("clean: no generic-look or accessibility faults found")
 	case "recheck":
 		fs := flag.NewFlagSet("recheck", flag.ExitOnError)
 		project := fs.String("project", ".", "project directory")
