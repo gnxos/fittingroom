@@ -16,6 +16,7 @@ import (
 
 	"github.com/gnxos/fittingroom/internal/claims"
 	"github.com/gnxos/fittingroom/internal/doctor"
+	"github.com/gnxos/fittingroom/internal/readlog"
 	"github.com/gnxos/fittingroom/internal/status"
 )
 
@@ -78,6 +79,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /screens/{file}", s.screenFile)
 	mux.HandleFunc("GET /api/design", s.designInfo)
 	mux.HandleFunc("GET /api/map", s.screenMapAPI)
+	mux.HandleFunc("GET /api/readlog", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]any{"log": readlog.List(s.Project), "pending": readlog.Pending(s.Project)})
+	})
 	mux.HandleFunc("GET /api/changed", s.changedAPI)
 	mux.HandleFunc("GET /snapshots/{snap}/{file}", s.snapshotFile)
 	mux.HandleFunc("GET /api/features", s.featuresAPI)

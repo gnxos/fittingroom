@@ -64,6 +64,7 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
       <details class="about" id="chg-box"><summary>What changed since the last capture</summary><div id="changed"></div></details>
       <details class="about" id="feat-box"><summary>Feature redesigns</summary><div id="features"></div></details>
       <details class="about" id="mock-box"><summary>Screen mock-ups</summary><div id="mockups"></div></details>
+      <details class="about" id="log-box"><summary>What was read on each screen</summary><div id="readlog"></div></details>
       <details class="about" id="map-box"><summary>How you reach each screen</summary><ul id="map"></ul></details>
       <details class="about" id="design-box"><summary>Design systems</summary><div id="design"></div></details>
       <details class="about" id="brief-box"><summary>Design brief</summary><p class="mute">Drafted from the points you confirmed and the screens you marked. Ask Claude in chat to change it, or run <code>/fitting-room:brief</code>.</p><pre id="brief" style="white-space:pre-wrap;font:inherit"></pre></details>
@@ -204,9 +205,10 @@ function loadChanged() { fetch("/api/changed").then(r => r.json()).then(({diff: 
     d.changed.map(f => `<figure><figcaption>${esc(f)}</figcaption><div class="grid"><figure><img src="/snapshots/${encodeURIComponent(d.snapshot)}/${encodeURIComponent(f)}" alt="Before: ${esc(f)}" loading="lazy"><figcaption>Before</figcaption></figure><figure><img src="/screens/${encodeURIComponent(f)}" alt="After: ${esc(f)}" loading="lazy"><figcaption>After</figcaption></figure></div></figure>`).join("") +
     (d.new.length ? `<p><b>New screens:</b> ${d.new.map(esc).join(", ")}</p>` : "") + (d.removed.length ? `<p><b>Gone:</b> ${d.removed.map(esc).join(", ")}</p>` : "");
 }); }
+function loadLog() { fetch("/api/readlog").then(r => r.json()).then(d => { $("readlog").innerHTML = (d.pending.length ? `<p class="mute">${d.pending.length} screen${d.pending.length === 1 ? "" : "s"} not read yet, or changed since: the next reading looks at only these.</p>` : `<p class="mute">Every screen has been read.</p>`) + (d.log.length ? `<ul>${d.log.map(e => `<li><b>${esc(e.screen)}</b> (${esc(e.at)}): ${esc(e.note)}</li>`).join("")}</ul>` : ""); }); }
 function loadBrief() { fetch("/api/brief").then(r => r.json()).then(d => { const el = $("brief"); if (el.textContent !== d.brief) el.textContent = d.brief; }); }
 function loadClaims() {
-  loadBrief(); loadDesign(); loadMap(); loadIdeas(); loadChanged();
+  loadBrief(); loadDesign(); loadMap(); loadIdeas(); loadChanged(); loadLog();
   fetch("/api/claims").then(r => r.json()).then(d => { claims = d.claims; if (!typing()) drawReading(); });
   fetch("/api/next").then(r => r.json()).then(n => {
     const box = $("next");

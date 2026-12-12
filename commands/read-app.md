@@ -16,6 +16,9 @@ Pick the mode:
 - **Rework:** claims already exist and some are marked wrong or not sure. Re-read them first.
 - **Refresh:** every claim is checked, but the board says the app has changed since some were confirmed (their `commit` differs from the project's current one). See section 4b.
 
+## 1b. Keep a log, and read only what is new
+`fitting-room readlog pending --project .` lists the screens that were never read or changed since. Read only those (all of them on a first reading). After you look at each screen, log it so the next reading can skip it: `fitting-room readlog add --project . --screen FILE --note "what you saw, one or two lines"`. Fold the note into your claims; do not repeat it there.
+
 ## 2. First reading
 Look at the screenshots with Read, not just the page captures: open the `flow-NN-*` screens too (tabs, menus, panels, dialogs), on desktop and on phone, and say in your report only what you could not see after looking. Then read `audit.json`. Write 4 to 6 claims about users and 3 to 5 about design, one command each, flags only (no JSON, no braces). Fewer, clearer points beat a long list:
 ```
@@ -45,7 +48,7 @@ The reading is documentation; the fixes are the work. Run `fitting-room recheck 
 ```
 fitting-room claim add --project . --kind fix --text "The Month view cuts entry names off" --evidence "month screenshot: 'Night stay: took care of t...'"
 ```
-Add `--check screen:<name>:<device>` or `--check audit:<metric>:<device>` only when one of those can really test it (metrics: noFocus, overflowX, brokenImages, smallTargets, noFavicon, errors). Without a check I mark it fixed by hand on the board. Keep each fix to one plain sentence about what is wrong, never a long design opinion. Then load `fitting-room:antislop` to look for a generic, machine-made look; those fixes start with "Looks generic:".
+Add `--check screen:<name>:<device>` or `--check audit:<metric>:<device>` only when one of those can really test it (metrics: noFocus, overflowX, brokenImages, smallTargets, noFavicon, errors, lowContrast, unlabelled, tinyText, headingSkips). Without a check I mark it fixed by hand on the board. Keep each fix to one plain sentence about what is wrong, never a long design opinion. Then load `fitting-room:antislop` to look for a generic, machine-made look (those fixes start with "Looks generic:"), and after it `fitting-room:suggest`, which adds redesign suggestions for the sidebar, header, panels and pages, with mock-ups gated by the anti-slop check.
 
 ## 4b. Refresh
 The app changes over time, and so may who uses it and how it should feel. A confirmed point stays mine: never edit or delete it, and never ask me to confirm it again unless the app clearly contradicts it. Look only at the claims the board flags as changed since (their `commit` differs from `git rev-parse --short HEAD`) and at what changed in the app (`git log` since that commit, the new screens). Then:

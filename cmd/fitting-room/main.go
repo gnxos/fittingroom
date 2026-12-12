@@ -23,6 +23,7 @@ import (
 	"github.com/gnxos/fittingroom/internal/detect"
 	"github.com/gnxos/fittingroom/internal/docs"
 	"github.com/gnxos/fittingroom/internal/doctor"
+	"github.com/gnxos/fittingroom/internal/readlog"
 	"github.com/gnxos/fittingroom/internal/recheck"
 	"github.com/gnxos/fittingroom/internal/server"
 	"github.com/gnxos/fittingroom/internal/snapshot"
@@ -42,6 +43,7 @@ const usage = `fitting-room ` + version + `
                                                    Stops (exit 3) if pages show personal data unless --allow-user-data.
                                                    --flow FILE adds screens reached by clicking (see the capture-app command).
   design  list | preview NAME --base URL | apply NAME   choose a design system and see it on your own site
+  readlog add|list|pending                         what was read on each screen; pending = new or changed screens only
   docs    [--out docs/DESIGN.md] [--force]         export the confirmed points, fixes and decisions as one Markdown file
   changed [--project DIR]                          which screens changed since the last capture (kept as dated snapshots, last 5)
   brief   [--project DIR] [--force]                draft the design brief from the confirmed points (kept if already saved)
@@ -224,6 +226,41 @@ func main() {
 			fmt.Print(design.Root(sys, tm))
 		default:
 			fatal(fmt.Errorf("unknown design command %q", sub))
+		}
+	case "readlog":
+		fs := flag.NewFlagSet("readlog", flag.ExitOnError)
+		project := fs.String("project", ".", "project directory")
+		screen := fs.String("screen", "", "screenshot file name (add)")
+		note := fs.String("note", "", "what you saw on it, one or two lines (add)")
+		if len(os.Args) < 3 {
+			fatal(fmt.Errorf("usage: readlog add --screen FILE --note TEXT | readlog list | readlog pending"))
+		}
+		_ = fs.Parse(os.Args[3:])
+		abs, err := filepath.Abs(*project)
+		if err != nil {
+			fatal(err)
+		}
+		switch os.Args[2] {
+		case "add":
+			if *screen == "" || *note == "" {
+				fatal(fmt.Errorf("add needs --screen and --note"))
+			}
+			if err := readlog.Add(abs, *screen, *note); err != nil {
+				fatal(err)
+			}
+			fmt.Println("logged " + *screen)
+		case "list":
+			for _, e := range readlog.List(abs) {
+				fmt.Printf("%s (%s): %s\n", e.Screen, e.At, e.Note)
+			}
+		case "pending":
+			p := readlog.Pending(abs)
+			for _, f := range p {
+				fmt.Println(f)
+			}
+			fmt.Printf("%d screens still to read (new or changed since they were read)\n", len(p))
+		default:
+			fatal(fmt.Errorf("unknown readlog command %q", os.Args[2]))
 		}
 	case "docs":
 		fs := flag.NewFlagSet("docs", flag.ExitOnError)
