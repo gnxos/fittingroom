@@ -54,7 +54,7 @@ func TestJobRunsAndReportsActivityResultAndCost(t *testing.T) {
 		t.Fatalf("job not folded from the stream: %+v", j)
 	}
 	args, _ := os.ReadFile(argsFile)
-	for _, want := range []string{"/fitting-room:redesign-screen home taste-skill", "Write(.fitting-room/**)", "Bash(fitting-room:*)", "stream-json"} {
+	for _, want := range []string{"/fitting-room:design screen home taste-skill", "Write(.fitting-room/**)", "Bash(fitting-room:*)", "stream-json"} {
 		if !strings.Contains(string(args), want) {
 			t.Errorf("claude was not given %q:\n%s", want, args)
 		}
@@ -144,7 +144,7 @@ func TestMissingClaudeIsSaidClearly(t *testing.T) {
 func TestScanAndOverviewAreJobs(t *testing.T) {
 	claude, argsFile := fake(t)
 	r := &Runner{Project: t.TempDir(), Claude: claude}
-	for kind, want := range map[string]string{"scan": "/fitting-room:fitting-room", "overview": "/fitting-room:overview"} {
+	for kind, want := range map[string]string{"scan": "/fitting-room:fitting-room", "overview": "/fitting-room:capture-app"} {
 		if _, err := r.Start(Request{Kind: kind}); err != nil {
 			t.Fatal(err)
 		}
@@ -158,7 +158,7 @@ func TestScanAndOverviewAreJobs(t *testing.T) {
 func TestEveryJobIsToldItRunsInsideTheBoard(t *testing.T) {
 	claude, argsFile := fake(t)
 	r := &Runner{Project: t.TempDir(), Claude: claude}
-	for _, k := range []string{"redesign", "understand", "read", "recheck", "suggest", "fix", "scan", "overview"} {
+	for _, k := range []string{"redesign", "understand", "read", "recheck", "suggest", "scan", "overview"} {
 		if _, err := r.Start(Request{Kind: k}); err != nil {
 			t.Fatal(k, err)
 		}

@@ -91,14 +91,52 @@ button:active,.b:active{transform:translateY(1px)}
 textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--field);border-radius:6px;padding:8px}textarea{width:100%;min-height:64px}
 .empty{padding:32px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:8px}
 @media(max-width:700px){button,.b,select,input,dialog button,summary{min-height:44px}}
+/* Printout look (web-design-systems/designs/printout): dotted paper, 2px ink boxes, hard shadows, square corners. System fonts only: the board allows no outside requests. */
+:root{--bg:#fafaf5;--panel:#f3f1e8;--paper:#fafaf5;--ink:#1a1a1a;--mute:#62625f;--line:#1a1a1a;--field:#1a1a1a;--accent:#3553ff;--dots:#1a1a1a14;--font:Literata,"Iowan Old Style",Georgia,serif;--head:"VT323",ui-monospace,"SF Mono",Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0d1a;--panel:#131830;--paper:#0a0d1a;--ink:#e8e6dc;--mute:#9a9894;--line:#e8e6dc;--field:#e8e6dc;--accent:#6b8eff;--dots:#e8e6dc14}}
+body{background-image:radial-gradient(var(--dots) 1px,transparent 1px);background-size:16px 16px}
+h1,h2,h3{font-family:var(--head);text-transform:uppercase;letter-spacing:.02em}
+.card,figure,dialog,select,.work,.warn,.empty,.stepbtn,.b,dialog button,textarea,input[type=text],.chip,.tag,.flag{border-radius:0}
+.card,figure,select,textarea,input[type=text],dialog button,.b{border:2px solid var(--ink)}
+.card,figure,dialog{box-shadow:3px 3px 0 0 var(--ink)}
+.b,dialog button{box-shadow:2px 2px 0 0 var(--ink)}
+button:active,.b:active{transform:translate(2px,2px);box-shadow:none}
+.stepbtn[aria-current=true]{border:2px solid var(--ink);box-shadow:2px 2px 0 0 var(--ink)}
+#panel{padding-right:6px}
+select{appearance:none;padding-right:32px;font-family:var(--head);background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,transparent 50%,var(--ink) 50%);background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.dd{position:absolute;z-index:50;list-style:none;margin:0;padding:4px;max-height:60vh;overflow:auto;background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:3px 3px 0 0 var(--ink);font:14px/1.4 var(--head)}
+.dd:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dd li{padding:6px 12px 6px 4px;cursor:pointer;white-space:nowrap}
+.dd li::before{content:"";display:inline-block;width:1.6em;text-align:center}
+.dd li[aria-selected=true]{background:color-mix(in srgb,var(--accent) 18%,transparent);font-weight:700}
+.dd li[aria-selected=true]::before{content:"\2713"}
+.dd li:hover,.dd li.cur{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+@font-face{font-family:"VT323";font-weight:400;font-display:swap;src:url(/fonts/vt323-400.woff2) format("woff2")}
+h1{font-size:40px;line-height:1.1;letter-spacing:.03em}
+#toggle{position:fixed;right:16px;bottom:16px;z-index:31}
+#dock{position:fixed;right:16px;bottom:64px;z-index:30;display:flex;flex-direction:column;width:min(460px,calc(100vw - 32px));height:min(80vh,760px);background:var(--bg);border:2px solid var(--ink);box-shadow:4px 4px 0 0 var(--ink)}
+#dock[hidden]{display:none}
+.dockhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-bottom:2px solid var(--ink);background:var(--panel)}
+.pane{flex:1;min-height:0;overflow:auto}.pane.inner{padding:8px 12px 16px}.dockhead [role=tablist]{display:flex;gap:2px;flex-wrap:wrap}.pane[hidden]{display:none}
+#dock #panel{position:static;max-height:none;overflow:visible;padding:8px 12px 16px}
+#dock iframe{display:block;width:100%;height:100%;border:0}
+.layout{display:block}
+dialog,#notices{color:var(--ink)}
+a,a:visited{color:var(--accent)}
+.bellwrap{position:relative;display:inline-block}
+#bell{display:inline-flex;align-items:center;gap:6px;padding:4px 10px}
+#bellN{font:700 12px/1 var(--font);min-width:18px;padding:3px 5px;text-align:center;background:var(--accent);color:var(--bg)}
+#notices{display:none;position:absolute;right:0;top:100%;z-index:40;min-width:min(420px,90vw);padding:12px;background:var(--panel);border:2px solid var(--ink);box-shadow:3px 3px 0 0 var(--ink)}
+.bellwrap:hover #notices,.bellwrap:focus-within #notices{display:block}
+.nrow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:4px 0}
 </style>
 </head>
 <body>
 <noscript><p style="padding:16px">The board needs JavaScript to show your project.</p></noscript>
 <main>
   <div class="top"><div><h1>Fitting Room</h1><p class="mute" id="line">Connecting…</p></div>
-    <button class="b main" id="toggle" aria-expanded="true" aria-controls="panel">Reading</button></div>
-  <nav class="steps" aria-label="Design steps"><button class="stepbtn" data-go="understand">1 Understand</button><button class="stepbtn" data-go="review">2 Review screens</button><button class="stepbtn" data-go="tell">3 Tell Claude</button><button class="stepbtn" data-go="options">4 Looks</button><button class="stepbtn" data-go="apply">5 Apply</button></nav>
+    <div class="doit" style="margin:0"><button class="b" id="readpage">Design Report</button><span class="bellwrap"><button class="b" id="bell" aria-haspopup="true" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6M4 17h16M10 21h4"/></svg><span id="bellN" hidden></span></button><div id="notices" role="region" aria-label="Notifications"><ul class="plain" id="nlist"></ul></div></span></div></div>
+  <nav class="steps" aria-label="Design steps"><button class="stepbtn" data-go="understand">1 Understand</button><button class="stepbtn" data-go="review">2 Review screens</button><button class="stepbtn" data-go="options">3 Looks</button><button class="stepbtn" data-go="confirm">4 Confirm</button></nav>
   <div class="work" id="work" role="status" aria-live="polite" hidden></div>
   <div class="warn" id="stale" hidden></div>
   <div class="layout" id="layout">
@@ -106,7 +144,7 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
       <div class="stepbox" data-step="understand">
       <div class="warn" id="next" hidden></div>
       <div class="warn" id="chgBanner" hidden></div>
-      <div class="doit"><button class="b main" data-job="scan">Scan the whole app</button><button class="b" data-job="overview">Explain what this app does</button><a class="b" href="/api/report" download>Download the report</a></div>
+      <div class="doit"><button class="b main" data-job="scan">Scan the whole app</button><button class="b" data-job="overview">Explain what this app does</button></div>
       <div id="overview"></div>
       <div class="doit"><button class="b" data-job="read">Read the app again</button><button class="b" data-job="recheck">Check the app again</button><button class="b" data-job="suggest">Suggest improvements</button></div>
       <h2 style="margin-top:12px">Screens</h2>
@@ -122,13 +160,20 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
         <p class="mute" id="rv-progress"></p>
         <div class="rvgrid"><nav id="rv-list" aria-label="Screens to review"></nav><div id="rv-main"></div></div>
       </div>
-      <div class="stepbox" data-step="tell" hidden>
-        <h2>Tell Claude what you want</h2>
-        <p class="mute">Say it in your own words: what is wrong, what matters most, how it should feel. Claude reads this, and any drawings you make on a screenshot, when it builds looks.</p>
-        <label for="intent"><b>What I want</b></label>
-        <textarea id="intent" rows="8" placeholder="For example: the schedule should be the main thing on this screen, and it should feel calm."></textarea>
-        <div class="doit"><button class="b main" id="intent-save">Save</button><span class="mute" id="intent-status"></span><button class="b" data-go="options">Next: build looks</button></div>
+      <div class="stepbox" data-step="confirm" hidden>
+        <h2>Confirm points and goals</h2>
+    <div id="panel">
+      <div id="reading"></div>
+    </div>
       <details class="about" id="brief-box"><summary>Design brief</summary><p class="mute">Drafted from the points you confirmed and the screens you marked. Ask Claude in chat to change it, or run <code>/fitting-room:brief</code>.</p><pre id="brief" style="white-space:pre-wrap;font:inherit"></pre></details>
+        <h2>Put it in your project</h2>
+        <div class="card"><p id="apply-chosen" class="mute">Choose a look first (step 3).</p><button class="b main" id="apply-go" disabled>Apply to my project</button>
+          <p class="mute">Claude edits your files on a new git branch. Your current branch stays as it is, and you decide whether to merge it.</p></div>
+        <div id="apply-list"></div>
+        <details class="about" id="apply-box" hidden open><summary>Changes on a branch</summary><div id="applied"></div></details>
+      <details class="about"><summary>About this run</summary>
+        <div class="card" id="info" hidden></div>
+        <div class="card" id="checks" hidden style="margin-top:12px"></div></details>
       </div>
       <div class="stepbox" data-step="options" hidden>
         <h2>Build looks</h2>
@@ -140,38 +185,77 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
         <details class="about" id="feat-box"><summary>Feature redesigns</summary><div id="features"></div></details>
         <details class="about" id="design-box"><summary>Design systems</summary><div id="design"></div></details>
       </div>
-      <div class="stepbox" data-step="apply" hidden>
-        <h2>Put it in your project</h2>
-        <div class="card"><p id="apply-chosen" class="mute">Choose a look first (step 3).</p><button class="b main" id="apply-go" disabled>Apply to my project</button>
-          <p class="mute">Claude edits your files on a new git branch. Your current branch stays as it is, and you decide whether to merge it.</p></div>
-        <div id="apply-list"></div>
-        <details class="about" id="apply-box" hidden open><summary>Changes on a branch</summary><div id="applied"></div></details>
-      <details class="about"><summary>About this run</summary>
-        <div class="card" id="info" hidden></div>
-        <div class="card" id="checks" hidden style="margin-top:12px"></div></details>
-      </div>
     </div>
-    <aside id="panel" aria-label="Reading">
-      <div class="phead"><h2>Reading</h2><button class="b" id="panel-close" aria-label="Hide the reading">Hide</button></div>
-      <div id="reading"></div>
-      <details class="about" id="ask" open><summary>Ask Claude</summary>
-        <div id="ask-log" aria-live="polite"></div>
-        <label for="ask-q" class="mute">A question about the page you are looking at. Claude can read, never change.</label>
-        <textarea id="ask-q" rows="3" style="width:100%" maxlength="4000" placeholder="Is the menu easy to find?"></textarea>
-        <button class="b main" id="ask-go">Ask</button>
-      </details>
-    </aside>
   </div>
 </main>
+<button class="b main" id="toggle" aria-expanded="false" aria-controls="dock" hidden>Aside</button>
+<section id="dock" aria-label="Aside" hidden>
+  <div class="dockhead"><b>Aside</b><button class="b" id="dock-close" aria-label="Close Aside">&#x2715;</button></div>
+  <iframe id="aside-frame" onload="this.dataset.loaded=1" title="Aside: queue edits, ask questions, review and approve them"></iframe>
+</section>
 <dialog id="zoom"><p class="mute" style="margin:0 0 6px" id="zoom-help">Pin: click the screenshot to pin what should change. Or draw on it with the tools.</p>
 <div class="doit" role="toolbar" aria-label="Drawing tools"><button class="b" data-tool="pin" aria-pressed="true">Pin</button><button class="b" data-tool="pen" aria-pressed="false">Draw</button><button class="b" data-tool="box" aria-pressed="false">Box</button><button class="b" data-tool="arrow" aria-pressed="false">Arrow</button><button class="b" id="z-undo">Undo</button><button class="b" id="z-clear">Clear</button></div><div id="zoom-wrap" style="position:relative;display:inline-block"><img id="zoom-img" alt="Enlarged screenshot" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=" style="cursor:crosshair;display:block"><canvas id="zoom-canvas" style="position:absolute;left:0;top:0;pointer-events:none;touch-action:none"></canvas></div>
-<div class="field" style="margin-top:8px"><label for="z-note">What I mean</label><input type="text" id="z-note" size="40" placeholder="For example: make this the main button"><button class="b main" id="z-save">Save drawing</button><span class="mute" id="z-status"></span></div>
+<div class="field" style="margin-top:8px"><label for="z-note">What I mean</label><input type="text" id="z-note" size="40" placeholder="For example: make this the main button"><button class="b" id="z-save">Save drawing</button><button class="b main" id="z-chat">Discuss in Aside</button><button class="b" id="z-queue">Add to the queue</button><span class="mute" id="z-status"></span></div>
 <form method="dialog"><button>Close</button></form></dialog>
 <script>
 let zoomFile = "";
 const TOKEN = "@@TOKEN@@";
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const $ = id => document.getElementById(id);
+// The side panel (aside) is a separate small server; the board only frames it, and hands it the fixes.
+let asideUrl = "", asidePage = ""; // asidePage: the screen Aside is about, from the Review step or the Page filter
+// The Aside panel shows only what is about the page you are on (?screen=); it follows the Page filter.
+function syncAside() {
+  if (!asideUrl) return;
+  const u = asideUrl + "?screen=" + encodeURIComponent(asidePage || filter.page || ""), f = $("aside-frame");
+  if (f.dataset.u !== u) { f.dataset.u = u; f.dataset.loaded = ""; f.src = u; }
+}
+let asideShots = "";
+const shotPath = f => asideShots + "/" + f;
+// toAside opens the panel and fills its chat (to "chat") or its queue note (to "queue") with text and screenshots; you press Ask or Add.
+function toAside(to, text, images) {
+  if (!asideUrl) return alert("Aside is not running.");
+  showDock(true);
+  const f = $("aside-frame"), msg = {type: "aside", to, text, images: images || []}, go = () => f.contentWindow.postMessage(msg, new URL(asideUrl).origin);
+  f.dataset.loaded ? go() : f.addEventListener("load", go, {once: true});
+}
+function showDock(on) {
+  if (on) syncAside();
+  $("dock").hidden = !on; $("toggle").setAttribute("aria-expanded", String(on));
+  localStorage.frDock = on ? "1" : "";
+}
+$("dock-close").onclick = () => showDock(false);
+$("toggle").onclick = () => showDock($("dock").hidden);
+fetch("/api/aside").then(r => r.json()).then(d => { asideUrl = d.url || ""; asideShots = d.shots || ""; $("toggle").hidden = !asideUrl; if (asideUrl && localStorage.frDock) showDock(true); drawReading(); queueOpenFixes(); });
+$("readpage").onclick = () => window.open("/report", "_blank", "noopener");
+// Notices: banners (and the reading's own warnings) are listed under the bell. A banner can be hushed and brought back; a
+// hushed notice stays hushed until its text changes. A notice with no box (box null) lives only in the list.
+const hushed = JSON.parse(localStorage.frDismissed || "{}"), live = {};
+const isHushed = i => hushed[i] === live[i].html;
+function drawBell() {
+  const ids = Object.keys(live), shown = ids.filter(i => !isHushed(i)).length;
+  $("bellN").textContent = shown; $("bellN").hidden = !shown; $("bell").setAttribute("aria-label", `Notifications${shown ? `, ${shown} new` : ""}`);
+  $("nlist").innerHTML = ids.length ? ids.map(i => {
+    const h = isHushed(i), n = live[i];
+    return `<li class="nrow"><span${h ? ' class="mute"' : ""}>${h || n.box ? esc(n.title) : n.html}</span><button class="b" data-n="${i}">${h ? "Show" : "Dismiss"}</button></li>`;
+  }).join("") : '<li class="mute">Nothing to show.</li>';
+  $("nlist").querySelectorAll("[data-n]").forEach(b => { b.onclick = () => { const i = b.dataset.n; isHushed(i) ? undismiss(i) : dismiss(i); }; });
+  $("bell").title = shown ? `${shown} new` : "No new notifications";
+}
+function dismiss(id) { hushed[id] = live[id].html; localStorage.frDismissed = JSON.stringify(hushed); if (live[id].box) live[id].box.hidden = true; drawBell(); }
+function undismiss(id) { delete hushed[id]; localStorage.frDismissed = JSON.stringify(hushed); const b = live[id].box; if (b) { b.hidden = false; b.scrollIntoView({block: "nearest"}); } drawBell(); }
+// notice shows html under a name, in box (a banner) or only in the list (box null); html null removes it.
+function notice(id, box, html, title) {
+  if (html == null) { if (live[id]) { delete live[id]; if (box) box.hidden = true; drawBell(); } return; }
+  if (live[id] && live[id].html === html) return; // nothing new: leave the list alone, so a click on it is not lost to a redraw
+  live[id] = {box, html, title};
+  if (box) {
+    box.innerHTML = html + '<div class="doit"><button class="b" data-x>Dismiss</button></div>';
+    box.querySelector("[data-x]").onclick = () => dismiss(id);
+    box.hidden = isHushed(id);
+  }
+  drawBell();
+}
 let data = {screens: [], facts: [], errors: {}, flow: []}, filter = {page: "", device: "desktop", theme: "light"};
 
 let head = "";
@@ -223,7 +307,7 @@ function draw() {
       <label>Theme <select data-f="theme">${opt(["", "light", "dark"], filter.theme)}</select></label>
       <span class="mute">${shown.length} of ${data.screens.length} screenshots</span></div>
     <div class="grid">${shown.map(s => `<figure><button data-zoom="${esc(s.file)}" aria-label="Enlarge ${esc(s.file)}"><img src="/screens/${encodeURIComponent(s.file)}" alt="${esc(s.file)}" loading="lazy"></button><figcaption>${esc(s.file)} <button class="b" data-redesign="${esc(s.file)}">Redesign this</button></figcaption></figure>`).join("") || `<div class="empty">No ${esc(filter.device || "")} ${esc(filter.theme || "")} screenshots for this page. It has: ${esc([...new Set(data.screens.filter(s => s.page === filter.page).map(s => s.device + " " + s.theme))].join(", "))}.</div>`}</div>`;
-  box.querySelectorAll("select").forEach(el => el.onchange = () => { filter[el.dataset.f] = el.value; if (el.dataset.f === "page") fitFilters(); draw(); });
+  box.querySelectorAll("select").forEach(el => el.onchange = () => { filter[el.dataset.f] = el.value; if (el.dataset.f === "page") { fitFilters(); asidePage = filter.page; if (!$("dock").hidden) syncAside(); } draw(); });
   box.querySelectorAll("[data-redesign]").forEach(el => el.onclick = async () => {
     const note = prompt("What should change about this screen? (a few words is enough)", ""); if (note === null) return;
     try { await send("/api/claims", {kind: "redesign", text: note.trim() || "Redesign this screen", evidence: "screen: " + el.dataset.redesign}); loadClaims(); el.textContent = "Marked"; el.disabled = true; } catch (err) { alert(err.message); }
@@ -279,19 +363,6 @@ async function send(path, body, method = "POST") {
   if (!r.ok) throw new Error(j.error || "something went wrong");
   return j;
 }
-function drawAsk(h) {
-  $("ask-log").innerHTML = h.map(t => `<div class="card" style="margin:6px 0"><b>${esc(t.question)}</b><p style="margin:4px 0;white-space:pre-wrap">${esc(t.answer || t.error)}</p><span class="mute">${esc(t.page ? t.page + " · " : "")}${esc((t.at || "").slice(0, 16).replace("T", " "))}</span></div>`).join("");
-  $("ask-log").scrollTop = $("ask-log").scrollHeight;
-}
-fetch("/api/chat").then(r => r.json()).then(drawAsk);
-$("ask-go").onclick = async () => {
-  const q = $("ask-q").value.trim(); if (!q) return;
-  $("ask-go").disabled = true; $("ask-go").textContent = "Thinking…";
-  try { await send("/api/chat", {question: q, page: filter.page}); $("ask-q").value = ""; }
-  catch (e) { alert(e.message); }
-  $("ask-go").disabled = false; $("ask-go").textContent = "Ask";
-  drawAsk(await fetch("/api/chat").then(r => r.json()));
-};
 let designData = null, designPick = {sys: "", file: ""};
 function loadDesign() { fetch("/api/design").then(r => r.json()).then(d => { designData = d; renderDesign(); }); }
 function renderDesign() {
@@ -300,7 +371,7 @@ function renderDesign() {
   if (!designPick.sys || !have.includes(designPick.sys)) designPick.sys = have[0] || "";
   const files = d.previews[designPick.sys] || [];
   if (!files.includes(designPick.file)) designPick.file = files[0] || "";
-  el.innerHTML = `<p class="mute">${d.chosen ? `Chosen: <b>${esc(d.chosen)}</b>. ` : ""}Ask Claude to run <code>/fitting-room:design</code> to preview one of these on your own site.</p>
+  el.innerHTML = `<p class="mute">${d.chosen ? `Chosen: <b>${esc(d.chosen)}</b>. ` : ""}Ask Claude to run <code>/fitting-room:design system</code> to preview one of these on your own site.</p>
    <ul>${d.systems.map(s => `<li><b>${esc(s.name)}</b>${s.name === d.chosen ? " (chosen)" : ""}${d.previews[s.name] ? "" : " <span class='mute'>(no preview yet)</span>"}: ${esc(s.feel)}</li>`).join("")}</ul>
    ${have.length ? `<div>System <select id="dsys">${have.map(n => `<option ${n === designPick.sys ? "selected" : ""}>${esc(n)}</option>`).join("")}</select> Screen <select id="dfile">${files.map(f => `<option ${f === designPick.file ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></div>
    <div class="grid"><figure><img src="/screens/${encodeURIComponent(designPick.file)}" alt="Current: ${esc(designPick.file)}" onerror="this.alt='not captured in the current set'"><figcaption>Now</figcaption></figure>
@@ -309,17 +380,17 @@ function renderDesign() {
 }
 function loadMap() { fetch("/api/map").then(r => r.json()).then(d => { $("map").innerHTML = d.map.length ? d.map.map(m => `<li><b>${esc(m.name)}</b> (${esc(m.devices.join(", "))}): ${esc(m.how)}${m.skipped ? ` <span class="tag low">skipped: ${esc(m.skipped)}</span>` : ""}</li>`).join("") : "<li class='mute'>No click-through screens yet. Capture with a flow to see how each screen is reached.</li>"; }); }
 function loadIdeas() {
-  fetch("/api/features").then(r => r.json()).then(d => { $("features").innerHTML = d.features.length ? d.features.map(f => `<details><summary>${esc(f.title)}</summary><pre style="white-space:pre-wrap;font:inherit">${esc(f.text)}</pre></details>`).join("") : "<p class='mute'>None yet. Ask Claude to run <code>/fitting-room:redesign-feature</code> for a feature you mark.</p>"; });
+  fetch("/api/features").then(r => r.json()).then(d => { $("features").innerHTML = d.features.length ? d.features.map(f => `<details><summary>${esc(f.title)}</summary><pre style="white-space:pre-wrap;font:inherit">${esc(f.text)}</pre></details>`).join("") : "<p class='mute'>None yet. Ask Claude to run <code>/fitting-room:design feature</code> for a feature you mark.</p>"; });
   fetch("/api/mockups").then(r => r.json()).then(d => {
     const label = n => { const [screen, style] = n.split("--"); return style ? `${screen} (${style.replace(/-v(\d+)$/, " variation $1")} style)` : screen; };
     const chosen = new Set(claims.filter(c => c.kind === "redesign" && /^mockup: /.test(c.evidence || "")).map(c => c.evidence.slice(8)));
     const phone = $("mockups").dataset.view === "phone";
-    $("mockups").innerHTML = d.mockups.length ? `<p class="mute">${d.mockups.length} look${d.mockups.length === 1 ? "" : "s"} side by side. View: <select id="mockview" aria-label="Mock-up view"><option value="desktop"${phone ? "" : " selected"}>Desktop</option><option value="phone"${phone ? " selected" : ""}>Phone</option></select> Pick the one you like, or ask for more like it.</p><div class="mockgrid">` + d.mockups.map(n => `<figure class="tile${chosen.has(n) ? " chosen" : ""}"><figcaption><b>${esc(label(n))}</b><button class="b" data-choose="${esc(n)}" ${chosen.has(n) ? "disabled" : ""}>${chosen.has(n) ? "Chosen" : "Choose this one"}</button><button class="b" data-more="${esc(n)}">More like this</button><a class="b" href="/mockups/${encodeURIComponent(n)}.html" target="_blank" rel="noopener">Open full size</a></figcaption><div class="view" data-w="${phone ? 390 : 1440}" data-h="${phone ? 844 : 900}"><iframe src="/mockups/${encodeURIComponent(n)}.html" sandbox tabindex="-1" title="Mock-up ${esc(label(n))}" width="${phone ? 390 : 1440}" height="${phone ? 844 : 900}"></iframe></div></figure>`).join("") + "</div>" : "<p class='mute'>None yet. Ask Claude to run <code>/fitting-room:redesign-screen</code> for a screen you marked.</p>";
+    $("mockups").innerHTML = d.mockups.length ? `<p class="mute">${d.mockups.length} look${d.mockups.length === 1 ? "" : "s"} side by side. View: <select id="mockview" aria-label="Mock-up view"><option value="desktop"${phone ? "" : " selected"}>Desktop</option><option value="phone"${phone ? " selected" : ""}>Phone</option></select> Pick the one you like, or ask for more like it.</p><div class="mockgrid">` + d.mockups.map(n => `<figure class="tile${chosen.has(n) ? " chosen" : ""}"><figcaption><b>${esc(label(n))}</b><button class="b" data-choose="${esc(n)}" ${chosen.has(n) ? "disabled" : ""}>${chosen.has(n) ? "Chosen" : "Choose this one"}</button><button class="b" data-more="${esc(n)}">More like this</button><a class="b" href="/mockups/${encodeURIComponent(n)}.html" target="_blank" rel="noopener">Open full size</a></figcaption><div class="view" data-w="${phone ? 390 : 1440}" data-h="${phone ? 844 : 900}"><iframe src="/mockups/${encodeURIComponent(n)}.html" sandbox tabindex="-1" title="Mock-up ${esc(label(n))}" width="${phone ? 390 : 1440}" height="${phone ? 844 : 900}"></iframe></div></figure>`).join("") + "</div>" : "<p class='mute'>None yet. Ask Claude to run <code>/fitting-room:design screen</code> for a screen you marked.</p>";
     const fit = () => document.querySelectorAll("#mockups .view").forEach(v => { const k = v.clientWidth / +v.dataset.w; v.style.height = (+v.dataset.h * k) + "px"; v.firstElementChild.style.transform = `scale(${k})`; });
     fit(); window.onresize = fit;
     const sel = $("mockview"); if (sel) sel.onchange = () => { $("mockups").dataset.view = sel.value; loadIdeas(); };
     $("mockups").querySelectorAll("[data-choose]").forEach(el => el.onclick = async () => { const n = el.dataset.choose; try { await send("/api/claims", {kind: "redesign", text: "Chosen: " + label(n), evidence: "mockup: " + n}); loadClaims(); el.textContent = "Chosen"; el.disabled = true; el.closest(".tile").classList.add("chosen"); } catch (err) { alert(err.message); } });
-    $("mockups").querySelectorAll("[data-more]").forEach(el => el.onclick = async () => { const n = el.dataset.more; try { await send("/api/claims", {kind: "redesign", text: "More like: " + label(n), evidence: "more: " + n}); loadClaims(); el.textContent = "Asked. Run /fitting-room:redesign-screen"; el.disabled = true; } catch (err) { alert(err.message); } });
+    $("mockups").querySelectorAll("[data-more]").forEach(el => el.onclick = async () => { const n = el.dataset.more; try { await send("/api/claims", {kind: "redesign", text: "More like: " + label(n), evidence: "more: " + n}); loadClaims(); el.textContent = "Asked. Run /fitting-room:design screen"; el.disabled = true; } catch (err) { alert(err.message); } });
   });
 }
 function loadApplied() { fetch("/api/applied").then(r => r.json()).then(d => {
@@ -333,8 +404,7 @@ function loadChanged() { fetch("/api/changed").then(r => r.json()).then(({diff: 
   const el = $("changed"), n = d.changed.length + d.new.length + d.removed.length;
   $("chg-box").querySelector("summary").textContent = d.snapshot ? `What changed since the last capture (${n})` : "What changed since the last capture";
   const bn = $("chgBanner");
-  bn.hidden = !n;
-  if (n) bn.innerHTML = `<b>The app changed since the last capture:</b> ${d.changed.length} screen${d.changed.length === 1 ? "" : "s"} changed, ${d.new.length} new, ${d.removed.length} gone. <a href="#chg-box" id="chgLink">See before and after</a>`;
+  notice("changes", bn, n ? `<b>The app changed since the last capture:</b> ${d.changed.length} screen${d.changed.length === 1 ? "" : "s"} changed, ${d.new.length} new, ${d.removed.length} gone. <a href="#chg-box" id="chgLink">See before and after</a>` : null, "Screens changed since the last capture");
   if (n) $("chgLink").onclick = () => { $("chg-box").open = true; };
   if (!d.snapshot) { el.innerHTML = "<p class='mute'>No earlier capture to compare with yet. After the app changes, capture again and the differences show here.</p>"; return; }
   if (!n) { el.innerHTML = `<p class="mute">Nothing changed on any screen since ${esc(label)}.</p>`; return; }
@@ -346,11 +416,9 @@ function loadLog() { fetch("/api/readlog").then(r => r.json()).then(d => { $("re
 function loadBrief() { fetch("/api/brief").then(r => r.json()).then(d => { const el = $("brief"); if (el.textContent !== d.brief) el.textContent = d.brief; }); }
 function loadClaims() {
   loadBrief(); loadDesign(); loadMap(); loadChanged(); loadLog(); loadApplied();
-  fetch("/api/claims").then(r => r.json()).then(d => { claims = d.claims; loadIdeas(); updateApply(); if (!typing()) drawReading(); });
+  fetch("/api/claims").then(r => r.json()).then(d => { claims = d.claims; loadIdeas(); updateApply(); if (!typing()) drawReading(); queueOpenFixes(); });
   fetch("/api/next").then(r => r.json()).then(n => {
-    const box = $("next");
-    box.hidden = false;
-    box.innerHTML = `<b>Next:</b> ${esc(n.next)} ${n.claudeNext ? 'In Claude Code run <code>/fitting-room:fitting-room</code>.' : n.stage === "review" ? 'When you are done, run <code>/fitting-room:fitting-room</code> again.' : ""}`;
+    notice("next", $("next"), `<b>Next:</b> ${esc(n.next)} ${n.claudeNext ? 'In Claude Code run <code>/fitting-room:fitting-room</code>.' : n.stage === "review" ? 'When you are done, run <code>/fitting-room:fitting-room</code> again.' : ""}`, "What to do next");
   });
 }
 function claimCard(c) {
@@ -369,6 +437,21 @@ function claimCard(c) {
     ${c.question ? `<div class="meta"><b>Claude asks:</b> ${esc(c.question)}</div><div class="acts"><input type="text" size="40" data-answer value="${esc(c.answer)}" placeholder="Your answer"><button class="b" data-act="answer">Send answer</button></div>` : ""}
     <div class="acts"><button class="b keep" data-act="kept" ${done && !stale ? "disabled" : ""}>${stale ? "Still true" : "Keep"}</button><button class="b" data-act="edit">Edit</button><button class="b wrong" data-act="wrong">Wrong</button><button class="b" data-act="unsure">Not sure</button><button class="b" data-act="struck" title="Keep it on record, but it is no longer true">Strike off</button>${c.kind === "design" ? '<button class="b" data-act="redesign">Redesign this</button>' : ""}</div></div>`;
 }
+// With the side panel running, every open fix goes to its queue by itself (nothing is sent to Claude until you press Send there),
+// and the fix's edit is reviewed and approved in the panel's Review tab. The Reading list then only says where they went.
+let queuing = false;
+// pageOf says which page a fix is about: the page of a screenshot its evidence names, else "App" (it is about all of it).
+const pageOf = c => { const s = data.screens.find(x => (c.evidence + " " + c.text).includes(x.file)); return s ? s.page : "App"; };
+function queueOpenFixes() {
+  if (!asideUrl || queuing || !claims.some(c => c.kind === "fix" && c.status === "open")) return;
+  queuing = true;
+  send("/api/fixes/queue", {targets: Object.fromEntries(claims.filter(c => c.kind === "fix" && c.status === "open").map(c => [c.id, pageOf(c)]))}).then(() => { const f = $("aside-frame"); if (f.src) f.src = f.src; return fetch("/api/claims").then(r => r.json()).then(d => { claims = d.claims; drawReading(); }); }).catch(() => {}).finally(() => { queuing = false; });
+}
+function fixesNote() {
+  const f = claims.filter(c => c.kind === "fix"); if (!f.length) return "";
+  const q = f.filter(c => c.status === "queued").length, done = f.filter(c => c.status === "fixed").length;
+  return `<div class="card"><b>Fixes are in the Aside queue.</b> <span class="mute">${q} waiting there, ${done} fixed.</span><div class="acts"><button class="b" data-act="openaside">Open Aside</button></div></div>`;
+}
 const minimised = new Set(); // sections the user folded, kept across the 3-second refresh
 function drawReading() {
   const box = $("reading");
@@ -377,23 +460,16 @@ function drawReading() {
     const ok = l.filter(c => c.status === "kept" || c.status === "edited" || c.status === "fixed" || c.status === "done").length;
     return `<details class="sec" data-sec="${kind}" ${minimised.has(kind) ? "" : "open"}><summary><b>${title}</b> <span class="mute">${ok} of ${l.length} ${kind === "fix" ? "fixed" : kind === "redesign" ? "redone" : "confirmed"}</span></summary>${l.map(claimCard).join("")}</details>`;
   };
-  const open = claims.filter(c => c.status === "unreviewed").length, toFix = claims.filter(c => c.kind === "fix" && c.status === "open").length;
+  const open = claims.filter(c => c.status === "unreviewed").length;
   const stale = claims.filter(c => (c.status === "kept" || c.status === "edited") && c.commit && head && c.commit !== head).length;
-  const redo = claims.filter(c => c.kind === "redesign" && c.status === "open").length, parts = [toFix && `${toFix} to fix`, redo && `${redo} to redesign`, open && `${open} to check`].filter(Boolean);
-  const total = (toFix || 0) + redo + (open || 0); // the short form fits a 320px phone; the full wording is the tooltip
-  $("toggle").textContent = "Reading" + (total ? ` (${total})` : "");
-  $("toggle").title = "Reading" + (parts.length ? `: ${parts.join(", ")}` : "");
-  box.innerHTML = (claims.some(c => c.kind !== "fix") ? `<div class="warn"><b>Check this before anything is designed.</b> This is what Claude understood from your app. It may have picked the wrong users or misread the design. Choose <b>Keep</b>, <b>Edit</b>, <b>Wrong</b> or <b>Not sure</b> on each point; only points you keep or edit count as facts.</div>
-      ${stale ? `<div class="warn"><b>The app has changed since ${stale} confirmed point${stale === 1 ? "" : "s"} ${stale === 1 ? "was" : "were"} checked.</b> Skim ${stale === 1 ? "it" : "them"} and press <b>Still true</b> on each that holds. Nothing is changed for you.</div>` : ""}
-      <div class="acts"><button class="b main" data-act="keepall" ${open ? "" : "disabled"}>Keep all ${open} unchecked</button><span class="mute">${claims.filter(c => c.status === "kept" || c.status === "edited").length} of ${claims.filter(c => c.kind !== "fix").length} confirmed</span></div>`
-    : '<div class="empty">No reading yet. After capturing, run <code>/fitting-room:read-app</code> in Claude Code.</div>')
-    + group("fix", "Fixes needed") + group("redesign", "To redesign") + group("users", "Who uses this and what they need") + group("design", "How it feels and where it falls short")
+  notice("check", null, claims.some(c => c.kind !== "fix") ? `<b>Check this before anything is designed.</b> This is what Claude understood from your app. It may have picked the wrong users or misread the design. Choose <b>Keep</b>, <b>Edit</b>, <b>Wrong</b> or <b>Not sure</b> on each point; only points you keep or edit count as facts.` : null, "Check the reading before anything is designed");
+  notice("claimstale", null, stale ? `<b>The app has changed since ${stale} confirmed point${stale === 1 ? "" : "s"} ${stale === 1 ? "was" : "were"} checked.</b> Skim ${stale === 1 ? "it" : "them"} and press <b>Still true</b> on each that holds. Nothing is changed for you.` : null, "Confirmed points may be out of date");
+  box.innerHTML = (claims.some(c => c.kind !== "fix") ? `<div class="acts"><button class="b main" data-act="keepall" ${open ? "" : "disabled"}>Keep all ${open} unchecked</button><span class="mute">${claims.filter(c => c.status === "kept" || c.status === "edited").length} of ${claims.filter(c => c.kind !== "fix").length} confirmed</span></div>`
+    : '<div class="empty">No reading yet. Run <code>/fitting-room:capture-app</code> in Claude Code.</div>')
+    + (asideUrl ? fixesNote() : group("fix", "Fixes needed")) + group("redesign", "To redesign") + group("users", "Who uses this and what they need") + group("design", "How it feels and where it falls short")
     + `<details class="sec" data-sec="add" ${minimised.has("add") ? "" : "open"}><summary><b>Add a point yourself</b></summary><div class="acts"><select id="new-kind"><option value="users">Users and what they need</option><option value="design">Design</option></select><input type="text" id="new-text" aria-label="Add a point yourself" size="30" placeholder="Something Claude missed or got wrong"><button class="b" data-act="add">Add</button></div><div class="no" id="read-err" role="alert"></div></details>`;
 }
 $("reading").addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.sec; if (k) e.target.open ? minimised.delete(k) : minimised.add(k); }, true);
-const setReading = on => { $("layout").classList.toggle("noreading", !on); $("toggle").setAttribute("aria-expanded", String(on)); };
-$("toggle").onclick = () => setReading($("layout").classList.contains("noreading"));
-$("panel-close").onclick = () => setReading(false);
 $("reading").addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act, card = b.closest("[data-id]"), id = card && card.dataset.id;
@@ -405,6 +481,7 @@ $("reading").addEventListener("click", async e => {
     else if (act === "dismiss") await send("/api/claims/" + id, {delete: true});
     else if (act === "answer") { const v = card.querySelector("[data-answer]").value.trim(); if (!v) return; await send("/api/claims/" + id, {answer: v}); }
     else if (act === "add") { const v = $("new-text").value.trim(); if (!v) return; await send("/api/claims", {kind: $("new-kind").value, text: v}); }
+    else if (act === "openaside") { showDock(true); return; }
     else if (act === "keepall") { for (const c of claims.filter(c => c.status === "unreviewed")) await send("/api/claims/" + c.id, {status: "kept"}); }
     else await send("/api/claims/" + id, {status: act});
     loadClaims();
@@ -414,7 +491,7 @@ loadClaims();
 setInterval(() => { if (!typing()) loadClaims(); }, 3000);
 
 // ---- steps, work bar and the buttons that start Claude ----
-const STEPS = ["understand", "review", "tell", "options", "apply"];
+const STEPS = ["understand", "review", "options", "confirm"]; // Tell Claude and Apply live in the Aside panel
 function showStep(n) {
   if (!STEPS.includes(n)) n = "understand";
   document.querySelectorAll(".stepbox").forEach(e => { e.hidden = e.dataset.step !== n; });
@@ -446,9 +523,6 @@ document.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => runJob(
 setInterval(pollJobs, 2500); pollJobs();
 
 // Tell Claude: the words are saved where Claude reads them.
-fetch("/api/intent").then(r => r.json()).then(d => { $("intent").value = d.text || ""; });
-async function saveIntent() { try { await send("/api/intent", {text: $("intent").value}, "PUT"); $("intent-status").textContent = "Saved."; } catch (e) { $("intent-status").textContent = e.message; } }
-$("intent-save").onclick = saveIntent; $("intent").onblur = saveIntent; $("intent").oninput = () => { $("intent-status").textContent = ""; };
 
 // Build looks: pick a screen and a style, then Claude builds them.
 function loadStyles() {
@@ -509,8 +583,9 @@ function drawReview() {
   const list = $("rv-list"), main = $("rv-main");
   if (!rv.units.length) { list.innerHTML = ""; main.innerHTML = `<p class="mute">No screens yet. <b>Scan the whole app</b> on step 1 captures them.</p>`; return; }
   list.innerHTML = rv.units.map(u => `<button class="b" data-key="${esc(u.key)}" title="${esc(u.name)}" aria-current="${u.key === rv.key}"><span>${esc(u.name)}</span><span class="mute">${u.status === "done" ? "reviewed" : u.status === "changed" ? "changed" : u.issues.length ? u.issues.length + " found" : ""}</span></button>`).join("");
-  list.querySelectorAll("button").forEach(b => { b.onclick = async () => { await keepNote(); rv.key = b.dataset.key; drawReview(); }; });
+  list.querySelectorAll("button").forEach(b => { b.onclick = async () => { rv.key = b.dataset.key; drawReview(); }; });
   const i = rv.units.findIndex(u => u.key === rv.key), u = rv.units[i], file = rv.view === "phone" && u.phone ? u.phone : u.desktop || u.phone;
+  asidePage = u.key; if (!$("dock").hidden) syncAside();
   const styleOpts = $("b-style").innerHTML;
   main.innerHTML = `<h3>${esc(u.name)}</h3><p class="mute">${esc(u.how)}</p>${u.status === "changed" ? `<p class="warn">This screen looks different from when you reviewed it. Look at it again, then mark it reviewed.</p>` : ""}
     <div class="doit"><button class="b" id="rv-prev" ${i === 0 ? "disabled" : ""}>Previous</button><span class="mute">Screen ${i + 1} of ${rv.units.length}</span><button class="b" id="rv-next" ${i === rv.units.length - 1 ? "disabled" : ""}>Next</button><label for="rv-view" class="mute">View</label><select id="rv-view"><option value="desktop"${rv.view === "desktop" ? " selected" : ""}>Desktop</option><option value="phone"${rv.view === "phone" ? " selected" : ""}>Phone</option></select></div>
@@ -518,22 +593,18 @@ function drawReview() {
     ${u.purpose ? `<div class="card"><b>What this screen is for</b><p>${esc(u.purpose)}</p>${(u.actions || []).length ? `<ul>${u.actions.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}</div>` : ""}
     <h3>Already found here</h3>${u.issues.length ? `<ul class="plain">${u.issues.map(x => `<li>${esc(x.text)}</li>`).join("")}</ul>` : `<p class="mute">Nothing found on this screen yet.</p>`}
     ${u.understood ? `<div class="card"><b>What Claude understood</b>${u.understood.split(/\n+/).filter(Boolean).map(l => `<p>${esc(l.replace(/\*\*/g, ""))}</p>`).join("")}</div>` : ""}
-    ${u.mockups.length ? `<p><b>Looks built for this screen (${u.mockups.length}).</b> <button class="b" data-go="options">See them in step 4</button></p>` : ""}
-    <label for="rv-note"><b>What I want for this screen</b></label><textarea id="rv-note" rows="4" placeholder="What is wrong, what matters most here, how it should feel.">${esc(u.note || "")}</textarea>
+    ${u.mockups.length ? `<p><b>Looks built for this screen (${u.mockups.length}).</b> <button class="b" data-go="options">See them in step 3</button></p>` : ""}
+    <div class="card"><b>Say what you want for this screen</b><p class="mute">Talk it through with Claude first, or put the change straight in the queue. The screenshot goes with it.</p><div class="doit"><button class="b main" id="rv-chat">Discuss in Aside</button><button class="b" id="rv-queue">Add to the queue</button></div></div>
     <div class="doit"><label for="rv-style" class="mute">Style</label><select id="rv-style">${styleOpts}</select><button class="b main" id="rv-build">Build looks for this screen</button><button class="b" id="rv-done">${u.status === "done" ? "Reviewed (undo)" : "Mark reviewed"}</button></div>`;
   main.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => showStep(b.dataset.go); });
-  $("rv-prev").onclick = async () => { await keepNote(); rv.key = rv.units[i - 1].key; drawReview(); };
-  $("rv-next").onclick = async () => { await keepNote(); rv.key = rv.units[i + 1].key; drawReview(); };
+  $("rv-prev").onclick = async () => { rv.key = rv.units[i - 1].key; drawReview(); };
+  $("rv-next").onclick = async () => { rv.key = rv.units[i + 1].key; drawReview(); };
   $("rv-view").onchange = e => { rv.view = e.target.value; drawReview(); };
   if (file) $("rv-shot").onclick = () => openZoom(file);
-  $("rv-note").onblur = keepNote;
-  $("rv-build").onclick = async () => { await keepNote(); runJob("redesign", {screen: u.name, style: $("rv-style").value}); };
-  $("rv-done").onclick = async () => { await saveReview(u, u.status === "done" ? "todo" : "done", $("rv-note").value); const nxt = rv.units[i + 1]; if (u.status !== "done" && nxt) rv.key = nxt.key; loadReview(); };
-}
-async function keepNote() {
-  const u = rv.units.find(x => x.key === rv.key), box = $("rv-note");
-  if (!u || !box || box.value === (u.note || "")) return;
-  try { await saveReview(u, u.status || "todo", box.value); u.note = box.value; } catch (e) { alert(e.message); }
+  $("rv-chat").onclick = () => toAside("chat", "", file && [shotPath(file)]);
+  $("rv-queue").onclick = () => toAside("queue", "", file && [shotPath(file)]);
+  $("rv-build").onclick = async () => { runJob("redesign", {screen: u.name, style: $("rv-style").value}); };
+  $("rv-done").onclick = async () => { await saveReview(u, u.status === "done" ? "todo" : "done", u.note || ""); const nxt = rv.units[i + 1]; if (u.status !== "done" && nxt) rv.key = nxt.key; loadReview(); };
 }
 loadReview();
 
@@ -571,14 +642,30 @@ $("zoom-canvas").onpointermove = ev => { if (!draw2.cur) return; const p = at(ev
 $("zoom-canvas").onpointerup = () => { if (draw2.cur) { draw2.shapes.push(draw2.cur); draw2.cur = null; repaint(); } };
 $("zoom").addEventListener("close", () => { draw2.shapes = []; draw2.cur = null; setTool("pin"); $("z-note").value = ""; $("z-status").textContent = ""; });
 $("zoom-img").addEventListener("load", () => { repaint(); });
-$("z-save").onclick = async () => {
-  const img = $("zoom-img"), note = $("z-note").value.trim();
-  if (!draw2.shapes.length && !note) { $("z-status").textContent = "Draw something or say what you mean first."; return; }
+// drawn returns the screenshot with the drawing on it as a PNG (base64), or null when there is nothing yet.
+function drawn() {
+  const img = $("zoom-img");
   const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
   const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0);
   const layer = document.createElement("canvas"); layer.width = c.width; layer.height = c.height;
   paintShapes(layer.getContext("2d"), c.width, c.height, Math.max(4, Math.round(c.width / 250)), draw2.shapes); ctx.drawImage(layer, 0, 0);
-  const png = c.toDataURL("image/png").split(",")[1];
+  return c.toDataURL("image/png").split(",")[1];
+}
+// Save drawing keeps it as a point for building looks. Discuss and Add to the queue hand the picture (drawn on, if you drew) and your words to Aside instead.
+async function zoomToAside(to) {
+  const note = $("z-note").value.trim();
+  try {
+    const images = [shotPath(zoomFile)];
+    if (draw2.shapes.length) images[0] = (await send("/api/annotations", {file: zoomFile, note, png: drawn(), attach: true})).path;
+    $("zoom").close(); toAside(to, note, images);
+  } catch (e) { $("z-status").textContent = e.message; }
+}
+$("z-chat").onclick = () => zoomToAside("chat");
+$("z-queue").onclick = () => zoomToAside("queue");
+$("z-save").onclick = async () => {
+  const note = $("z-note").value.trim();
+  if (!draw2.shapes.length && !note) { $("z-status").textContent = "Draw something or say what you mean first."; return; }
+  const png = drawn();
   try { await send("/api/annotations", {file: zoomFile, note, png}); $("z-status").textContent = "Saved. Claude reads it when you build looks."; draw2.shapes = []; repaint(); $("z-note").value = ""; claims = (await (await fetch("/api/claims")).json()).claims; loadClaims(); loadReview(); }
   catch (e) { $("z-status").textContent = e.message; }
 };
@@ -587,14 +674,55 @@ $("z-save").onclick = async () => {
 function loadFresh() {
   fetch("/api/fresh").then(r => r.json()).then(d => {
     const box = $("stale");
-    if (!d.changed) { box.hidden = true; return; }
-    box.hidden = false;
+    if (!d.changed) { notice("stale", box, null); return; }
     const names = d.files.slice(0, 4).join(", ") + (d.total > 4 ? ` and ${d.total - 4} more` : "");
-    box.innerHTML = `<b>Your app changed since the last capture</b> <span class="mute">(${d.total} file${d.total === 1 ? "" : "s"}: ${esc(names)}). The screenshots, readings and overview may be out of date.</span><div class="doit"><button class="b main" data-job="recheck">Capture again</button><button class="b" data-job="overview">Refresh what this app does</button></div>`;
-    box.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => runJob(b.dataset.job, {}); });
+    notice("stale", box, `<b>Your app changed since the last capture</b> <span class="mute">(${d.total} file${d.total === 1 ? "" : "s"}: ${esc(names)}). The screenshots, readings and overview may be out of date.</span><div class="doit"><button class="b main" data-job="recheck">Capture again</button><button class="b" data-job="overview">Refresh what this app does</button></div>`, "The app changed since the last capture");
+    box.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => { dismiss("stale"); runJob(b.dataset.job, {}); }; });
   });
 }
 loadFresh(); setInterval(loadFresh, 20000); window.addEventListener("focus", loadFresh);
+</script>
+<script>
+/* Dropdowns in the Printout style. The browser's own menu cannot be styled, so a click or Enter on any <select> opens this list
+   and a pick sets the select and fires its input and change events: the code that listens to selects does not change.
+   shortcut: not used on touch screens (the phone's own picker is better there). */
+(() => {
+  if (matchMedia("(pointer:coarse)").matches) return;
+  let menu = null, sel = null, cur = 0;
+  const close = () => { if (!menu) return null; menu.remove(); menu = null; const s = sel; sel = null; s.setAttribute("aria-expanded", "false"); return s; };
+  const mark = i => { cur = Math.max(0, Math.min(menu.children.length - 1, i)); [...menu.children].forEach((li, k) => li.classList.toggle("cur", k === cur)); menu.children[cur].scrollIntoView({ block: "nearest" }); };
+  const pick = i => { const s = close(); s.selectedIndex = i; s.dispatchEvent(new Event("input", { bubbles: true })); s.dispatchEvent(new Event("change", { bubbles: true })); if (s.isConnected) s.focus(); };
+  function open(s) {
+    close(); sel = s;
+    s.setAttribute("aria-haspopup", "listbox"); s.setAttribute("aria-expanded", "true");
+    menu = document.createElement("ul"); menu.className = "dd"; menu.tabIndex = -1; menu.setAttribute("role", "listbox");
+    [...s.options].forEach((o, i) => { const li = document.createElement("li"); li.setAttribute("role", "option"); li.textContent = o.text || "any"; if (i === s.selectedIndex) li.setAttribute("aria-selected", "true"); li.onmousedown = e => { e.preventDefault(); pick(i); }; menu.append(li); });
+    document.body.append(menu);
+    const r = s.getBoundingClientRect(), h = menu.offsetHeight;
+    menu.style.minWidth = r.width + "px"; menu.style.left = scrollX + r.left + "px";
+    menu.style.top = scrollY + (r.bottom + h + 8 > innerHeight && r.top > h ? r.top - h - 4 : r.bottom + 4) + "px";
+    menu.focus(); mark(s.selectedIndex);
+    menu.onkeydown = e => {
+      const k = e.key;
+      if (k === "ArrowDown") mark(cur + 1); else if (k === "ArrowUp") mark(cur - 1); else if (k === "Home") mark(0); else if (k === "End") mark(menu.children.length - 1);
+      else if (k === "Enter" || k === " ") pick(cur);
+      else if (k === "Escape" || k === "Tab") { const t = close(); if (t.isConnected) t.focus(); if (k === "Tab") return; }
+      else return;
+      e.preventDefault();
+    };
+  }
+  const plain = s => s && !s.disabled && !s.multiple && s.size <= 1;
+  document.addEventListener("mousedown", e => {
+    const s = e.target.closest && e.target.closest("select");
+    if (plain(s)) { e.preventDefault(); s.focus(); sel === s ? close() : open(s); }
+    else if (menu && !menu.contains(e.target)) close();
+  });
+  document.addEventListener("keydown", e => {
+    const s = e.target;
+    if (s.tagName === "SELECT" && plain(s) && (e.key === "Enter" || e.key === " " || (e.altKey && e.key === "ArrowDown"))) { e.preventDefault(); open(s); }
+  });
+  addEventListener("resize", close);
+})();
 </script>
 </body>
 </html>

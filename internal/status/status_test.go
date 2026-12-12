@@ -125,23 +125,6 @@ func TestSingularWording(t *testing.T) {
 	}
 }
 
-func TestQueuedFixesAreClaudesNextStep(t *testing.T) {
-	p, cs := project(t, 1)
-	add(t, cs, claims.Claim{Text: "Two parents", Confidence: "high", Status: "kept"})
-	f, err := cs.Add(claims.Claim{Kind: "fix", Text: "A button is too small", Confidence: "high"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if r := Compute(p); r.Stage == Fix || r.OpenFixes != 1 {
-		t.Fatalf("an open fix is not queued yet: %+v", r)
-	}
-	_, _ = cs.Update(f.ID, claims.Patch{Status: st("queued")})
-	r := Compute(p)
-	if r.Stage != Fix || !r.ClaudeNext || r.QueuedFixes != 1 {
-		t.Fatalf("a queued fix should be Claude's step: %+v", r)
-	}
-}
-
 func TestOpenBranchWaitsForTheUser(t *testing.T) {
 	d := t.TempDir()
 	if _, err := datadir.Ensure(d); err != nil {

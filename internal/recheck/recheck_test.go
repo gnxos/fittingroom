@@ -241,13 +241,13 @@ func TestEveryMeasuredCheckReachesTheGate(t *testing.T) {
 
 func TestAntislopCommandCoversTheJudgedGates(t *testing.T) {
 	_, here, _, _ := runtime.Caller(0)
-	b, err := os.ReadFile(filepath.Join(filepath.Dir(here), "..", "..", "commands", "antislop.md"))
+	b, err := os.ReadFile(filepath.Join(filepath.Dir(here), "..", "..", "commands", "design-slop.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, g := range []string{"gate 8", "gate 9", "gate 6b", "gate 46b", "gate 84", "gate 47c", "gate 66", "gate 16"} {
 		if !strings.Contains(string(b), g) {
-			t.Errorf("/fitting-room:antislop does not cover Hallmark's judged %s", g)
+			t.Errorf("/fitting-room:design-slop does not cover Hallmark's judged %s", g)
 		}
 	}
 }
@@ -272,5 +272,20 @@ func TestAllowAcceptsANamedCheck(t *testing.T) {
 	}
 	if issues, _ := GateWith(d, GateOptions{Allow: map[string]bool{"drawnIllustration": true}}); len(issues) != 0 {
 		t.Fatalf("an allowed check must not be reported: %v", issues)
+	}
+}
+
+// Every measured check must be named in /fitting-room:design-slop, either as repairable or as one it leaves alone, so a new
+// check cannot be added without deciding what --fix does with it.
+func TestDesignSlopNamesEveryMeasuredCheck(t *testing.T) {
+	_, here, _, _ := runtime.Caller(0)
+	b, err := os.ReadFile(filepath.Join(filepath.Dir(here), "..", "..", "commands", "design-slop.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range GateOf {
+		if !strings.Contains(string(b), "`"+name+"`") {
+			t.Errorf("design-slop.md does not say what --fix does with %s", name)
+		}
 	}
 }

@@ -54,7 +54,7 @@ var (
 	ErrNoClaude = errors.New("Claude Code was not found on this machine (the `claude` command)")
 
 	screenRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._ -]{0,80}$`)
-	kinds    = map[string]string{"scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Build looks", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Check the app again", "suggest": "Suggest improvements", "fix": "Repair the queued fixes", "apply": "Apply the chosen look to my project"}
+	kinds    = map[string]string{"scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Build looks", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Check the app again", "suggest": "Suggest improvements", "apply": "Apply the chosen look to my project"}
 )
 
 // Runner runs jobs for one project.
@@ -112,22 +112,19 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 	switch q.Kind {
 	case "redesign":
 		args := strings.TrimSpace(q.Screen + " " + q.Style)
-		text = "/fitting-room:redesign-screen " + args + "." + notes
+		text = "/fitting-room:design screen " + args + "." + notes
 	case "scan":
 		text = "/fitting-room:fitting-room." + inBoard
 	case "overview":
-		text = "/fitting-room:overview." + inBoard
+		text = "/fitting-room:capture-app." + inBoard
 	case "understand":
 		text = "/fitting-room:understand." + notes
 	case "read":
-		text = "/fitting-room:read-app." + inBoard
+		text = "/fitting-room:capture-app." + inBoard
 	case "recheck":
-		text = "/fitting-room:recheck." + inBoard
+		text = "/fitting-room:capture-app." + inBoard
 	case "suggest":
-		text = "/fitting-room:suggest." + inBoard
-	case "fix":
-		text = "/fitting-room:fix." + inBoard
-		tools = append(tools[:len(tools):len(tools)], "Write", "Edit", "Bash(git:*)")
+		text = "/fitting-room:design." + inBoard
 	case "apply":
 		if !q.Confirm {
 			return "", "", nil, errors.New("applying changes your project: confirm it first")

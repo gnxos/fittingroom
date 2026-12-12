@@ -18,8 +18,8 @@ func TestEverySystemHasAllTokens(t *testing.T) {
 			}
 		}
 	}
-	if len(Systems) != 3 {
-		t.Errorf("expected 3 systems, got %d", len(Systems))
+	if len(Systems) != 4 {
+		t.Errorf("expected 4 systems, got %d", len(Systems))
 	}
 }
 

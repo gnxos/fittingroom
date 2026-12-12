@@ -73,3 +73,19 @@ func TestBadDrawingsAreRefused(t *testing.T) {
 		}
 	}
 }
+
+func TestAttachedDrawingIsKeptForAsideWithoutAddingAPoint(t *testing.T) {
+	s := &Server{Project: t.TempDir(), Version: "test", port: 8787, token: testToken}
+	rec := post(t, s, "/api/annotations", `{"file":"home-desktop-light.png","attach":true,"png":"`+tinyPNG(t)+`"}`, testToken)
+	var out struct{ ID, Path string }
+	json.Unmarshal(rec.Body.Bytes(), &out)
+	if rec.Code != 200 || out.Path != filepath.Join(".fitting-room", "annotations", out.ID+".png") {
+		t.Fatalf("attach: %d %s", rec.Code, rec.Body)
+	}
+	if b, err := os.ReadFile(filepath.Join(s.Project, out.Path)); err != nil || !bytes.HasPrefix(b, pngSignature) {
+		t.Fatalf("picture not at the path Aside is told: %v", err)
+	}
+	if cs, _ := s.claimStore(); len(cs.List()) != 0 {
+		t.Errorf("attaching must not add a point to the reading: %+v", cs.List())
+	}
+}

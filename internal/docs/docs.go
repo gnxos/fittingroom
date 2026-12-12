@@ -3,13 +3,10 @@ package docs
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/gnxos/fittingroom/internal/claims"
-	"github.com/gnxos/fittingroom/internal/datadir"
 	"github.com/gnxos/fittingroom/internal/design"
 	"github.com/gnxos/fittingroom/internal/overview"
 	"github.com/gnxos/fittingroom/internal/snapshot"
@@ -81,27 +78,4 @@ func Build(project string) string {
 		b.WriteString("_No earlier captures._\n")
 	}
 	return b.String()
-}
-
-// Write saves the document. out is relative to the project. A file outside .fitting-room that
-// already exists is not replaced unless force is set, because it belongs to the user.
-func Write(project, out string, force bool) (string, error) {
-	if out == "" {
-		out = filepath.Join(".fitting-room", "DESIGN.md")
-	}
-	path := out
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(project, out)
-	}
-	if rel, err := filepath.Rel(project, path); err != nil || strings.HasPrefix(rel, "..") {
-		return "", fmt.Errorf("%s is outside the project; pick a path inside it", out)
-	}
-	inside := strings.HasPrefix(path, datadir.Path(project)+string(filepath.Separator))
-	if _, err := os.Stat(path); err == nil && !inside && !force {
-		return "", fmt.Errorf("%s already exists; pass --force to replace it", out)
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return "", err
-	}
-	return path, os.WriteFile(path, []byte(Build(project)), 0o644)
 }

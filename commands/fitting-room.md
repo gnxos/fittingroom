@@ -13,12 +13,10 @@ Run `fitting-room status --project .`. It prints the stage, a `next:` line, and 
 ## 2. Do the steps for that stage, in order
 Load the other commands with the Skill tool by name and pass along any address, pages and flags I typed above. Do not type flags I did not type.
 
-- **stage capture:** load `fitting-room:capture-app`. If it stops for any reason (the app is not running, several apps are running, personal data was found, an error), give me its message and the options it gives, and **stop**. Do not go on to the reading.
-- **After a capture that worked, or stage read:** load `fitting-room:read-app`.
-- **stage fix:** load `fitting-room:fix`. These are fixes I queued on the board for you to repair.
-- **stage rework:** load `fitting-room:read-app`; it reworks only the points I marked wrong or not sure.
+- **stage capture, or stage read:** load `fitting-room:capture-app`: it captures, explains the app and writes the reading in one go, and skips the capture itself when nothing changed. If it stops for any reason (the app is not running, several apps are running, personal data was found, an error), give me its message and the options it gives, and **stop**.
+- **stage rework:** load `fitting-room:capture-app`; its reading part reworks only the points I marked wrong or not sure.
 - **stage review:** nothing for you to write. The points are waiting for me on the board.
-- **stage confirmed:** the reading is confirmed. Offer the design steps in one line each: `/fitting-room:suggest`, `/fitting-room:design`, then `/fitting-room:apply`. Never apply on your own.
+- **stage confirmed:** the reading is confirmed. Offer the design steps in one line each: `/fitting-room:design`, then `/fitting-room:apply`. Never apply on your own.
 - **stage applied:** changes sit on a Fitting Room branch. Say the branch name and that merging or undoing is the user's choice.
 
 Those commands each end with a report. When you run them from here, keep each one short and give me one combined report at the end.

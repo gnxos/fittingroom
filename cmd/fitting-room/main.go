@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -13,7 +14,11 @@ import (
 	"runtime"
 	"strings"
 	"syscall"
+	"time"
 
+	"github.com/gnxos/aside/guard"
+	asidequeue "github.com/gnxos/aside/queue"
+	asideserver "github.com/gnxos/aside/server"
 	"github.com/gnxos/fittingroom/internal/apply"
 	"github.com/gnxos/fittingroom/internal/brief"
 	"github.com/gnxos/fittingroom/internal/capture"
@@ -22,8 +27,8 @@ import (
 	"github.com/gnxos/fittingroom/internal/datadir"
 	"github.com/gnxos/fittingroom/internal/design"
 	"github.com/gnxos/fittingroom/internal/detect"
-	"github.com/gnxos/fittingroom/internal/docs"
 	"github.com/gnxos/fittingroom/internal/doctor"
+	"github.com/gnxos/fittingroom/internal/fresh"
 	"github.com/gnxos/fittingroom/internal/readlog"
 	"github.com/gnxos/fittingroom/internal/recheck"
 	"github.com/gnxos/fittingroom/internal/server"
@@ -46,10 +51,9 @@ const usage = `fitting-room ` + version + `
                                                    --flow FILE adds screens reached by clicking (see the capture-app command).
   design  list | preview NAME --base URL | apply NAME   choose a design system and see it on your own site
   readlog add|list|pending                         what was read on each screen; pending = new or changed screens only
-  docs    [--out docs/DESIGN.md] [--force]         export the confirmed points, fixes and decisions as one Markdown file
   changed [--project DIR]                          which screens changed since the last capture (kept as dated snapshots, last 5)
   brief   [--project DIR] [--force]                draft the design brief from the confirmed points (kept if already saved)
-  antislop --base URL /page ...                    check a proposed page for a generic look and accessibility faults (exit 1 if any)
+  design-slop --base URL /page ...                 check a proposed page for a generic look and accessibility faults (exit 1 if any)
   recheck [--project DIR]                          add the faults the capture measured as fixes, then test every fix again
   claim   add|list|rm [--project DIR] ...          what Claude believes about the app's users and design
                                                    add --kind users|design --text T [--evidence E] [--confidence high|medium|low]
@@ -272,21 +276,6 @@ func main() {
 		default:
 			fatal(fmt.Errorf("unknown readlog command %q", os.Args[2]))
 		}
-	case "docs":
-		fs := flag.NewFlagSet("docs", flag.ExitOnError)
-		project := fs.String("project", ".", "project directory")
-		out := fs.String("out", "", "where to write it, inside the project (default .fitting-room/DESIGN.md)")
-		force := fs.Bool("force", false, "replace an existing file")
-		_ = fs.Parse(os.Args[2:])
-		abs, err := filepath.Abs(*project)
-		if err != nil {
-			fatal(err)
-		}
-		path, err := docs.Write(abs, *out, *force)
-		if err != nil {
-			fatal(err)
-		}
-		fmt.Println("Wrote " + path + ". Whether to commit it is up to you.")
 	case "changed":
 		fs := flag.NewFlagSet("changed", flag.ExitOnError)
 		project := fs.String("project", ".", "project directory")
@@ -440,15 +429,15 @@ func main() {
 			fatal(err)
 		}
 		fmt.Printf("%s\n\n%s", path, brief.Read(abs))
-	case "antislop":
-		fs := flag.NewFlagSet("antislop", flag.ExitOnError)
+	case "design-slop":
+		fs := flag.NewFlagSet("design-slop", flag.ExitOnError)
 		base := fs.String("base", "", "address that serves the page, for example the board's address for a mock-up")
 		allow := fs.String("allow", "", "comma-separated checks to accept, for example drawnIllustration")
 		stamp := fs.Bool("stamp", false, "also require the Hallmark stamp as the first line of the CSS (for pages built with Hallmark)")
 		scope := fs.String("scope", "page", "page (a landing page or mock-up) or app (a dense tool screen, exempt from the word budget and container cap)")
 		_ = fs.Parse(os.Args[2:])
 		if *base == "" || fs.NArg() == 0 {
-			fatal(fmt.Errorf("usage: antislop --base URL /path [/path...]  (for a mock-up: --base <board address> /mockups/NAME.html)"))
+			fatal(fmt.Errorf("usage: design-slop --base URL /path [/path...]  (for a mock-up: --base <board address> /mockups/NAME.html)"))
 		}
 		tmp, err := os.MkdirTemp("", "fitting-room-gate-")
 		if err != nil {
@@ -497,10 +486,17 @@ func main() {
 		remote := fs.Bool("allow-remote", false, "allow an address outside this machine and network (a deployed site you own)")
 		userData := fs.Bool("allow-user-data", false, "capture even if pages look like they show personal data")
 		flowFile := fs.String("flow", "", "JSON file listing screens reached by clicking (tabs, menus, panels)")
+		force := fs.Bool("force", false, "capture again even if no file in the project changed since the last capture")
 		_ = fs.Parse(os.Args[2:])
 		abs, err := filepath.Abs(*project)
 		if err != nil {
 			fatal(err)
+		}
+		// Nothing changed since the last capture: the pictures would be the same. Pages named on the command line mean "take these", so they are not skipped.
+		// shortcut: only files are compared, so a change in the app's data or a deploy of a remote site is not seen; use --force then.
+		if r := fresh.Check(abs); !*force && fs.NArg() == 0 && r.CapturedAt != 0 && !r.Changed {
+			fmt.Printf("SKIPPED: no file in the project changed since the last capture (%s). The screenshots on the board are current. Use --force to capture again.\n", time.Unix(r.CapturedAt, 0).Format("2 Jan 15:04"))
+			return
 		}
 		out, err := datadir.Ensure(abs)
 		if err != nil {
@@ -553,13 +549,16 @@ func main() {
 				fmt.Printf("  screen SKIPPED (%s): %s: %s\n", f.Device, f.Name, f.Reason)
 			}
 		}
+	case "guard": // the write check Claude Code runs before each edit the side panel makes
+		os.Exit(guard.Run(os.Stdin, os.Getenv(guard.Env), os.Stderr))
 	case "serve":
 		fs := flag.NewFlagSet("serve", flag.ExitOnError)
 		project := fs.String("project", ".", "project directory")
 		port := fs.Int("port", 8890, "first port to try")
 		open := fs.Bool("open", false, "open the board in the browser")
+		allow := fs.String("allow", "**/*.css,**/*.html,**/*.js,**/*.svg", "files the side panel's agent may change, as comma-separated globs")
 		_ = fs.Parse(os.Args[2:])
-		if err := serve(*project, *port, *open); err != nil {
+		if err := serve(*project, *port, *open, *allow); err != nil {
 			fatal(err)
 		}
 	default:
@@ -586,7 +585,7 @@ func runDoctor() int {
 	return code
 }
 
-func serve(project string, port int, open bool) error {
+func serve(project string, port int, open bool, allow string) error {
 	abs, err := filepath.Abs(project)
 	if err != nil {
 		return err
@@ -597,6 +596,27 @@ func serve(project string, port int, open bool) error {
 	if err != nil {
 		return err
 	}
+	// The side panel: ask, queue, review and approve edits. The board works without it, so a failure here is only said.
+	var panel *asidequeue.Manager
+	globs := splitList(allow)
+	panel, err = asidequeue.New(asidequeue.Config{Root: abs, Dir: filepath.Join(datadir.Path(abs), "aside"), Allow: globs,
+		GuardCommand: "'" + strings.ReplaceAll(exe, "'", `'\''`) + "' guard"})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "side panel not started:", err)
+		panel = nil
+	} else {
+		as := asideserver.New(panel, abs, globs)
+		as.FrameAncestors = strings.TrimSuffix(s.URL(), "/")
+		as.Context = s.AsideContext
+		if al, err := as.Listen(8777); err != nil {
+			fmt.Fprintln(os.Stderr, "side panel not started:", err)
+			panel = nil
+		} else {
+			go func() { _ = http.Serve(al, as.Handler()) }()
+			s.AsideURL, s.AsideQueue = as.URL(), panel
+			fmt.Printf("Side panel: %s\n", as.URL())
+		}
+	}
 	fmt.Printf("Fitting Room board: %s\n", s.URL())
 	if err := daemon.Write(abs, daemon.Info{PID: os.Getpid(), URL: s.URL(), Project: abs, Build: daemon.BuildID(exe)}); err != nil {
 		return err
@@ -606,6 +626,9 @@ func serve(project string, port int, open bool) error {
 	go func() {
 		<-stop
 		daemon.Remove(abs, os.Getpid())
+		if panel != nil {
+			panel.Shutdown() // a running edit is stopped and undone before we leave
+		}
 		os.Exit(0)
 	}()
 	if open {
@@ -721,6 +744,17 @@ func allowSet(list string) map[string]bool {
 	for _, n := range strings.Split(list, ",") {
 		if n = strings.TrimSpace(n); n != "" {
 			out[n] = true
+		}
+	}
+	return out
+}
+
+// splitList splits a comma-separated flag, leaving out blanks.
+func splitList(s string) []string {
+	var out []string
+	for _, v := range strings.Split(s, ",") {
+		if v = strings.TrimSpace(v); v != "" {
+			out = append(out, v)
 		}
 	}
 	return out

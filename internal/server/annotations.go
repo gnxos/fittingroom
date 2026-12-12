@@ -33,7 +33,10 @@ func (s *Server) saveAnnotation(w http.ResponseWriter, r *http.Request) {
 	if !s.writable(w, r) {
 		return
 	}
-	var in struct{ File, Note, PNG string }
+	var in struct {
+		File, Note, PNG string
+		Attach          bool // only keep the picture, to hand to Aside; no point is added to the reading
+	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, maxDrawing*4/3+4096)).Decode(&in); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad json"})
 		return
@@ -65,6 +68,15 @@ func (s *Server) saveAnnotation(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := os.WriteFile(filepath.Join(s.annotationsDir(), id+".png"), png, 0o644); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	if in.Attach {
+		rel, err := filepath.Rel(s.Project, filepath.Join(s.annotationsDir(), id+".png"))
+		if err != nil || strings.HasPrefix(rel, "..") {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "the drawing is saved outside the project, so Aside cannot read it"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"id": id, "path": rel})
 		return
 	}
 	text := "Drawing on " + in.File

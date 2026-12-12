@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gnxos/aside/queue"
 	"github.com/gnxos/fittingroom/internal/claims"
 	"github.com/gnxos/fittingroom/internal/doctor"
 	"github.com/gnxos/fittingroom/internal/jobs"
@@ -39,6 +40,9 @@ type Server struct {
 	// Jobs runs Claude for the board; tests may set it, otherwise one is made for the project on first use.
 	Jobs     *jobs.Runner
 	jobsOnce sync.Once
+	// The side panel (aside), when it is running: where it is, and the queue the board hands fixes to.
+	AsideURL   string
+	AsideQueue *queue.Manager
 }
 
 // New returns a server for a project directory.
@@ -95,6 +99,9 @@ func (s *Server) Handler() http.Handler {
 		_, _ = w.Write(b)
 	})
 	mux.HandleFunc("GET /api/status", s.status)
+	mux.HandleFunc("GET /api/aside", s.asideAPI)
+	mux.HandleFunc("POST /api/fixes/queue", s.queueFixes)
+	mux.HandleFunc("GET /report", s.reportHTML)
 	mux.HandleFunc("GET /api/screens", s.screens)
 	mux.HandleFunc("GET /api/next", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, status.Compute(s.Project)) })
 	mux.HandleFunc("GET /api/claims", s.listClaims)
@@ -161,7 +168,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		h := w.Header()
 		h.Set("Cache-Control", "no-store")
 		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src "+s.frameSrc()+"; frame-ancestors 'none'")
 		next.ServeHTTP(w, r)
 	})
 }

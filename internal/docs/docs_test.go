@@ -1,8 +1,6 @@
 package docs
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -28,31 +26,5 @@ func TestBuildStatesOnlyConfirmedPointsAsFact(t *testing.T) {
 	}
 	if !strings.Contains(at("Faults found and fixed"), "Buttons too small") || !strings.Contains(at("Struck off"), "Too busy") {
 		t.Errorf("fixed and struck points are missing:\n%s", out)
-	}
-}
-
-func TestWriteDefaultsInsideTheDataFolderAndProtectsUserFiles(t *testing.T) {
-	p := t.TempDir()
-	path, err := Write(p, "", false)
-	if err != nil || !strings.HasSuffix(path, filepath.Join(".fitting-room", "DESIGN.md")) {
-		t.Fatalf("%q %v", path, err)
-	}
-	if _, err := Write(p, "../elsewhere.md", false); err == nil {
-		t.Fatal("a path outside the project must be refused")
-	}
-	mine := filepath.Join(p, "docs", "DESIGN.md")
-	os.MkdirAll(filepath.Dir(mine), 0o755)
-	os.WriteFile(mine, []byte("my own"), 0o644)
-	if _, err := Write(p, "docs/DESIGN.md", false); err == nil {
-		t.Fatal("must not overwrite the user's file")
-	}
-	if got, _ := os.ReadFile(mine); string(got) != "my own" {
-		t.Fatalf("file changed: %s", got)
-	}
-	if _, err := Write(p, "docs/DESIGN.md", true); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := Write(p, "docs/NEW.md", false); err != nil {
-		t.Fatal(err)
 	}
 }

@@ -32,6 +32,10 @@ var Systems = []System{
 	{"bold-blocks", "Loud and clear: flat colour blocks, thick black borders, square corners, a geometric sans.", map[string]string{
 		"bg": "#fff7d6", "surface": "#ffffff", "text": "#111111", "muted": "#4a4a4a", "line": "#111111", "accent": "#e8412c", "on-accent": "#ffffff",
 		"radius": "0px", "border": "3px", "font-display": "'Space Grotesk', system-ui, sans-serif", "font-body": "'DM Sans', system-ui, sans-serif"}},
+	// from web-design-systems/designs/printout (light theme)
+	{"printout", "Printed on dotted paper: two-pixel ink boxes, square corners, one signal blue, pixel headings over a book serif.", map[string]string{
+		"bg": "#fafaf5", "surface": "#f3f1e8", "text": "#1a1a1a", "muted": "#62625f", "line": "#1a1a1a", "accent": "#3553ff", "on-accent": "#fafaf5",
+		"radius": "0px", "border": "2px", "font-display": "'VT323', ui-monospace, monospace", "font-body": "'Literata', Georgia, serif"}},
 }
 
 // Get finds a system by name.
