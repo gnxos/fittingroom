@@ -78,6 +78,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /screens/{file}", s.screenFile)
 	mux.HandleFunc("GET /api/design", s.designInfo)
 	mux.HandleFunc("GET /api/map", s.screenMapAPI)
+	mux.HandleFunc("GET /api/features", s.featuresAPI)
+	mux.HandleFunc("GET /api/mockups", s.mockupsAPI)
+	mux.HandleFunc("GET /mockups/{file}", s.mockupFile)
 	mux.HandleFunc("GET /previews/{system}/{file}", s.previewFile)
 	return s.guard(mux)
 }

@@ -1,0 +1,73 @@
+package server
+
+import (
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// A name Claude gives a feature note or a mock-up: lower case words joined by dashes.
+var slugName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,60}$`)
+
+// Feature is one feature-redesign note written to .fitting-room/features/<slug>.md.
+type Feature struct {
+	Slug  string `json:"slug"`
+	Title string `json:"title"`
+	Text  string `json:"text"`
+}
+
+func (s *Server) listFeatures() []Feature {
+	out := []Feature{}
+	files, _ := filepath.Glob(filepath.Join(s.dataDir(), "features", "*.md"))
+	sort.Strings(files)
+	for _, f := range files {
+		slug := strings.TrimSuffix(filepath.Base(f), ".md")
+		data, err := os.ReadFile(f)
+		if err != nil || !slugName.MatchString(slug) {
+			continue
+		}
+		text := string(data)
+		title := slug
+		if first, _, _ := strings.Cut(text, "\n"); strings.HasPrefix(first, "#") {
+			title = strings.TrimSpace(strings.TrimLeft(first, "# "))
+		}
+		out = append(out, Feature{Slug: slug, Title: title, Text: text})
+	}
+	return out
+}
+
+func (s *Server) featuresAPI(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"features": s.listFeatures()})
+}
+
+func (s *Server) listMockups() []string {
+	out := []string{}
+	files, _ := filepath.Glob(filepath.Join(s.dataDir(), "mockups", "*.html"))
+	sort.Strings(files)
+	for _, f := range files {
+		if n := strings.TrimSuffix(filepath.Base(f), ".html"); slugName.MatchString(n) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+func (s *Server) mockupsAPI(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"mockups": s.listMockups()})
+}
+
+// mockupFile serves a mock-up page Claude wrote. It cannot run scripts, load anything from the
+// network or be framed by another site, so a mock-up can only ever look like something.
+func (s *Server) mockupFile(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimSuffix(r.PathValue("file"), ".html")
+	if !strings.HasSuffix(r.PathValue("file"), ".html") || !slugName.MatchString(name) {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'self'")
+	http.ServeFile(w, r, filepath.Join(s.dataDir(), "mockups", name+".html"))
+}
