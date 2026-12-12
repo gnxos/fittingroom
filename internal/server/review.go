@@ -34,6 +34,8 @@ type ReviewUnit struct {
 	Mockups []string      `json:"mockups"`
 	Status  string        `json:"status"` // todo or done
 	Note    string        `json:"note"`
+	// Understood is what Claude said it understood before building looks for this screen.
+	Understood string `json:"understood,omitempty"`
 }
 
 type reviewState struct {
@@ -110,6 +112,9 @@ func (s *Server) reviewUnits() []ReviewUnit {
 			if m == slug || strings.HasPrefix(m, slug+"--") {
 				u.Mockups = append(u.Mockups, m)
 			}
+		}
+		if b, err := os.ReadFile(filepath.Join(s.dataDir(), "understanding", slug+".md")); err == nil && len(b) < 8<<10 {
+			u.Understood = string(b)
 		}
 		if st, ok := state[key]; ok {
 			u.Note = st.Note

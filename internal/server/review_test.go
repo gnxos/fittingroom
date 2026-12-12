@@ -87,3 +87,14 @@ func TestReviewProgressAndNotesAreSaved(t *testing.T) {
 		t.Fatalf("progress and note must persist: %+v", r)
 	}
 }
+
+func TestReviewShowsWhatClaudeUnderstood(t *testing.T) {
+	s := reviewServer(t)
+	os.MkdirAll(filepath.Join(s.Project, ".fitting-room", "understanding"), 0o755)
+	os.WriteFile(filepath.Join(s.Project, ".fitting-room", "understanding", "day-view.md"), []byte("**What I understood you want**: the log button first."), 0o644)
+	var r reviewReply
+	json.Unmarshal(get(t, s, "/api/review").Body.Bytes(), &r)
+	if !strings.Contains(r.Units[0].Understood, "the log button first") || r.Units[1].Understood != "" {
+		t.Fatalf("each screen must show only its own understanding: %+v", r.Units)
+	}
+}
