@@ -71,7 +71,7 @@ type page struct {
 }
 
 // pageOnly metrics describe marketing pages. The gate on a mock-up applies them; the recheck of a dense app does not.
-var pageOnly = map[string]bool{"wordBudget": true, "noContainerCap": true, "foldMiss": true, "stockDisplayFont": true, "sectionGaps": true, "smallSectionHeads": true, "emptyPicture": true, "countingDevice": true, "photoWall": true, "stockClose": true, "wireframeSlots": true, "controlHeight": true, "accentCoverage": true, "namedLook": true, "cardTells": true, "aiChrome": true, "echoedFact": true, "nextSectionY": true, "deadBand": true, "thinSection": true, "pageInvariants": true, "scrollPatterns": true}
+var pageOnly = map[string]bool{"wordBudget": true, "noContainerCap": true, "foldMiss": true, "heroLow": true, "stockDisplayFont": true, "sectionGaps": true, "smallSectionHeads": true, "emptyPicture": true, "countingDevice": true, "photoWall": true, "stockClose": true, "wireframeSlots": true, "controlHeight": true, "accentCoverage": true, "namedLook": true, "cardTells": true, "aiChrome": true, "echoedFact": true, "nextSectionY": true, "deadBand": true, "thinSection": true, "pageInvariants": true, "scrollPatterns": true}
 
 // optIn metrics apply only when asked for: the stamp is Hallmark's provenance mark, not a design property.
 var optIn = map[string]bool{"noStamp": true}
@@ -190,6 +190,10 @@ var metrics = []struct{ name, device, text string }{
 	{"sliverText", "desktop", "A block of text is squeezed into a sliver four or more lines tall."},
 	{"phoneMissing", "desktop", "About 40 words or more show on a desktop and are hidden on a phone, so phone users miss the content."},
 	{"pillRadius", "desktop", "The pill radius is used on five or more things that are not controls, tags or badges."},
+	{"drawnIllustration", "desktop", "A drawn illustration: a large SVG of an object, scene or figure stands in for a picture."},
+	{"heroLow", "desktop", "The hero content sits low: more space above it than below it."},
+	{"flexUnequal", "desktop", "A row of unequal-height items is not centred (align-items: center)."},
+	{"outlierRoles", "desktop", "The outlier typeface carries more than one role."},
 	{"slopCopy", "desktop", "Looks generic: filler or marketing words in the copy (for example \"seamless\" or \"lorem ipsum\")."},
 }
 
@@ -524,6 +528,10 @@ func Run(project string) ([]string, error) {
 // GateOf names the Hallmark gate each measured check implements (Floor gates, Reflex gates and F-checks).
 // A dash marks a check of our own that no Hallmark gate describes (for example console errors).
 var GateOf = map[string]string{
+	"drawnIllustration": "80",
+	"heroLow":           "44a",
+	"flexUnequal":       "F12",
+	"outlierRoles":      "F13",
 	"pillRadius":        "F7",
 	"accentCoverage":    "23",
 	"accentedWord":      "38iii",
