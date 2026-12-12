@@ -59,6 +59,8 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /api/status", s.status)
+	mux.HandleFunc("GET /api/screens", s.screens)
+	mux.HandleFunc("GET /screens/{file}", s.screenFile)
 	return s.guard(mux)
 }
 

@@ -19,6 +19,16 @@ func request(t *testing.T, host, origin, path string) *httptest.ResponseRecorder
 	return rec
 }
 
+// get makes a local GET request against s, which must already have a port.
+func get(t *testing.T, s *Server, path string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	req.Host = "127.0.0.1:8787"
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, req)
+	return rec
+}
+
 func TestLocalRequestsAreServed(t *testing.T) {
 	for _, host := range []string{"127.0.0.1:8787", "localhost:8787"} {
 		if rec := request(t, host, "", "/"); rec.Code != http.StatusOK {

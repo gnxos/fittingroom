@@ -5,16 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fitting Room</title>
 <style>
-:root{--bg:#f6f5f1;--panel:#fff;--ink:#1b1b1a;--mute:#5d5b55;--line:#dcdad2;--ok:#1e7a46;--no:#a8321f}
-@media (prefers-color-scheme:dark){:root{--bg:#14140f;--panel:#1d1d17;--ink:#ecebe4;--mute:#a8a69c;--line:#35342b;--ok:#5fcf8e;--no:#ff8a73}}
+:root{--bg:#f6f5f1;--panel:#fff;--ink:#1b1b1a;--mute:#5d5b55;--line:#dcdad2;--ok:#1e7a46;--no:#a8321f;--accent:#2f4bd8}
+@media (prefers-color-scheme:dark){:root{--bg:#14140f;--panel:#1d1d17;--ink:#ecebe4;--mute:#a8a69c;--line:#35342b;--ok:#5fcf8e;--no:#ff8a73;--accent:#8ea2ff}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:640px;margin:0 auto;padding:32px 16px}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
 h1{font-size:24px;margin:0 0 4px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-top:16px}
-.row{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+h2{font-size:17px;margin:28px 0 10px}
 .mute{color:var(--mute)}.ok{color:var(--ok)}.no{color:var(--no)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
 code{overflow-wrap:anywhere}
+.bar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+figure button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+figure img{display:block;width:100%;height:auto}
+figcaption{padding:6px 10px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);overflow-wrap:anywhere}
+.facts{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.flag{display:inline-block;font-size:13px;padding:0 8px;border:1px solid var(--no);border-radius:999px;color:var(--no);margin:2px 4px 2px 0}
+dialog{border:0;padding:0;max-width:96vw;max-height:96vh;background:var(--panel);border-radius:8px}
+dialog::backdrop{background:#000a}
+dialog img{display:block;max-width:92vw;max-height:88vh}
+dialog form{padding:8px;text-align:right}
+dialog button{font:inherit;padding:4px 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.empty{padding:32px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:8px}
 </style>
 </head>
 <body>
@@ -22,19 +39,72 @@ code{overflow-wrap:anywhere}
   <h1>Fitting Room</h1>
   <p class="mute" id="line">Connecting...</p>
   <div class="card" id="info" hidden></div>
-  <div class="card" id="checks" hidden></div>
+  <div class="card" id="checks" hidden style="margin-top:12px"></div>
+
+  <h2>Screens</h2>
+  <div id="screens"></div>
+  <div id="facts-wrap" hidden><h2>What the audit found</h2><div class="facts" id="facts"></div></div>
 </main>
+<dialog id="zoom"><img id="zoom-img" alt=""><form method="dialog"><button>Close</button></form></dialog>
 <script>
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $ = id => document.getElementById(id);
+let data = {screens: [], facts: [], errors: {}}, filter = {page: "", device: "desktop", theme: "light"};
+
 fetch("/api/status").then(r => r.json()).then(s => {
-  document.getElementById("line").textContent = "The server is running on this machine only.";
-  const info = document.getElementById("info"); info.hidden = false;
-  info.innerHTML = `<div class="row"><span class="mute">Version</span><span>${esc(s.version)}</span></div>
+  $("line").textContent = "The server is running on this machine only.";
+  $("info").hidden = false;
+  $("info").innerHTML = `<div class="row"><span class="mute">Version</span><span>${esc(s.version)}</span></div>
     <div class="row"><span class="mute">Project</span><code>${esc(s.project)}</code></div>
     <div class="row"><span class="mute">Git branch</span><span>${esc(s.branch) || "not a git repository"}</span></div>`;
-  const c = document.getElementById("checks"); c.hidden = false;
-  c.innerHTML = s.checks.map(k => `<div class="row"><span>${esc(k.name)}</span><span class="${k.ok ? "ok" : "no"}">${k.ok ? "found" : "missing: " + esc(k.fix)}</span></div>`).join("");
-}).catch(() => { document.getElementById("line").textContent = "Could not reach the server."; });
+  $("checks").hidden = false;
+  $("checks").innerHTML = s.checks.map(k => `<div class="row"><span>${esc(k.name)}</span><span class="${k.ok ? "ok" : "no"}">${k.ok ? "found" : "missing: " + esc(k.fix)}</span></div>`).join("");
+}).catch(() => { $("line").textContent = "Could not reach the server."; });
+
+function load() {
+  fetch("/api/screens").then(r => r.json()).then(d => { data = d; if (!pages().includes(filter.page)) filter.page = pages()[0] || ""; draw(); });
+}
+const pages = () => [...new Set(data.screens.map(s => s.page))];
+
+function draw() {
+  const box = $("screens");
+  if (!data.screens.length) {
+    box.innerHTML = '<div class="empty">No screenshots yet. Start your app, then in Claude Code run <code>/fitting-room:capture-app</code> and reload this page.</div>';
+    $("facts-wrap").hidden = true;
+    return;
+  }
+  const opt = (list, cur) => list.map(v => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(v || "all")}</option>`).join("");
+  const shown = data.screens.filter(s => s.page === filter.page && (!filter.device || s.device === filter.device) && (!filter.theme || s.theme === filter.theme));
+  box.innerHTML = `<div class="bar">
+      <label>Page <select data-f="page">${opt(pages(), filter.page)}</select></label>
+      <label>Device <select data-f="device">${opt(["", "desktop", "mobile"], filter.device)}</select></label>
+      <label>Theme <select data-f="theme">${opt(["", "light", "dark"], filter.theme)}</select></label>
+      <span class="mute">${shown.length} of ${data.screens.length} screenshots</span></div>
+    <div class="grid">${shown.map(s => `<figure><button data-zoom="${esc(s.file)}" aria-label="Enlarge ${esc(s.file)}"><img src="/screens/${encodeURIComponent(s.file)}" alt="${esc(s.file)}" loading="lazy"></button><figcaption>${esc(s.file)}</figcaption></figure>`).join("") || '<div class="empty">Nothing matches these filters.</div>'}</div>`;
+  box.querySelectorAll("select").forEach(el => el.onchange = () => { filter[el.dataset.f] = el.value; draw(); });
+  box.querySelectorAll("[data-zoom]").forEach(el => el.onclick = () => { $("zoom-img").src = "/screens/" + encodeURIComponent(el.dataset.zoom); $("zoom").showModal(); });
+
+  const flags = f => {
+    const out = [];
+    if (f.emoji) out.push(`${f.emoji} emoji used as icons`);
+    if (!f.favicon) out.push("no favicon");
+    if (!f.description) out.push("no meta description");
+    if (!f.shareImage) out.push("no share image");
+    if (f.h1 !== 1) out.push(`${f.h1} main headings (h1)`);
+    if (f.overflowX > 0) out.push(`scrolls sideways by ${f.overflowX}px`);
+    if (f.brokenImages) out.push(`${f.brokenImages} broken image(s)`);
+    if (f.noFocus) out.push(`${f.noFocus} controls with no visible focus`);
+    return out;
+  };
+  const errs = dev => Object.entries(data.errors).filter(([k]) => k.startsWith(dev + "-")).reduce((n, [, v]) => n + v, 0);
+  $("facts-wrap").hidden = !data.facts.length;
+  $("facts").innerHTML = data.facts.map(f => `<div class="card"><b>${esc(f.page)}</b> <span class="mute">${esc(f.device)}</span>
+      <div class="mute">${esc(f.title)}</div>
+      <div class="row"><span class="mute">Fonts</span><span>${esc(f.fonts.join(", ")) || "none found"}</span></div>
+      <div class="row"><span class="mute">Browser errors</span><span class="${errs(f.device) ? "no" : "ok"}">${errs(f.device)}</span></div>
+      <div>${flags(f).map(t => `<span class="flag">${esc(t)}</span>`).join("") || '<span class="ok">No flags</span>'}</div></div>`).join("");
+}
+load();
 </script>
 </body>
 </html>

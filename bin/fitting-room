@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the fitting-room binary on first use (needs Go 1.22 or newer), then runs it.
+# Builds the fitting-room binary on first use (needs Go 1.24 or newer), then runs it.
 set -e
 here=$(cd "$(dirname "$0")/.." && pwd)
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/fitting-room"
@@ -10,7 +10,7 @@ if command -v go >/dev/null 2>&1; then
     (cd "$here" && go build -o "$bin" ./cmd/fitting-room) >&2
   fi
 elif [ ! -x "$bin" ]; then
-  echo "fitting-room: Go 1.22 or newer is needed to build the board (https://go.dev/dl/)" >&2
+  echo "fitting-room: Go 1.24 or newer is needed to build the board (https://go.dev/dl/)" >&2
   exit 1
 fi
 exec "$bin" "$@"

@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"syscall"
 	"time"
+
+	"github.com/gnxos/fittingroom/internal/datadir"
 )
 
 // Info describes a running board. It is stored in <project>/.fitting-room/server.json.
@@ -24,16 +26,10 @@ type Info struct {
 func dir(project string) string  { return filepath.Join(project, ".fitting-room") }
 func file(project string) string { return filepath.Join(dir(project), "server.json") }
 
-// Write records the running board and keeps the data folder out of the project's git history.
+// Write records the running board.
 func Write(project string, in Info) error {
-	if err := os.MkdirAll(dir(project), 0o755); err != nil {
+	if _, err := datadir.Ensure(project); err != nil {
 		return err
-	}
-	gi := filepath.Join(dir(project), ".gitignore")
-	if _, err := os.Stat(gi); errors.Is(err, os.ErrNotExist) {
-		if err := os.WriteFile(gi, []byte("*\n"), 0o644); err != nil {
-			return err
-		}
 	}
 	data, err := json.Marshal(in)
 	if err != nil {
@@ -110,7 +106,7 @@ func Start(project, exe string, port int) (in Info, started bool, err error) {
 	if in, ok := Running(project); ok {
 		return in, false, nil
 	}
-	if err := os.MkdirAll(dir(project), 0o755); err != nil {
+	if _, err := datadir.Ensure(project); err != nil {
 		return Info{}, false, err
 	}
 	logf, err := os.OpenFile(filepath.Join(dir(project), "server.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)

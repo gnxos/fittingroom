@@ -2,6 +2,8 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -9,9 +11,13 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
 
+	"github.com/gnxos/fittingroom/internal/capture"
 	"github.com/gnxos/fittingroom/internal/daemon"
+	"github.com/gnxos/fittingroom/internal/datadir"
+	"github.com/gnxos/fittingroom/internal/detect"
 	"github.com/gnxos/fittingroom/internal/doctor"
 	"github.com/gnxos/fittingroom/internal/server"
 )
@@ -22,6 +28,10 @@ const usage = `fitting-room ` + version + `
 
   start   [--project DIR] [--port 8890]            show the board, starting it in the background if needed
   stop    [--project DIR]                          stop this project's board
+  detect  [--project DIR]                          find the web app running from this project
+  capture [--project DIR] [--base URL] [/path ...] screenshot the running app (desktop, phone, light, dark);
+                                                   finds the app and its pages itself when not given.
+                                                   Stops (exit 3) if pages show personal data unless --allow-user-data.
   serve   [--project DIR] [--port 8890] [--open]   run the board in the foreground
   doctor                                          check the tools it relies on
   version`
@@ -70,6 +80,69 @@ func main() {
 			state = "started"
 		}
 		fmt.Printf("Fitting Room board: %s (%s)\n", in.URL, state)
+	case "detect":
+		fs := flag.NewFlagSet("detect", flag.ExitOnError)
+		project := fs.String("project", ".", "project directory")
+		_ = fs.Parse(os.Args[2:])
+		abs, err := filepath.Abs(*project)
+		if err != nil {
+			fatal(err)
+		}
+		apps, err := detect.Find(context.Background(), abs)
+		if err != nil {
+			fatal(err)
+		}
+		if len(apps) == 0 {
+			fmt.Println("No running web app found for this project.")
+			os.Exit(1)
+		}
+		for _, a := range apps {
+			fmt.Printf("%s  (%s, pid %d)\n", a.URL, a.Command, a.PID)
+		}
+	case "capture":
+		fs := flag.NewFlagSet("capture", flag.ExitOnError)
+		project := fs.String("project", ".", "project directory")
+		base := fs.String("base", "", "address of the running app; found automatically when omitted")
+		remote := fs.Bool("allow-remote", false, "allow an address outside this machine and network (a deployed site you own)")
+		userData := fs.Bool("allow-user-data", false, "capture even if pages look like they show personal data")
+		_ = fs.Parse(os.Args[2:])
+		abs, err := filepath.Abs(*project)
+		if err != nil {
+			fatal(err)
+		}
+		out, err := datadir.Ensure(abs)
+		if err != nil {
+			fatal(err)
+		}
+		if *base == "" {
+			apps, err := detect.Find(context.Background(), abs)
+			if err != nil {
+				fatal(err)
+			}
+			switch len(apps) {
+			case 0:
+				fatal(fmt.Errorf("no running web app found for this project; start it, or pass --base with its address"))
+			case 1:
+				*base = apps[0].URL
+				fmt.Printf("Found your app: %s (%s, pid %d)\n", apps[0].URL, apps[0].Command, apps[0].PID)
+			default:
+				var list []string
+				for _, a := range apps {
+					list = append(list, a.URL)
+				}
+				fatal(fmt.Errorf("several apps are running from this project (%s); pass --base with the one to capture", strings.Join(list, ", ")))
+			}
+		}
+		res, err := capture.Run(context.Background(), capture.Options{BaseURL: *base, Paths: fs.Args(), Out: out, AllowRemote: *remote, AllowUserData: *userData})
+		var ude *capture.UserDataError
+		if errors.As(err, &ude) {
+			fmt.Fprintln(os.Stderr, "fitting-room: "+ude.Error())
+			os.Exit(3)
+		}
+		if err != nil {
+			fatal(err)
+		}
+		fmt.Printf("Captured %d screenshots of %d page(s): %s\n", res.Screens, len(res.Pages), strings.Join(res.Pages, " "))
 	case "serve":
 		fs := flag.NewFlagSet("serve", flag.ExitOnError)
 		project := fs.String("project", ".", "project directory")

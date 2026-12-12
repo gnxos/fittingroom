@@ -1,0 +1,215 @@
+package capture
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gnxos/fittingroom/internal/doctor"
+)
+
+func TestSlug(t *testing.T) {
+	for in, want := range map[string]string{"/": "home", "": "home", "/settings": "settings", "/a/b": "a-b", "/Admin.html": "admin-html", "/x?y=1": "x-y-1"} {
+		if got := Slug(in); got != want {
+			t.Errorf("Slug(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestCheckBase(t *testing.T) {
+	local := []string{"http://localhost:3000", "https://localhost:5173", "http://127.0.0.1:8080", "http://[::1]:9000",
+		"http://myapp.test", "http://shop.localhost:3000", "http://mac.local:8000", "http://192.168.1.20:3000", "http://10.0.0.5", "http://172.16.4.2:80"}
+	for _, ok := range local {
+		if err := CheckBase(ok, false); err != nil {
+			t.Errorf("CheckBase(%q) = %v, want nil", ok, err)
+		}
+	}
+	remote := []string{"https://example.com", "http://example.com", "http://8.8.8.8", "http://172.32.0.1", "http://localhost.evil.example", "http://192.169.1.1"}
+	for _, bad := range remote {
+		if err := CheckBase(bad, false); err == nil {
+			t.Errorf("CheckBase(%q) = nil, want an error without --allow-remote", bad)
+		}
+		if err := CheckBase(bad, true); err != nil {
+			t.Errorf("CheckBase(%q, allowRemote) = %v, want nil", bad, err)
+		}
+	}
+	for _, invalid := range []string{"", "localhost:3000", "ftp://localhost", "http://", "not a url"} {
+		if err := CheckBase(invalid, true); err == nil {
+			t.Errorf("CheckBase(%q) = nil, want an error even with --allow-remote", invalid)
+		}
+	}
+}
+
+func TestRunCapturesScreensAndAudit(t *testing.T) {
+	if _, ok := doctor.Chrome(); !ok {
+		t.Skip("Chrome is not installed")
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte(`<!doctype html><html lang="en"><head><title>Test page</title></head><body><h1>Hello</h1><button>Go</button></body></html>`))
+	}))
+	defer srv.Close()
+
+	out := t.TempDir()
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	res, err := Run(ctx, Options{BaseURL: srv.URL, Paths: []string{"/", "/about"}, Out: out})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Screens < 8 {
+		t.Errorf("wrote %d screenshots, want at least 8 (2 pages x 2 themes x 2 devices)", res.Screens)
+	}
+	for _, name := range []string{"home-desktop-light.png", "home-desktop-dark.png", "about-mobile-light-1.png", "about-mobile-dark-1.png"} {
+		fi, err := os.Stat(filepath.Join(out, "screens", name))
+		if err != nil || fi.Size() < 500 {
+			t.Errorf("missing or empty screenshot %s: %v", name, err)
+		}
+	}
+	data, err := os.ReadFile(filepath.Join(out, "audit.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var audit map[string]any
+	if err := json.Unmarshal(data, &audit); err != nil {
+		t.Fatalf("audit.json is not valid JSON: %v", err)
+	}
+	home, _ := audit["home-desktop"].(map[string]any)
+	if home["title"] != "Test page" {
+		t.Errorf("audit for home-desktop has title %v, want %q", home["title"], "Test page")
+	}
+	if _, ok := audit["errors-mobile-dark"].([]any); !ok {
+		t.Error("audit.json is missing the error list for mobile dark")
+	}
+}
+
+func TestRunRefusesNonLocalAddress(t *testing.T) {
+	if _, err := Run(context.Background(), Options{BaseURL: "http://example.com", Paths: []string{"/"}, Out: t.TempDir()}); err == nil {
+		t.Fatal("expected an error for an address outside this machine and network")
+	}
+}
+
+func TestRunExplainsAnUnreachableApp(t *testing.T) {
+	if _, ok := doctor.Chrome(); !ok {
+		t.Skip("Chrome is not installed")
+	}
+	srv := httptest.NewServer(http.NotFoundHandler())
+	addr := srv.URL
+	srv.Close() // nothing listens here any more
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	_, err := Run(ctx, Options{BaseURL: addr, Paths: []string{"/"}, Out: t.TempDir()})
+	if err == nil || !strings.Contains(err.Error(), "is your app running") {
+		t.Fatalf("got %v, want a hint that the app is not running", err)
+	}
+}
+
+func TestDiscoverFindsSameSitePagesFromLinks(t *testing.T) {
+	if _, ok := doctor.Chrome(); !ok {
+		t.Skip("Chrome is not installed")
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte(`<!doctype html><title>t</title><nav>
+			<a href="/pricing">Pricing</a> <a href="/settings?tab=1">Settings</a> <a href="/pricing">again</a>
+			<a href="/guide.pdf">pdf</a> <a href="#top">top</a> <a href="mailto:a@b.c">mail</a>
+			<a href="https://other.example/x">elsewhere</a> <a href="/team/">Team</a></nav>`))
+	}))
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	got, err := Discover(ctx, Options{BaseURL: srv.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"/", "/pricing", "/settings", "/team/"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Errorf("Discover = %v, want %v", got, want)
+	}
+}
+
+func pageServer(t *testing.T, body string) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte("<!doctype html><title>t</title><body>" + body + "</body>"))
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestRunStopsWhenAPageShowsPersonalData(t *testing.T) {
+	if _, ok := doctor.Chrome(); !ok {
+		t.Skip("Chrome is not installed")
+	}
+	srv := pageServer(t, `<h1>Members</h1><p>jane.doe@gmail.com</p>`)
+	out := t.TempDir()
+	shots := filepath.Join(out, "screens")
+	_ = os.MkdirAll(shots, 0o755)
+	old := filepath.Join(shots, "home-desktop-light.png")
+	_ = os.WriteFile(old, []byte("earlier capture"), 0o644)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	_, err := Run(ctx, Options{BaseURL: srv.URL, Paths: []string{"/"}, Out: out})
+	var ude *UserDataError
+	if !errors.As(err, &ude) || len(ude.Pages) != 1 || ude.Pages[0].Page != "/" {
+		t.Fatalf("got %v, want a UserDataError for /", err)
+	}
+	if b, _ := os.ReadFile(old); string(b) != "earlier capture" {
+		t.Error("the earlier capture must stay untouched when capture is blocked")
+	}
+	if _, err := os.Stat(filepath.Join(out, "audit.json")); err == nil {
+		t.Error("no audit may be written when capture is blocked")
+	}
+	if strings.Contains(err.Error(), "jane.doe") {
+		t.Error("the message must not repeat the full value")
+	}
+}
+
+func TestRunProceedsWithAllowUserData(t *testing.T) {
+	if _, ok := doctor.Chrome(); !ok {
+		t.Skip("Chrome is not installed")
+	}
+	srv := pageServer(t, `<h1>Members</h1><p>jane.doe@gmail.com</p>`)
+	out := t.TempDir()
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	res, err := Run(ctx, Options{BaseURL: srv.URL, Paths: []string{"/"}, Out: out, AllowUserData: true})
+	if err != nil || res.Screens == 0 {
+		t.Fatalf("got %d screens, %v; want a capture", res.Screens, err)
+	}
+}
+
+func TestRunNoticesPersonalDataTypedIntoFormFields(t *testing.T) {
+	if _, ok := doctor.Chrome(); !ok {
+		t.Skip("Chrome is not installed")
+	}
+	srv := pageServer(t, `<h1>Profile</h1><input value="someone.real@gmail.com">`)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	_, err := Run(ctx, Options{BaseURL: srv.URL, Paths: []string{"/"}, Out: t.TempDir()})
+	var ude *UserDataError
+	if !errors.As(err, &ude) {
+		t.Fatalf("got %v, want a UserDataError for the form value", err)
+	}
+}
+
+func TestRunAcceptsSampleData(t *testing.T) {
+	if _, ok := doctor.Chrome(); !ok {
+		t.Skip("Chrome is not installed")
+	}
+	srv := pageServer(t, `<h1>Members</h1><p>test@example.com, Call 555-0142</p>`)
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	if _, err := Run(ctx, Options{BaseURL: srv.URL, Paths: []string{"/"}, Out: t.TempDir()}); err != nil {
+		t.Fatalf("sample data must not block capture: %v", err)
+	}
+}

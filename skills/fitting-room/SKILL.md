@@ -7,7 +7,7 @@ description: Show or start the local Fitting Room board for the current project.
 
 The plugin ships a small local server. This skill makes sure it is running for the user's project and tells them where it is.
 
-The tool is the wrapper `bin/fitting-room` in the plugin folder (the folder that holds `.claude-plugin/`, two levels above this file). It builds the binary on first use and needs Go 1.22 or newer. Every `fitting-room ...` below means that wrapper.
+The tool is the wrapper `bin/fitting-room` in the plugin folder (the folder that holds `.claude-plugin/`, two levels above this file). It builds the binary on first use and needs Go 1.24 or newer. Every `fitting-room ...` below means that wrapper.
 
 ## Show the board
 1. Run `fitting-room doctor` from the user's project and report anything missing.

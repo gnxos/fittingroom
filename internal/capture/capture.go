@@ -1,0 +1,323 @@
+// Package capture takes screenshots and a design audit of a running local app by driving
+// the machine's own Chrome through the DevTools protocol.
+package capture
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"net"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/chromedp/cdproto/emulation"
+	"github.com/chromedp/cdproto/network"
+	"github.com/chromedp/cdproto/page"
+	"github.com/chromedp/cdproto/runtime"
+	"github.com/chromedp/chromedp"
+)
+
+//go:embed audit.js
+var auditJS string
+
+// Options says what to capture and where the results go.
+type Options struct {
+	BaseURL string   // address of the running app, for example http://localhost:3000
+	Paths   []string // pages to capture, for example "/" and "/settings"
+	Out     string   // the .fitting-room folder; screens/ and audit.json are written inside
+	// AllowRemote lets capture open addresses outside this machine and network, for a
+	// deployed site the user owns. Off by default.
+	AllowRemote bool
+	// AllowUserData lets capture go ahead when pages look like they show personal data.
+	// Off by default: capture stops and tells the user instead.
+	AllowUserData bool
+}
+
+// Result says what a capture produced.
+type Result struct {
+	Screens int
+	Pages   []string // the pages captured, found automatically when none were given
+}
+
+type view struct {
+	device string
+	w, h   int64
+	mobile bool
+}
+
+var views = []view{{"desktop", 1440, 900, false}, {"mobile", 390, 844, true}}
+
+const (
+	maxDesktopHeight = 3600 // taller pages are cut here so screenshots stay readable
+	maxMobileSlices  = 3
+	settle           = 1500 * time.Millisecond
+)
+
+var nonWord = regexp.MustCompile(`\W+`)
+
+// Slug turns a URL path into a file-name part: "/" becomes "home", "/a/b" becomes "a-b".
+func Slug(path string) string {
+	s := strings.Trim(nonWord.ReplaceAllString(strings.Trim(path, "/"), "-"), "-")
+	if s == "" {
+		return "home"
+	}
+	return strings.ToLower(s)
+}
+
+// IsLocalHost reports whether host is on this machine or a private network: localhost and
+// development domains (.localhost, .local, .test), loopback, private and link-local addresses.
+func IsLocalHost(host string) bool {
+	h := strings.ToLower(strings.TrimSuffix(host, "."))
+	if h == "localhost" || strings.HasSuffix(h, ".localhost") || strings.HasSuffix(h, ".local") || strings.HasSuffix(h, ".test") {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast())
+}
+
+// CheckBase validates the app address. http and https are accepted. Addresses outside this
+// machine and network are refused unless allowRemote is set, because capture is meant for
+// apps being built here, and what a page says is read later by an agent.
+func CheckBase(base string, allowRemote bool) error {
+	u, err := url.Parse(base)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+		return fmt.Errorf("%q is not a valid address; use something like http://localhost:3000", base)
+	}
+	if IsLocalHost(u.Hostname()) || allowRemote {
+		return nil
+	}
+	return fmt.Errorf("%q is not on this machine or network. Capture is meant for the app you are building; "+
+		"to capture a deployed site you own, add --allow-remote", u.Hostname())
+}
+
+// pageTextJS returns what a person could read on the page: its text and the values typed
+// into its form fields (passwords and hidden fields excluded).
+const pageTextJS = `(() => document.body.innerText + "\n" + [...document.querySelectorAll('input:not([type=password]):not([type=hidden]),textarea,select')].map(e => e.value).join("\n"))()`
+
+// scanPages opens every page once, before anything is captured or written, and reports
+// the ones that look like they show personal data.
+func scanPages(ctx context.Context, o Options) ([]PageHits, error) {
+	actx, cancel := allocator(ctx, o)
+	defer cancel()
+	bctx, cancelB := chromedp.NewContext(actx)
+	defer cancelB()
+	if err := chromedp.Run(bctx, emulation.SetDeviceMetricsOverride(1440, 900, 1, false)); err != nil {
+		return nil, fmt.Errorf("could not start Chrome: %w (is Google Chrome installed?)", err)
+	}
+	var found []PageHits
+	for _, p := range o.Paths {
+		var text string
+		target := strings.TrimRight(o.BaseURL, "/") + p
+		if err := chromedp.Run(bctx, chromedp.Navigate(target), chromedp.Sleep(settle), chromedp.Evaluate(pageTextJS, &text)); err != nil {
+			return nil, fmt.Errorf("open %s: %w", target, explain(o, err))
+		}
+		if hits := ScanText(text); len(hits) > 0 {
+			found = append(found, PageHits{Page: p, Hits: hits})
+		}
+	}
+	return found, nil
+}
+
+// linkJS lists the same-site pages a page links to, in document order.
+const linkJS = `(() => [...document.querySelectorAll('a[href]')].map(a => { try { const u = new URL(a.href, location.href); return u.origin === location.origin ? u.pathname : null } catch (e) { return null } }).filter(Boolean))()`
+
+var assetExt = regexp.MustCompile(`(?i)\.(pdf|png|jpe?g|gif|svg|webp|ico|zip|gz|json|xml|txt|css|js|mp4|mp3|woff2?)$`)
+
+const maxDiscovered = 8
+
+// Discover opens the app's home page and returns it plus the pages it links to on the
+// same site (at most eight), so the user does not have to list them.
+func Discover(ctx context.Context, o Options) ([]string, error) {
+	actx, cancel := allocator(ctx, o)
+	defer cancel()
+	bctx, cancelB := chromedp.NewContext(actx)
+	defer cancelB()
+	var links []string
+	err := chromedp.Run(bctx,
+		emulation.SetDeviceMetricsOverride(1440, 900, 1, false),
+		chromedp.Navigate(strings.TrimRight(o.BaseURL, "/")+"/"), chromedp.Sleep(settle),
+		chromedp.Evaluate(linkJS, &links))
+	if err != nil {
+		return nil, explain(o, err)
+	}
+	pages, seen := []string{"/"}, map[string]bool{"/": true}
+	for _, l := range links {
+		if len(pages) >= maxDiscovered {
+			break
+		}
+		if !seen[l] && !assetExt.MatchString(l) {
+			seen[l] = true
+			pages = append(pages, l)
+		}
+	}
+	return pages, nil
+}
+
+func explain(o Options, err error) error {
+	if strings.Contains(err.Error(), "ERR_CONNECTION_REFUSED") {
+		return fmt.Errorf("could not reach %s: is your app running on that address?", o.BaseURL)
+	}
+	return err
+}
+
+func allocator(ctx context.Context, o Options) (context.Context, context.CancelFunc) {
+	opts := append(chromedp.DefaultExecAllocatorOptions[:], chromedp.Flag("hide-scrollbars", true))
+	if u, err := url.Parse(o.BaseURL); err == nil && IsLocalHost(u.Hostname()) {
+		// Local dev servers often use self-signed certificates.
+		opts = append(opts, chromedp.Flag("ignore-certificate-errors", true))
+	}
+	return chromedp.NewExecAllocator(ctx, opts...)
+}
+
+// Run captures every path in every view and theme, replacing any earlier capture. With no
+// paths it discovers them from the app's own links.
+func Run(ctx context.Context, o Options) (Result, error) {
+	if err := CheckBase(o.BaseURL, o.AllowRemote); err != nil {
+		return Result{}, err
+	}
+	if len(o.Paths) == 0 {
+		pages, err := Discover(ctx, o)
+		if err != nil {
+			return Result{}, err
+		}
+		o.Paths = pages
+	}
+	res := Result{Pages: o.Paths}
+	if !o.AllowUserData {
+		found, err := scanPages(ctx, o)
+		if err != nil {
+			return res, err
+		}
+		if len(found) > 0 {
+			return res, &UserDataError{Pages: found}
+		}
+	}
+	dir := filepath.Join(o.Out, "screens")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return res, err
+	}
+	old, _ := filepath.Glob(filepath.Join(dir, "*.png"))
+	for _, f := range old {
+		_ = os.Remove(f)
+	}
+
+	actx, cancel := allocator(ctx, o)
+	defer cancel()
+	bctx, cancelB := chromedp.NewContext(actx)
+	defer cancelB()
+
+	audit := map[string]any{}
+	for _, v := range views {
+		for _, scheme := range []string{"light", "dark"} {
+			n, errs, err := captureView(bctx, o, v, scheme, dir, audit)
+			res.Screens += n
+			if err != nil {
+				return res, err
+			}
+			audit["errors-"+v.device+"-"+scheme] = errs
+		}
+	}
+	data, err := json.MarshalIndent(audit, "", " ")
+	if err != nil {
+		return res, err
+	}
+	return res, os.WriteFile(filepath.Join(o.Out, "audit.json"), data, 0o644)
+}
+
+func captureView(bctx context.Context, o Options, v view, scheme, dir string, audit map[string]any) (int, []string, error) {
+	tctx, cancel := chromedp.NewContext(bctx)
+	defer cancel()
+
+	var mu sync.Mutex
+	errs := []string{}
+	chromedp.ListenTarget(tctx, func(ev any) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch e := ev.(type) {
+		case *runtime.EventExceptionThrown:
+			errs = append(errs, "exception: "+e.ExceptionDetails.Error())
+		case *runtime.EventConsoleAPICalled:
+			if e.Type == runtime.APITypeError && len(e.Args) > 0 {
+				errs = append(errs, "console.error: "+strings.Trim(string(e.Args[0].Value), `"`))
+			}
+		case *network.EventLoadingFailed:
+			if !e.Canceled {
+				errs = append(errs, "request failed: "+e.ErrorText)
+			}
+		}
+	})
+	setup := chromedp.Tasks{
+		emulation.SetDeviceMetricsOverride(v.w, v.h, 1, v.mobile),
+		emulation.SetEmulatedMedia().WithFeatures([]*emulation.MediaFeature{{Name: "prefers-color-scheme", Value: scheme}}),
+	}
+	if err := chromedp.Run(tctx, setup); err != nil {
+		return 0, nil, fmt.Errorf("could not start Chrome: %w (is Google Chrome installed?)", err)
+	}
+
+	n := 0
+	for _, p := range o.Paths {
+		target := strings.TrimRight(o.BaseURL, "/") + p
+		if err := chromedp.Run(tctx, chromedp.Navigate(target), chromedp.Sleep(settle)); err != nil {
+			return n, nil, fmt.Errorf("open %s: %w", target, explain(o, err))
+		}
+		shots, err := shoot(tctx, dir, fmt.Sprintf("%s-%s-%s", Slug(p), v.device, scheme), v)
+		n += shots
+		if err != nil {
+			return n, nil, err
+		}
+		if scheme == "light" {
+			var a any
+			if err := chromedp.Run(tctx, chromedp.Evaluate("("+auditJS+")()", &a, func(p *runtime.EvaluateParams) *runtime.EvaluateParams { return p.WithAwaitPromise(true) })); err == nil {
+				audit[Slug(p)+"-"+v.device] = a
+			}
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	return n, errs, nil
+}
+
+// shoot saves one screenshot on desktop, or up to three phone-height slices on mobile.
+func shoot(ctx context.Context, dir, tag string, v view) (int, error) {
+	var h float64
+	if err := chromedp.Run(ctx, chromedp.Evaluate(`document.documentElement.scrollHeight`, &h)); err != nil {
+		return 0, err
+	}
+	if v.device == "desktop" {
+		return 1, clip(ctx, filepath.Join(dir, tag+".png"), 0, float64(v.w), min(h, maxDesktopHeight))
+	}
+	slices := min(int(h/float64(v.h))+1, maxMobileSlices)
+	n := 0
+	for i := 0; i < slices; i++ {
+		y := float64(i) * float64(v.h)
+		sh := min(float64(v.h), h-y)
+		if sh <= 0 {
+			break
+		}
+		if err := clip(ctx, filepath.Join(dir, fmt.Sprintf("%s-%d.png", tag, i+1)), y, float64(v.w), sh); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
+}
+
+func clip(ctx context.Context, file string, y, w, h float64) error {
+	var buf []byte
+	err := chromedp.Run(ctx, chromedp.ActionFunc(func(c context.Context) error {
+		var err error
+		buf, err = page.CaptureScreenshot().WithCaptureBeyondViewport(true).
+			WithClip(&page.Viewport{X: 0, Y: y, Width: w, Height: h, Scale: 1}).Do(c)
+		return err
+	}))
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(file, buf, 0o644)
+}

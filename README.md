@@ -9,11 +9,21 @@ In Claude Code:
     /plugin marketplace add gnxos/fittingroom
     /plugin install fitting-room@fittingroom
 
-Needs Go 1.22 or newer (the wrapper `bin/fitting-room` builds the binary on first use), git, and the `claude` CLI.
+Needs Go 1.24 or newer (the wrapper `bin/fitting-room` builds the binary on first use and downloads its one dependency), git, Google Chrome and the `claude` CLI.
 
 ## Use
 
 Run `/fitting-room:start-server` in your project. If the board for that project is already running Claude gives you its address; otherwise it starts the board first. Stop it with `/fitting-room:stop-server`.
+
+### Capture your app
+
+With your app running locally, run `/fitting-room:capture-app`. Fitting Room finds the app by looking for a web server started from your project's folder, so you don't need to give an address, and finds its pages by following the app's own links. You can still name them: `/fitting-room:capture-app http://localhost:3000 / /settings`. Claude takes desktop and phone screenshots in light and dark plus a design audit, and the board's Screens section shows them with filters.
+
+Capture works on this machine or your network (`localhost`, `*.test`, `*.local`, private addresses; http or https). Other addresses need `--allow-remote`, meant for a deployed site you own.
+
+### Personal data
+
+Before taking any screenshot, capture checks each page for real-looking personal data (email addresses, phone numbers, payment card numbers, social security numbers, bank account numbers, including form fields). If it finds some it stops, takes nothing, and tells you which pages and what kind, with values masked. Switch the app to sample data and capture again, or, if capturing with the data is fine, add `--allow-user-data`. Example addresses such as `test@example.com` count as sample data. It cannot recognise names or street addresses.
 
 ## Safety
 The server listens on 127.0.0.1 only and refuses any request whose Host or Origin is not its own address. It sends nothing off your machine.
