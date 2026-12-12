@@ -1,0 +1,113 @@
+package claims
+
+import (
+	"strings"
+	"testing"
+)
+
+func str(s string) *string { return &s }
+
+func newStore(t *testing.T) *Store {
+	t.Helper()
+	s, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func TestAddAppliesDefaultsAndRejectsBadInput(t *testing.T) {
+	s := newStore(t)
+	c, err := s.Add(Claim{Kind: "users", Text: "Two parents share one log", Evidence: "tags Sou and Teja"})
+	if err != nil || c.ID == "" || c.Status != "unreviewed" || c.Confidence != "medium" || c.At == 0 {
+		t.Fatalf("got %+v, %v", c, err)
+	}
+	bad := map[string]Claim{
+		"kind":          {Kind: "color", Text: "x"},
+		"confidence":    {Kind: "users", Text: "x", Confidence: "certain"},
+		"status":        {Kind: "users", Text: "x", Status: "approved"},
+		"empty":         {Kind: "users"},
+		"too long":      {Kind: "users", Text: strings.Repeat("a", 601)},
+		"long question": {Kind: "users", Question: strings.Repeat("a", 401)},
+	}
+	for name, b := range bad {
+		if _, err := s.Add(b); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+	if len(s.List()) != 1 {
+		t.Errorf("rejected claims must not be stored, have %d", len(s.List()))
+	}
+}
+
+func TestListGroupsUsersBeforeDesign(t *testing.T) {
+	s := newStore(t)
+	_, _ = s.Add(Claim{Kind: "design", Text: "d1"})
+	_, _ = s.Add(Claim{Kind: "users", Text: "u1"})
+	_, _ = s.Add(Claim{Kind: "design", Text: "d2"})
+	var got []string
+	for _, c := range s.List() {
+		got = append(got, c.Text)
+	}
+	if strings.Join(got, ",") != "u1,d1,d2" {
+		t.Errorf("order = %v", got)
+	}
+}
+
+func TestEditingKeepsTheOriginalWordingOnce(t *testing.T) {
+	s := newStore(t)
+	c, _ := s.Add(Claim{Kind: "users", Text: "Claude's guess"})
+	c, err := s.Update(c.ID, Patch{Text: str("User's correction"), Status: str("edited")})
+	if err != nil || c.Text != "User's correction" || c.Original != "Claude's guess" || !c.Confirmed() {
+		t.Fatalf("got %+v, %v", c, err)
+	}
+	c, _ = s.Update(c.ID, Patch{Text: str("Second edit")})
+	if c.Original != "Claude's guess" {
+		t.Errorf("the original must stay Claude's first wording, got %q", c.Original)
+	}
+}
+
+func TestAnsweringAQuestion(t *testing.T) {
+	s := newStore(t)
+	q, _ := s.Add(Claim{Kind: "users", Question: "Who else uses it?", Confidence: "low"})
+	q, err := s.Update(q.ID, Patch{Answer: str("A grandmother on Fridays")})
+	if err != nil || q.Text != "A grandmother on Fridays" || q.Status != "kept" || q.Confidence != "high" {
+		t.Fatalf("an answer to an open question becomes a kept claim: %+v, %v", q, err)
+	}
+	g, _ := s.Add(Claim{Kind: "users", Text: "Only the two parents", Question: "Anyone else?"})
+	g, _ = s.Update(g.ID, Patch{Answer: str("A grandmother too")})
+	if g.Status != "unsure" || g.Text != "Only the two parents" {
+		t.Errorf("an answer that contradicts a guess leaves it unsure for rework: %+v", g)
+	}
+}
+
+func TestUpdateValidatesAndReportsUnknownIDs(t *testing.T) {
+	s := newStore(t)
+	c, _ := s.Add(Claim{Kind: "users", Text: "x"})
+	if _, err := s.Update(c.ID, Patch{Status: str("approved")}); err == nil {
+		t.Error("a bad status must be rejected")
+	}
+	if got := s.List()[0]; got.Status != "unreviewed" {
+		t.Errorf("a rejected update must not change the claim: %+v", got)
+	}
+	if _, err := s.Update("nope", Patch{Status: str("kept")}); err == nil {
+		t.Error("an unknown id must be an error")
+	}
+}
+
+func TestRemoveAndPersistence(t *testing.T) {
+	dir := t.TempDir()
+	s, _ := Open(dir)
+	a, _ := s.Add(Claim{Kind: "users", Text: "a"})
+	_, _ = s.Add(Claim{Kind: "users", Text: "b"})
+	if err := s.Remove(a.ID); err != nil {
+		t.Fatal(err)
+	}
+	again, _ := Open(dir)
+	if l := again.List(); len(l) != 1 || l[0].Text != "b" {
+		t.Errorf("a new store must read what was saved: %+v", l)
+	}
+	if err := again.Remove(a.ID); err == nil {
+		t.Error("removing twice must be an error")
+	}
+}

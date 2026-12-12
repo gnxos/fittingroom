@@ -15,6 +15,7 @@ import (
 	"syscall"
 
 	"github.com/gnxos/fittingroom/internal/capture"
+	"github.com/gnxos/fittingroom/internal/claims"
 	"github.com/gnxos/fittingroom/internal/daemon"
 	"github.com/gnxos/fittingroom/internal/datadir"
 	"github.com/gnxos/fittingroom/internal/detect"
@@ -33,6 +34,11 @@ const usage = `fitting-room ` + version + `
                                                    finds the app and its pages itself when not given.
                                                    Stops (exit 3) if pages show personal data unless --allow-user-data.
                                                    --flow FILE adds screens reached by clicking (see the capture-app command).
+  claim   add|list|rm [--project DIR] ...          what Claude believes about the app's users and design
+                                                   add --kind users|design --text T [--evidence E] [--confidence high|medium|low]
+                                                       [--question Q] [--status S]; with --id ID it updates only the flags given
+                                                   list   prints every claim with the user's verdict
+                                                   rm ID  deletes one
   serve   [--project DIR] [--port 8890] [--open]   run the board in the foreground
   doctor                                          check the tools it relies on
   version`
@@ -96,6 +102,8 @@ func main() {
 		for _, a := range apps {
 			fmt.Printf("%s  (%s, pid %d)\n", a.URL, a.Command, a.PID)
 		}
+	case "claim":
+		runClaim(os.Args[2:])
 	case "capture":
 		fs := flag.NewFlagSet("capture", flag.ExitOnError)
 		project := fs.String("project", ".", "project directory")
@@ -220,4 +228,94 @@ func openBrowser(url string) {
 	if name != "" {
 		_ = exec.Command(name, url).Start()
 	}
+}
+
+// runClaim is how Claude records its reading. Flags only, because JSON on a command line is
+// rejected by Claude Code's command checks.
+func runClaim(args []string) {
+	if len(args) == 0 || (args[0] != "add" && args[0] != "list" && args[0] != "rm") {
+		fatal(fmt.Errorf("usage: claim add|list|rm [flags]"))
+	}
+	sub := args[0]
+	fs := flag.NewFlagSet("claim "+sub, flag.ExitOnError)
+	project := fs.String("project", ".", "project directory")
+	id := fs.String("id", "", "update this claim instead of adding one")
+	kind := fs.String("kind", "", "users or design")
+	text := fs.String("text", "", "the point")
+	evidence := fs.String("evidence", "", "what it comes from")
+	confidence := fs.String("confidence", "", "high, medium or low")
+	question := fs.String("question", "", "ask the user")
+	status := fs.String("status", "", "unreviewed, kept, edited, wrong or unsure")
+	_ = fs.Parse(args[1:])
+	abs, err := filepath.Abs(*project)
+	if err != nil {
+		fatal(err)
+	}
+	cs, err := claims.Open(abs)
+	if err != nil {
+		fatal(err)
+	}
+	switch sub {
+	case "list":
+		list := cs.List()
+		for _, c := range list {
+			fmt.Printf("%s  [%s] %s, %s confidence\n  %s\n", c.ID, c.Kind, c.Status, c.Confidence, orNone(c.Text))
+			if c.Evidence != "" {
+				fmt.Printf("  evidence: %s\n", c.Evidence)
+			}
+			if c.Question != "" {
+				fmt.Printf("  question: %s\n", c.Question)
+			}
+			if c.Answer != "" {
+				fmt.Printf("  user's answer: %s\n", c.Answer)
+			}
+			if c.Original != "" {
+				fmt.Printf("  claude's original wording: %s\n", c.Original)
+			}
+		}
+		confirmed := 0
+		for _, c := range list {
+			if c.Confirmed() {
+				confirmed++
+			}
+		}
+		fmt.Printf("%d claims, %d confirmed by the user\n", len(list), confirmed)
+	case "rm":
+		if fs.NArg() != 1 {
+			fatal(fmt.Errorf("usage: claim rm ID"))
+		}
+		if err := cs.Remove(fs.Arg(0)); err != nil {
+			fatal(err)
+		}
+	case "add":
+		given := map[string]bool{}
+		fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
+		opt := func(name, v string) *string {
+			if given[name] {
+				return &v
+			}
+			return nil
+		}
+		if *id != "" {
+			c, err := cs.Update(*id, claims.Patch{Text: opt("text", *text), Evidence: opt("evidence", *evidence),
+				Confidence: opt("confidence", *confidence), Question: opt("question", *question), Status: opt("status", *status)})
+			if err != nil {
+				fatal(err)
+			}
+			fmt.Println(c.ID)
+			return
+		}
+		c, err := cs.Add(claims.Claim{Kind: *kind, Text: *text, Evidence: *evidence, Confidence: *confidence, Question: *question, Status: *status})
+		if err != nil {
+			fatal(err)
+		}
+		fmt.Println(c.ID)
+	}
+}
+
+func orNone(s string) string {
+	if s == "" {
+		return "(no text yet, only a question)"
+	}
+	return s
 }

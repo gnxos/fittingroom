@@ -2,7 +2,10 @@
 package server
 
 import (
+	"bytes"
+	"crypto/rand"
 	_ "embed"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -22,10 +25,15 @@ type Server struct {
 	Project string
 	Version string
 	port    int
+	token   string // required on every change, known only to the page this server serves
 }
 
 // New returns a server for a project directory.
-func New(project, version string) *Server { return &Server{Project: project, Version: version} }
+func New(project, version string) *Server {
+	b := make([]byte, 18)
+	_, _ = rand.Read(b)
+	return &Server{Project: project, Version: version, token: base64.RawURLEncoding.EncodeToString(b)}
+}
 
 // Listen binds the first free loopback port at or after start.
 func (s *Server) Listen(start int) (net.Listener, error) {
@@ -55,11 +63,14 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write(indexHTML)
+		_, _ = w.Write(bytes.Replace(indexHTML, []byte("@@TOKEN@@"), []byte(s.token), 1))
 	})
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /api/status", s.status)
 	mux.HandleFunc("GET /api/screens", s.screens)
+	mux.HandleFunc("GET /api/claims", s.listClaims)
+	mux.HandleFunc("POST /api/claims", s.addClaim)
+	mux.HandleFunc("POST /api/claims/{id}", s.updateClaim)
 	mux.HandleFunc("GET /screens/{file}", s.screenFile)
 	return s.guard(mux)
 }

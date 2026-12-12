@@ -25,6 +25,10 @@ Capture works on this machine or your network (`localhost`, `*.test`, `*.local`,
 
 Before taking any screenshot, capture checks each page for real-looking personal data (email addresses, phone numbers, payment card numbers, social security numbers, bank account numbers, including form fields). If it finds some it stops, takes nothing, and tells you which pages and what kind, with values masked. Switch the app to sample data and capture again, or, if capturing with the data is fine, add `--allow-user-data`. Example addresses such as `test@example.com` count as sample data. It cannot recognise names or street addresses.
 
+### Read the app
+
+After capturing, run `/fitting-room:read-app`. Claude writes down who it thinks uses your app and what its design is, as claims with the evidence and a confidence level, and asks you questions where it cannot tell (an empty or very thin app gets an interview instead of guesses). The board's Reading section shows each point with **Keep**, **Edit**, **Wrong** and **Not sure**; answer the questions there. Only points you keep or edit count as facts for later stages. Run the command again after correcting and Claude reworks only the points you marked wrong or unsure.
+
 ## Safety
 The server listens on 127.0.0.1 only and refuses any request whose Host or Origin is not its own address. It sends nothing off your machine.
 

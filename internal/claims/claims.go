@@ -1,0 +1,211 @@
+// Package claims keeps what Claude believes about an app's users and design, and what the
+// user decided about each point. Only kept and edited claims count as facts.
+package claims
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"github.com/gnxos/fittingroom/internal/datadir"
+)
+
+// Claim is one point: a statement, the evidence behind it, and the user's verdict.
+type Claim struct {
+	ID         string `json:"id"`
+	Kind       string `json:"kind"`               // "users" or "design"
+	Text       string `json:"text"`               // empty while only a question is open
+	Evidence   string `json:"evidence,omitempty"` // what on the page or in the code it comes from
+	Confidence string `json:"confidence"`         // "high", "medium" or "low"
+	Question   string `json:"question,omitempty"` // asked of the user when Claude cannot tell
+	Answer     string `json:"answer,omitempty"`   // the user's answer
+	Status     string `json:"status"`             // see Statuses
+	Original   string `json:"original,omitempty"` // Claude's wording, kept when the user edits
+	At         int64  `json:"at"`
+}
+
+var (
+	Kinds       = []string{"users", "design"}
+	Confidences = []string{"high", "medium", "low"}
+	// unreviewed: nobody has looked. kept/edited: the user confirmed it (facts).
+	// wrong: the user rejected it. unsure: the user cannot tell; needs rework.
+	Statuses = []string{"unreviewed", "kept", "edited", "wrong", "unsure"}
+)
+
+const (
+	maxText     = 600
+	maxQuestion = 400
+)
+
+// Confirmed reports whether the user has accepted the claim as true.
+func (c Claim) Confirmed() bool { return c.Status == "kept" || c.Status == "edited" }
+
+// Patch lists the fields to change; nil means leave it alone.
+type Patch struct {
+	Text, Evidence, Confidence, Question, Answer, Status *string
+}
+
+// Store is the claims file of one project.
+type Store struct {
+	path string
+	mu   sync.Mutex
+}
+
+// Open returns the store for a project, creating the data folder.
+func Open(project string) (*Store, error) {
+	dir, err := datadir.Ensure(project)
+	if err != nil {
+		return nil, err
+	}
+	return &Store{path: filepath.Join(dir, "claims.json")}, nil
+}
+
+func in(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Store) load() []Claim {
+	data, err := os.ReadFile(s.path)
+	if err != nil {
+		return []Claim{}
+	}
+	var out []Claim
+	if json.Unmarshal(data, &out) != nil || out == nil {
+		return []Claim{}
+	}
+	return out
+}
+
+func (s *Store) save(list []Claim) error {
+	data, err := json.MarshalIndent(list, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := s.path + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, s.path)
+}
+
+// List returns all claims, users first and then design, in the order they were added.
+func (s *Store) List() []Claim {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	all := s.load()
+	out := make([]Claim, 0, len(all))
+	for _, k := range Kinds {
+		for _, c := range all {
+			if c.Kind == k {
+				out = append(out, c)
+			}
+		}
+	}
+	return out
+}
+
+func validate(c Claim) error {
+	switch {
+	case !in(Kinds, c.Kind):
+		return fmt.Errorf("kind must be users or design, not %q", c.Kind)
+	case !in(Confidences, c.Confidence):
+		return fmt.Errorf("confidence must be high, medium or low, not %q", c.Confidence)
+	case !in(Statuses, c.Status):
+		return fmt.Errorf("status must be one of %v, not %q", Statuses, c.Status)
+	case c.Text == "" && c.Question == "":
+		return errors.New("a claim needs a text or a question")
+	case len(c.Text) > maxText || len(c.Evidence) > maxText || len(c.Answer) > maxText || len(c.Original) > maxText:
+		return fmt.Errorf("text, evidence and answer are limited to %d characters", maxText)
+	case len(c.Question) > maxQuestion:
+		return fmt.Errorf("a question is limited to %d characters", maxQuestion)
+	}
+	return nil
+}
+
+// Add stores a new claim. Missing confidence defaults to medium and status to unreviewed.
+func (s *Store) Add(c Claim) (Claim, error) {
+	if c.Confidence == "" {
+		c.Confidence = "medium"
+	}
+	if c.Status == "" {
+		c.Status = "unreviewed"
+	}
+	if err := validate(c); err != nil {
+		return Claim{}, err
+	}
+	b := make([]byte, 4)
+	_, _ = rand.Read(b)
+	c.ID, c.At = hex.EncodeToString(b), time.Now().Unix()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return c, s.save(append(s.load(), c))
+}
+
+// Update changes a claim. Editing the text keeps the original wording. Answering a question
+// that had no text turns the answer into a kept claim; answering a claim that has text
+// leaves it unsure until Claude reworks it.
+func (s *Store) Update(id string, p Patch) (Claim, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	all := s.load()
+	for i, c := range all {
+		if c.ID != id {
+			continue
+		}
+		if p.Text != nil && *p.Text != c.Text {
+			if c.Original == "" {
+				c.Original = c.Text
+			}
+			c.Text = *p.Text
+		}
+		set := func(dst *string, v *string) {
+			if v != nil {
+				*dst = *v
+			}
+		}
+		set(&c.Evidence, p.Evidence)
+		set(&c.Confidence, p.Confidence)
+		set(&c.Question, p.Question)
+		set(&c.Status, p.Status)
+		if p.Answer != nil {
+			c.Answer = *p.Answer
+			if *p.Answer != "" && p.Status == nil {
+				if c.Text == "" {
+					c.Text, c.Status, c.Confidence = *p.Answer, "kept", "high"
+				} else {
+					c.Status = "unsure"
+				}
+			}
+		}
+		if err := validate(c); err != nil {
+			return Claim{}, err
+		}
+		all[i] = c
+		return c, s.save(all)
+	}
+	return Claim{}, fmt.Errorf("no claim with id %q", id)
+}
+
+// Remove deletes a claim.
+func (s *Store) Remove(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	all := s.load()
+	for i, c := range all {
+		if c.ID == id {
+			return s.save(append(all[:i], all[i+1:]...))
+		}
+	}
+	return fmt.Errorf("no claim with id %q", id)
+}
