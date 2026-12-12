@@ -36,3 +36,10 @@ func TestOnlyNewOrChangedScreensArePending(t *testing.T) {
 		t.Fatalf("a note replaces the earlier one: %v", l)
 	}
 }
+
+func TestEmptyListsAreNotNull(t *testing.T) {
+	d := t.TempDir()
+	if List(d) == nil || Pending(d) == nil {
+		t.Fatal("empty results must be empty slices so the board gets [] and not null")
+	}
+}

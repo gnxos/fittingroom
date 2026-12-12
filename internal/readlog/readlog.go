@@ -37,7 +37,7 @@ func hash(path string) string {
 
 // List returns the entries, sorted by screen.
 func List(project string) []Entry {
-	var out []Entry
+	out := []Entry{} // never nil: the board reads .length of the JSON
 	if data, err := os.ReadFile(file(project)); err == nil {
 		_ = json.Unmarshal(data, &out)
 	}
@@ -71,7 +71,7 @@ func Pending(project string) []string {
 	for _, e := range List(project) {
 		logged[e.Screen] = e.Hash
 	}
-	var out []string
+	out := []string{} // never nil: the board reads .length of the JSON
 	files, _ := filepath.Glob(filepath.Join(datadir.Path(project), "screens", "*.png"))
 	for _, f := range files {
 		if h, ok := logged[filepath.Base(f)]; !ok || h != hash(f) {
