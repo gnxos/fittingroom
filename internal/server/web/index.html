@@ -416,7 +416,7 @@ async function pollJobs() {
   const secs = Math.max(0, Math.round(Date.now() / 1000 - j.started));
   const cost = j.costUsd ? `, about $${j.costUsd.toFixed(2)}` : "";
   if (j.status === "running") box.innerHTML = `<b>Claude is working: ${esc(j.title)}</b><span class="mute">${esc(j.activity || "")}, ${secs}s</span><button class="b" id="cancel-job">Cancel</button>`;
-  else box.innerHTML = `<b>${j.status === "done" ? "Done" : j.status === "cancelled" ? "Stopped" : "That did not work"}: ${esc(j.title)}</b><span class="mute">${esc(j.status === "failed" ? j.error : (j.summary || "").slice(0, 240))}${cost}</span><button class="b" id="dismiss-job">Dismiss</button>`;
+  else box.innerHTML = `<b>${j.status === "done" ? "Done" : j.status === "cancelled" ? "Stopped" : "That did not work"}: ${esc(j.title)}</b><span class="mute">${esc(j.status === "failed" ? j.error : (j.summary || "").replace(/[*`]/g, "").slice(0, 240))}${cost}</span><button class="b" id="dismiss-job">Dismiss</button>`;
   const c = $("cancel-job"); if (c) c.onclick = async () => { try { await send("/api/jobs/" + j.id + "/cancel", {}); pollJobs(); } catch (e) { alert(e.message); } };
   const x = $("dismiss-job"); if (x) x.onclick = () => { dismissed = j.id; box.hidden = true; };
 }

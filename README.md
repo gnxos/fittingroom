@@ -21,6 +21,17 @@ It works out where the project is and does the next step: capture the app (pages
 
 The steps are also available one at a time: `/fitting-room:capture-app`, `/fitting-room:read-app`, `/fitting-room:start-server` and `/fitting-room:stop-server`.
 
+### Work from the board
+After the first command, the board is where you work, with no typing in the terminal. It has five steps:
+
+1. **Understand.** **Scan the whole app** captures it, reads it and writes the report. **Explain what this app does** makes Claude read your code (read only) and screens and write down the purpose, who uses it, its features, the flows between screens, and what it could not tell. **Download the report** saves it all as Markdown.
+2. **Review screens.** Go through the screens one by one: the picture, what the screen is for, what was already found there, looks built for it, and your note. Click the picture to draw on it (pin, pen, box, arrow) and say what you mean; Claude receives the drawing as a picture. **Mark reviewed** moves you on.
+3. **Tell Claude.** One box for your own words about the whole app.
+4. **Looks.** Build looks (the style you pick, or compare all), see them side by side, choose one, or ask for more like it. Before building, Claude writes what it understood, shown on the Review step.
+5. **Apply.** Claude applies the look you chose on a new git branch, continuing on the same branch for the next screen. **Keep these changes** merges the branch; **Undo all of it** deletes it. Nothing is ever pushed.
+
+When you click a button that needs Claude, the board starts Claude Code on your machine with your own login, shows what it is doing and what the run cost, and has a **Cancel** button. One job runs at a time. A job may write only inside `.fitting-room/`, and may run only the `fitting-room` command; applying a look is the one job that may edit your project, and it needs your confirmation first. Set `FITTING_ROOM_CLAUDE` to use a different `claude` command.
+
 ### Capture your app
 
 With your app running locally, run `/fitting-room:capture-app`. Fitting Room finds the app by looking for a web server started from your project's folder, so you don't need to give an address, and finds its pages by following the app's own links. You can still name them: `/fitting-room:capture-app http://localhost:3000 / /settings`. Claude takes desktop and phone screenshots in light and dark plus a design audit, and the board's Screens section shows them with filters.
