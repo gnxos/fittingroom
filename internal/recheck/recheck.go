@@ -189,6 +189,7 @@ var metrics = []struct{ name, device, text string }{
 	{"pageInvariants", "desktop", "More than one container width or more than two column gaps on one page."},
 	{"sliverText", "desktop", "A block of text is squeezed into a sliver four or more lines tall."},
 	{"phoneMissing", "desktop", "About 40 words or more show on a desktop and are hidden on a phone, so phone users miss the content."},
+	{"pillRadius", "desktop", "The pill radius is used on five or more things that are not controls, tags or badges."},
 	{"slopCopy", "desktop", "Looks generic: filler or marketing words in the copy (for example \"seamless\" or \"lorem ipsum\")."},
 }
 
@@ -523,6 +524,7 @@ func Run(project string) ([]string, error) {
 // GateOf names the Hallmark gate each measured check implements (Floor gates, Reflex gates and F-checks).
 // A dash marks a check of our own that no Hallmark gate describes (for example console errors).
 var GateOf = map[string]string{
+	"pillRadius":        "F7",
 	"accentCoverage":    "23",
 	"accentedWord":      "38iii",
 	"namedLook":         "65",
@@ -638,15 +640,15 @@ var GateOf = map[string]string{
 
 // missingWords counts the distinct words of a desktop page's text that its phone version does not show.
 func missingWords(desktop, mobile string) int {
-	have := map[string]bool{}
+	have := map[string]int{}
 	for _, w := range strings.Fields(strings.ToLower(mobile)) {
-		have[w] = true
+		have[w]++
 	}
-	seen := map[string]bool{}
 	n := 0
 	for _, w := range strings.Fields(strings.ToLower(desktop)) {
-		if !have[w] && !seen[w] {
-			seen[w] = true
+		if have[w] > 0 {
+			have[w]--
+		} else {
 			n++
 		}
 	}
