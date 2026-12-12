@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gnxos/claudekit"
+	"github.com/gnxos/aside"
 	"github.com/gnxos/fittingroom/internal/datadir"
 )
 
@@ -71,7 +71,7 @@ func (s *Server) chatAsk(w http.ResponseWriter, r *http.Request) {
 			ctxText.WriteString("Earlier question: " + t.Question + "\nEarlier answer: " + t.Answer + "\n\n")
 		}
 	}
-	reply, err := claudekit.Ask(r.Context(), ctxText.String()+prompt, claudekit.AskOptions{Dir: s.Project, System: chatSystem, Timeout: 3 * time.Minute})
+	reply, err := aside.Ask(r.Context(), ctxText.String()+prompt, aside.AskOptions{Dir: s.Project, System: chatSystem, Timeout: 3 * time.Minute})
 	t := chatTurn{At: time.Now().UTC().Format(time.RFC3339), Page: q.Page, Question: q.Question, Answer: reply}
 	if err != nil {
 		t.Error = err.Error()

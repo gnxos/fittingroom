@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/gnxos/claudekit"
+	"github.com/gnxos/aside"
 	"io"
 	"os"
 	"os/exec"
@@ -80,7 +80,7 @@ func (r *Runner) claudePath() (string, error) {
 	if r.Claude != "" {
 		return r.Claude, nil
 	}
-	if p, err := claudekit.Find(); err == nil {
+	if p, err := aside.Find(); err == nil {
 		return p, nil
 	}
 	return "", ErrNoClaude

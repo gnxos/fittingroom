@@ -9,7 +9,7 @@ require (
 
 require (
 	github.com/chromedp/sysutil v1.1.0 // indirect
-	github.com/gnxos/claudekit v0.0.0
+	github.com/gnxos/aside v0.0.0
 	github.com/go-json-experiment/json v0.0.0-20250725192818-e39067aee2d2 // indirect
 	github.com/gobwas/httphead v0.1.0 // indirect
 	github.com/gobwas/pool v0.2.1 // indirect
@@ -17,4 +17,4 @@ require (
 	golang.org/x/sys v0.34.0 // indirect
 )
 
-replace github.com/gnxos/claudekit => ../claudekit
+replace github.com/gnxos/aside => ../aside
