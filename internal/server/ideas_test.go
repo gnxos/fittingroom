@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/gnxos/fittingroom/internal/datadir"
+	"github.com/gnxos/fittingroom/internal/snapshot"
 )
 
 func TestFeaturesAndMockupsAreListedAndServedSafely(t *testing.T) {
@@ -30,6 +31,31 @@ func TestFeaturesAndMockupsAreListedAndServedSafely(t *testing.T) {
 		t.Errorf("a mock-up must be served with a locked-down policy: %d %v", rec.Code, rec.Header())
 	}
 	for _, bad := range []string{"/mockups/..%2Fclaims.json", "/mockups/claims.json", "/mockups/week-a", "/mockups/Week-A.html"} {
+		if rec := get(t, s, bad); rec.Code == 200 {
+			t.Errorf("%s must not be served", bad)
+		}
+	}
+}
+
+func TestChangedShowsWhatDiffersFromTheLastSnapshot(t *testing.T) {
+	s := &Server{Project: t.TempDir(), Version: "test", port: 8787}
+	dir, _ := datadir.Ensure(s.Project)
+	os.MkdirAll(filepath.Join(dir, "screens"), 0o755)
+	shot := filepath.Join(dir, "screens", "home-desktop-light.png")
+	os.WriteFile(shot, []byte("v1"), 0o644)
+	if _, err := snapshot.Take(s.Project); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(shot, []byte("v2"), 0o644)
+	body := get(t, s, "/api/changed").Body.String()
+	if !strings.Contains(body, `"changed":["home-desktop-light.png"]`) {
+		t.Fatalf("got %s", body)
+	}
+	snap := snapshot.List(s.Project)[0]
+	if rec := get(t, s, "/snapshots/"+snap+"/home-desktop-light.png"); rec.Code != 200 || rec.Body.String() != "v1" {
+		t.Errorf("the earlier screenshot should be served: %d", rec.Code)
+	}
+	for _, bad := range []string{"/snapshots/nope/home-desktop-light.png", "/snapshots/" + snap + "/audit.json"} {
 		if rec := get(t, s, bad); rec.Code == 200 {
 			t.Errorf("%s must not be served", bad)
 		}

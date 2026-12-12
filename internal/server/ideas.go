@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/gnxos/fittingroom/internal/snapshot"
 )
 
 // A name Claude gives a feature note or a mock-up: lower case words joined by dashes.
@@ -70,4 +72,24 @@ func (s *Server) mockupFile(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'self'")
 	http.ServeFile(w, r, filepath.Join(s.dataDir(), "mockups", name+".html"))
+}
+
+func (s *Server) changedAPI(w http.ResponseWriter, _ *http.Request) {
+	d := snapshot.Changed(s.Project)
+	writeJSON(w, http.StatusOK, map[string]any{"diff": d, "label": snapshot.Label(d.Snapshot)})
+}
+
+// snapshotFile serves one screenshot from a kept snapshot. The snapshot must exist in the list, so no path can escape.
+func (s *Server) snapshotFile(w http.ResponseWriter, r *http.Request) {
+	snap, file := r.PathValue("snap"), r.PathValue("file")
+	known := false
+	for _, n := range snapshot.List(s.Project) {
+		known = known || n == snap
+	}
+	if !known || shotName.FindString(file) != file {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	http.ServeFile(w, r, filepath.Join(snapshot.Dir(s.Project, snap), file))
 }

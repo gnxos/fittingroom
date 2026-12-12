@@ -21,9 +21,11 @@ import (
 	"github.com/gnxos/fittingroom/internal/datadir"
 	"github.com/gnxos/fittingroom/internal/design"
 	"github.com/gnxos/fittingroom/internal/detect"
+	"github.com/gnxos/fittingroom/internal/docs"
 	"github.com/gnxos/fittingroom/internal/doctor"
 	"github.com/gnxos/fittingroom/internal/recheck"
 	"github.com/gnxos/fittingroom/internal/server"
+	"github.com/gnxos/fittingroom/internal/snapshot"
 	"github.com/gnxos/fittingroom/internal/status"
 )
 
@@ -40,6 +42,8 @@ const usage = `fitting-room ` + version + `
                                                    Stops (exit 3) if pages show personal data unless --allow-user-data.
                                                    --flow FILE adds screens reached by clicking (see the capture-app command).
   design  list | preview NAME --base URL | apply NAME   choose a design system and see it on your own site
+  docs    [--out docs/DESIGN.md] [--force]         export the confirmed points, fixes and decisions as one Markdown file
+  changed [--project DIR]                          which screens changed since the last capture (kept as dated snapshots, last 5)
   brief   [--project DIR] [--force]                draft the design brief from the confirmed points (kept if already saved)
   antislop --base URL /page ...                    check a proposed page for a generic look and accessibility faults (exit 1 if any)
   recheck [--project DIR]                          add the faults the capture measured as fixes, then test every fix again
@@ -221,6 +225,47 @@ func main() {
 		default:
 			fatal(fmt.Errorf("unknown design command %q", sub))
 		}
+	case "docs":
+		fs := flag.NewFlagSet("docs", flag.ExitOnError)
+		project := fs.String("project", ".", "project directory")
+		out := fs.String("out", "", "where to write it, inside the project (default .fitting-room/DESIGN.md)")
+		force := fs.Bool("force", false, "replace an existing file")
+		_ = fs.Parse(os.Args[2:])
+		abs, err := filepath.Abs(*project)
+		if err != nil {
+			fatal(err)
+		}
+		path, err := docs.Write(abs, *out, *force)
+		if err != nil {
+			fatal(err)
+		}
+		fmt.Println("Wrote " + path + ". Whether to commit it is up to you.")
+	case "changed":
+		fs := flag.NewFlagSet("changed", flag.ExitOnError)
+		project := fs.String("project", ".", "project directory")
+		_ = fs.Parse(os.Args[2:])
+		abs, err := filepath.Abs(*project)
+		if err != nil {
+			fatal(err)
+		}
+		d := snapshot.Changed(abs)
+		if d.Snapshot == "" {
+			fmt.Println("No earlier capture to compare with yet. Capture again after the app changes.")
+			return
+		}
+		fmt.Printf("Compared with the capture of %s:\n", snapshot.Label(d.Snapshot))
+		for _, f := range d.Changed {
+			fmt.Println("CHANGED: " + f)
+		}
+		for _, f := range d.New {
+			fmt.Println("NEW: " + f)
+		}
+		for _, f := range d.Removed {
+			fmt.Println("REMOVED: " + f)
+		}
+		if d.Same() {
+			fmt.Println("Nothing changed on any screen.")
+		}
 	case "brief":
 		fs := flag.NewFlagSet("brief", flag.ExitOnError)
 		project := fs.String("project", ".", "project directory")
@@ -322,6 +367,11 @@ func main() {
 			if screens, err = capture.LoadFlow(*flowFile); err != nil {
 				fatal(err)
 			}
+		}
+		if name, err := snapshot.Take(abs); err != nil {
+			fmt.Fprintln(os.Stderr, "fitting-room: could not keep the earlier capture:", err)
+		} else if name != "" {
+			fmt.Printf("Kept the earlier capture as snapshot %s\n", name)
 		}
 		res, err := capture.Run(context.Background(), capture.Options{BaseURL: *base, Paths: fs.Args(), Out: out, AllowRemote: *remote, AllowUserData: *userData, Flow: screens})
 		var ude *capture.UserDataError
