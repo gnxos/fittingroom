@@ -18,7 +18,8 @@ Load the other commands with the Skill tool by name and pass along any address, 
 - **stage fix:** load `fitting-room:fix`. These are fixes I queued on the board for you to repair.
 - **stage rework:** load `fitting-room:read-app`; it reworks only the points I marked wrong or not sure.
 - **stage review:** nothing for you to write. The points are waiting for me on the board.
-- **stage confirmed:** the reading is confirmed. The later stages are not built yet; say so.
+- **stage confirmed:** the reading is confirmed. Offer the design steps in one line each: `/fitting-room:suggest`, `/fitting-room:design`, then `/fitting-room:apply`. Never apply on your own.
+- **stage applied:** changes sit on a Fitting Room branch. Say the branch name and that merging or undoing is the user's choice.
 
 Those commands each end with a report. When you run them from here, keep each one short and give me one combined report at the end.
 

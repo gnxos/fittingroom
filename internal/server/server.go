@@ -83,6 +83,7 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, http.StatusOK, map[string]any{"log": readlog.List(s.Project), "pending": readlog.Pending(s.Project)})
 	})
 	mux.HandleFunc("GET /api/changed", s.changedAPI)
+	mux.HandleFunc("GET /api/applied", s.appliedAPI)
 	mux.HandleFunc("GET /snapshots/{snap}/{file}", s.snapshotFile)
 	mux.HandleFunc("GET /api/features", s.featuresAPI)
 	mux.HandleFunc("GET /api/mockups", s.mockupsAPI)

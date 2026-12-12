@@ -93,7 +93,7 @@ func TestEverythingConfirmedIsDoneForNow(t *testing.T) {
 	_, _ = cs.Update(a.ID, claims.Patch{Status: st("kept")})
 	_, _ = cs.Update(b.ID, claims.Patch{Text: st("b edited"), Status: st("edited")})
 	r := Compute(p)
-	if r.Stage != Confirmed || r.ClaudeNext || r.Confirmed != 2 || !strings.Contains(r.Next, "not built yet") {
+	if r.Stage != Confirmed || r.ClaudeNext || r.Confirmed != 2 || !strings.Contains(r.Next, "/fitting-room:apply") {
 		t.Errorf("%+v", r)
 	}
 }
@@ -139,5 +139,17 @@ func TestQueuedFixesAreClaudesNextStep(t *testing.T) {
 	r := Compute(p)
 	if r.Stage != Fix || !r.ClaudeNext || r.QueuedFixes != 1 {
 		t.Fatalf("a queued fix should be Claude's step: %+v", r)
+	}
+}
+
+func TestOpenBranchWaitsForTheUser(t *testing.T) {
+	d := t.TempDir()
+	if _, err := datadir.Ensure(d); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.WriteFile(filepath.Join(datadir.Path(d), "apply.json"), []byte(`{"branch":"fitting-room/warm-paper","base":"main"}`), 0o644)
+	r := Compute(d)
+	if r.Stage != Applied || r.ClaudeNext || !strings.Contains(r.Next, "fitting-room/warm-paper") {
+		t.Fatalf("got %+v", r)
 	}
 }

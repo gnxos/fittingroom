@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/gnxos/fittingroom/internal/apply"
 	"github.com/gnxos/fittingroom/internal/claims"
 	"github.com/gnxos/fittingroom/internal/datadir"
 )
@@ -20,6 +21,7 @@ const (
 	Rework    = "rework"    // the user marked points wrong or not sure
 	Review    = "review"    // points are waiting for the user on the board
 	Confirmed = "confirmed" // every point is confirmed
+	Applied   = "applied"   // design changes sit on their own branch, waiting for the user to merge or undo them
 )
 
 // Report is the state of one project.
@@ -107,7 +109,12 @@ func Compute(project string) Report {
 		}
 	}
 
+	rec, applyOpen := apply.Load(project)
+	branch := rec.Branch
 	switch {
+	case applyOpen:
+		r.Stage = Applied
+		r.Next = fmt.Sprintf("Review the changes on branch %s (the board shows the diff): merge it yourself, or undo it with `fitting-room apply undo`.", branch)
 	case r.Screens == 0:
 		r.Stage, r.ClaudeNext = Capture, true
 		r.Next = "Capture your running app."
@@ -125,7 +132,7 @@ func Compute(project string) Report {
 		r.Next = fmt.Sprintf("Check %s in the Reading panel on the right of the board: keep, edit, mark wrong, or answer the questions.", plural(r.Unreviewed, "point", "points"))
 	default:
 		r.Stage = Confirmed
-		r.Next = fmt.Sprintf("Your reading is confirmed (%s). The next stage is not built yet.", plural(r.Confirmed, "point", "points"))
+		r.Next = fmt.Sprintf("Your reading is confirmed (%s). Next: mark what to redesign, pick a look with /fitting-room:design, then put it in your project with /fitting-room:apply.", plural(r.Confirmed, "point", "points"))
 	}
 	return r
 }
