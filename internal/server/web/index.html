@@ -60,6 +60,7 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
       <div id="screens"></div>
       <div id="skipped" hidden><h2>Screens that could not be captured</h2><div class="card" id="skipped-list"></div></div>
       <div id="facts-wrap" hidden><h2>What the audit found</h2><div class="facts" id="facts"></div></div>
+      <details class="about" id="brief-box"><summary>Design brief</summary><p class="mute">Drafted from the points you confirmed and the screens you marked. Ask Claude in chat to change it, or run <code>/fitting-room:brief</code>.</p><pre id="brief" style="white-space:pre-wrap;font:inherit"></pre></details>
       <details class="about"><summary>About this run</summary>
         <div class="card" id="info" hidden></div>
         <div class="card" id="checks" hidden style="margin-top:12px"></div></details>
@@ -125,8 +126,12 @@ function draw() {
       <label>Device <select data-f="device">${opt(["", "desktop", "mobile"], filter.device)}</select></label>
       <label>Theme <select data-f="theme">${opt(["", "light", "dark"], filter.theme)}</select></label>
       <span class="mute">${shown.length} of ${data.screens.length} screenshots</span></div>
-    <div class="grid">${shown.map(s => `<figure><button data-zoom="${esc(s.file)}" aria-label="Enlarge ${esc(s.file)}"><img src="/screens/${encodeURIComponent(s.file)}" alt="${esc(s.file)}" loading="lazy"></button><figcaption>${esc(s.file)}</figcaption></figure>`).join("") || `<div class="empty">No ${esc(filter.device || "")} ${esc(filter.theme || "")} screenshots for this page. It has: ${esc([...new Set(data.screens.filter(s => s.page === filter.page).map(s => s.device + " " + s.theme))].join(", "))}.</div>`}</div>`;
+    <div class="grid">${shown.map(s => `<figure><button data-zoom="${esc(s.file)}" aria-label="Enlarge ${esc(s.file)}"><img src="/screens/${encodeURIComponent(s.file)}" alt="${esc(s.file)}" loading="lazy"></button><figcaption>${esc(s.file)} <button class="b" data-redesign="${esc(s.file)}">Redesign this</button></figcaption></figure>`).join("") || `<div class="empty">No ${esc(filter.device || "")} ${esc(filter.theme || "")} screenshots for this page. It has: ${esc([...new Set(data.screens.filter(s => s.page === filter.page).map(s => s.device + " " + s.theme))].join(", "))}.</div>`}</div>`;
   box.querySelectorAll("select").forEach(el => el.onchange = () => { filter[el.dataset.f] = el.value; if (el.dataset.f === "page") fitFilters(); draw(); });
+  box.querySelectorAll("[data-redesign]").forEach(el => el.onclick = async () => {
+    const note = prompt("What should change about this screen? (a few words is enough)", ""); if (note === null) return;
+    try { await send("/api/claims", {kind: "redesign", text: note.trim() || "Redesign this screen", evidence: "screen: " + el.dataset.redesign}); loadClaims(); el.textContent = "Marked"; el.disabled = true; } catch (err) { alert(err.message); }
+  });
   box.querySelectorAll("[data-zoom]").forEach(el => el.onclick = () => { $("zoom-img").src = "/screens/" + encodeURIComponent(el.dataset.zoom); $("zoom").showModal(); });
 
   const flags = f => {
@@ -160,7 +165,9 @@ async function send(path, body) {
   if (!r.ok) throw new Error(j.error || "something went wrong");
   return j;
 }
+function loadBrief() { fetch("/api/brief").then(r => r.json()).then(d => { const el = $("brief"); if (el.textContent !== d.brief) el.textContent = d.brief; }); }
 function loadClaims() {
+  loadBrief();
   fetch("/api/claims").then(r => r.json()).then(d => { claims = d.claims; if (!typing()) drawReading(); });
   fetch("/api/next").then(r => r.json()).then(n => {
     const box = $("next");
@@ -169,6 +176,9 @@ function loadClaims() {
   });
 }
 function claimCard(c) {
+  if (c.kind === "redesign") return `<div class="card claim" data-id="${c.id}"><div>${esc(c.text)}</div>
+    <div class="meta"><span class="tag ${c.status === "done" ? "high" : "low"}">${c.status === "done" ? "redone" : "to redesign"}</span>${c.evidence ? `<span>${esc(c.evidence)}</span>` : ""}</div>
+    <div class="acts">${c.status === "done" ? '<button class="b" data-act="open">Reopen</button>' : '<button class="b keep" data-act="done">Mark redone</button>'}<button class="b" data-act="dismiss">Remove</button></div></div>`;
   if (c.kind === "fix") return `<div class="card claim" data-id="${c.id}"><div>${esc(c.text)}</div>
     <div class="meta"><span class="tag ${c.status === "fixed" ? "high" : "low"}">${c.status === "fixed" ? "fixed" : c.status === "queued" ? "queued for Claude" : "to fix"}</span>${c.check ? '<span class="tag">tested again by recheck</span>' : ""}${c.evidence ? `<span>${esc(c.evidence)}</span>` : ""}</div>
     <div class="acts">${c.status === "fixed" ? '<button class="b" data-act="open">Reopen</button>' : c.status === "queued" ? '<button class="b" data-act="open">Take back</button><button class="b keep" data-act="fixed">Mark fixed</button>' : '<button class="b main" data-act="queued">Ask Claude to fix this</button><button class="b keep" data-act="fixed">Mark fixed</button>'}<button class="b" data-act="dismiss">Not a problem</button></div></div>`;
@@ -179,24 +189,24 @@ function claimCard(c) {
     <div ${c.status === "struck" ? 'style="text-decoration:line-through;opacity:.65"' : ""}>${c.text ? esc(c.text) : '<i class="mute">(no answer yet)</i>'}</div>
     <div class="meta"><span class="tag ${esc(c.confidence)}">${esc(c.confidence)} confidence</span><span class="tag ${esc(c.status)}">${esc(c.status)}</span>${stale ? `<span class="tag low" title="Confirmed at ${esc(c.commit)}; the project is now at ${esc(head)}">app changed since</span>` : ""}${c.evidence ? `<span>evidence: ${esc(c.evidence)}</span>` : ""}</div>
     ${c.question ? `<div class="meta"><b>Claude asks:</b> ${esc(c.question)}</div><div class="acts"><input type="text" size="40" data-answer value="${esc(c.answer)}" placeholder="Your answer"><button class="b" data-act="answer">Send answer</button></div>` : ""}
-    <div class="acts"><button class="b keep" data-act="kept" ${done && !stale ? "disabled" : ""}>${stale ? "Still true" : "Keep"}</button><button class="b" data-act="edit">Edit</button><button class="b wrong" data-act="wrong">Wrong</button><button class="b" data-act="unsure">Not sure</button><button class="b" data-act="struck" title="Keep it on record, but it is no longer true">Strike off</button></div></div>`;
+    <div class="acts"><button class="b keep" data-act="kept" ${done && !stale ? "disabled" : ""}>${stale ? "Still true" : "Keep"}</button><button class="b" data-act="edit">Edit</button><button class="b wrong" data-act="wrong">Wrong</button><button class="b" data-act="unsure">Not sure</button><button class="b" data-act="struck" title="Keep it on record, but it is no longer true">Strike off</button>${c.kind === "design" ? '<button class="b" data-act="redesign">Redesign this</button>' : ""}</div></div>`;
 }
 const minimised = new Set(); // sections the user folded, kept across the 3-second refresh
 function drawReading() {
   const box = $("reading");
   const group = (kind, title) => {
     const l = claims.filter(c => c.kind === kind); if (!l.length) return "";
-    const ok = l.filter(c => c.status === "kept" || c.status === "edited" || c.status === "fixed").length;
-    return `<details class="sec" data-sec="${kind}" ${minimised.has(kind) ? "" : "open"}><summary><b>${title}</b> <span class="mute">${ok} of ${l.length} ${kind === "fix" ? "fixed" : "confirmed"}</span></summary>${l.map(claimCard).join("")}</details>`;
+    const ok = l.filter(c => c.status === "kept" || c.status === "edited" || c.status === "fixed" || c.status === "done").length;
+    return `<details class="sec" data-sec="${kind}" ${minimised.has(kind) ? "" : "open"}><summary><b>${title}</b> <span class="mute">${ok} of ${l.length} ${kind === "fix" ? "fixed" : kind === "redesign" ? "redone" : "confirmed"}</span></summary>${l.map(claimCard).join("")}</details>`;
   };
   const open = claims.filter(c => c.status === "unreviewed").length, toFix = claims.filter(c => c.kind === "fix" && c.status === "open").length;
   const stale = claims.filter(c => (c.status === "kept" || c.status === "edited") && c.commit && head && c.commit !== head).length;
-  $("toggle").textContent = "Reading" + (toFix ? ` · ${toFix} to fix` : "") + (open ? ` · ${open} to check` : "");
+  $("toggle").textContent = "Reading" + (toFix ? ` · ${toFix} to fix` : "") + (claims.some(c => c.kind === "redesign" && c.status === "open") ? ` · ${claims.filter(c => c.kind === "redesign" && c.status === "open").length} to redesign` : "") + (open ? ` · ${open} to check` : "");
   box.innerHTML = (claims.some(c => c.kind !== "fix") ? `<div class="warn"><b>Check this before anything is designed.</b> This is what Claude understood from your app. It may have picked the wrong users or misread the design. Choose <b>Keep</b>, <b>Edit</b>, <b>Wrong</b> or <b>Not sure</b> on each point; only points you keep or edit count as facts.</div>
       ${stale ? `<div class="warn"><b>The app has changed since ${stale} confirmed point${stale === 1 ? "" : "s"} ${stale === 1 ? "was" : "were"} checked.</b> Skim ${stale === 1 ? "it" : "them"} and press <b>Still true</b> on each that holds. Nothing is changed for you.</div>` : ""}
       <div class="acts"><button class="b main" data-act="keepall" ${open ? "" : "disabled"}>Keep all ${open} unchecked</button><span class="mute">${claims.filter(c => c.status === "kept" || c.status === "edited").length} of ${claims.filter(c => c.kind !== "fix").length} confirmed</span></div>`
     : '<div class="empty">No reading yet. After capturing, run <code>/fitting-room:read-app</code> in Claude Code.</div>')
-    + group("fix", "Fixes needed") + group("users", "Who uses this and what they need") + group("design", "How it feels and where it falls short")
+    + group("fix", "Fixes needed") + group("redesign", "To redesign") + group("users", "Who uses this and what they need") + group("design", "How it feels and where it falls short")
     + `<details class="sec" data-sec="add" ${minimised.has("add") ? "" : "open"}><summary><b>Add a point yourself</b></summary><div class="acts"><select id="new-kind"><option value="users">Users and what they need</option><option value="design">Design</option></select><input type="text" id="new-text" size="30" placeholder="Something Claude missed or got wrong"><button class="b" data-act="add">Add</button></div><div class="no" id="read-err" role="alert"></div></details>`;
 }
 $("reading").addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.sec; if (k) e.target.open ? minimised.delete(k) : minimised.add(k); }, true);
@@ -210,6 +220,7 @@ $("reading").addEventListener("click", async e => {
     if (act === "edit") { editing = id; drawReading(); $("edit-text").focus(); return; }
     if (act === "cancel") { editing = null; drawReading(); return; }
     if (act === "save") { await send("/api/claims/" + id, {text: $("edit-text").value.trim(), status: "edited"}); editing = null; }
+    else if (act === "redesign") { const c = claims.find(x => x.id === id); await send("/api/claims", {kind: "redesign", text: "Redesign: " + c.text.slice(0, 300), evidence: "point: " + c.id}); }
     else if (act === "dismiss") await send("/api/claims/" + id, {delete: true});
     else if (act === "answer") { const v = card.querySelector("[data-answer]").value.trim(); if (!v) return; await send("/api/claims/" + id, {answer: v}); }
     else if (act === "add") { const v = $("new-text").value.trim(); if (!v) return; await send("/api/claims", {kind: $("new-kind").value, text: v}); }

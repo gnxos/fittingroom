@@ -21,7 +21,7 @@ import (
 // Claim is one point: a statement, the evidence behind it, and the user's verdict.
 type Claim struct {
 	ID         string `json:"id"`
-	Kind       string `json:"kind"`               // "users", "design" or "fix" (a fault to repair)
+	Kind       string `json:"kind"`               // "users", "design", "fix" (a fault to repair) or "redesign" (something the user marked to change)
 	Text       string `json:"text"`               // empty while only a question is open
 	Evidence   string `json:"evidence,omitempty"` // what on the page or in the code it comes from
 	Confidence string `json:"confidence"`         // "high", "medium" or "low"
@@ -35,13 +35,13 @@ type Claim struct {
 }
 
 var (
-	Kinds       = []string{"fix", "users", "design"}
+	Kinds       = []string{"fix", "redesign", "users", "design"}
 	Confidences = []string{"high", "medium", "low"}
 	// unreviewed: nobody has looked. kept/edited: the user confirmed it (facts).
 	// wrong: the user rejected it. unsure: the user cannot tell; needs rework.
 	// struck: the user struck it off later; it stays on record but is no longer a fact.
 	// For a fix: open (still to do), queued (the user asked Claude to repair it) or fixed.
-	Statuses = []string{"unreviewed", "kept", "edited", "wrong", "unsure", "struck", "open", "queued", "fixed"}
+	Statuses = []string{"unreviewed", "kept", "edited", "wrong", "unsure", "struck", "open", "queued", "fixed", "done"}
 )
 
 const (
@@ -125,7 +125,7 @@ func (s *Store) List() []Claim {
 func validate(c Claim) error {
 	switch {
 	case !in(Kinds, c.Kind):
-		return fmt.Errorf("kind must be fix, users or design, not %q", c.Kind)
+		return fmt.Errorf("kind must be fix, redesign, users or design, not %q", c.Kind)
 	case !in(Confidences, c.Confidence):
 		return fmt.Errorf("confidence must be high, medium or low, not %q", c.Confidence)
 	case !in(Statuses, c.Status):
@@ -156,7 +156,7 @@ func (s *Store) Add(c Claim) (Claim, error) {
 	}
 	if c.Status == "" {
 		c.Status = "unreviewed"
-		if c.Kind == "fix" {
+		if c.Kind == "fix" || c.Kind == "redesign" {
 			c.Status = "open"
 		}
 	}

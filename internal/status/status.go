@@ -38,6 +38,7 @@ type Report struct {
 	Fixes         int    `json:"fixes"`
 	OpenFixes     int    `json:"openFixes"`
 	QueuedFixes   int    `json:"queuedFixes"`
+	ToRedesign    int    `json:"toRedesign"`
 }
 
 func plural(n int, one, many string) string {
@@ -77,6 +78,12 @@ func Compute(project string) Report {
 				}
 				if c.Status == "queued" {
 					r.QueuedFixes++
+				}
+				continue
+			}
+			if c.Kind == "redesign" {
+				if c.Status == "open" {
+					r.ToRedesign++
 				}
 				continue
 			}

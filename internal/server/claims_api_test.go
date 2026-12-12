@@ -124,3 +124,27 @@ func TestBoardPageCarriesTheToken(t *testing.T) {
 		t.Error("the served page must contain the run's token, not the placeholder")
 	}
 }
+
+func TestRedesignMarksStartOpenAndShowInTheBrief(t *testing.T) {
+	s, cs := claimServer(t)
+	rec := post(t, s, "/api/claims", `{"kind":"redesign","text":"Make the month readable","evidence":"screen: month"}`, testToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("add redesign mark: %d %s", rec.Code, rec.Body.String())
+	}
+	var found claims.Claim
+	for _, c := range cs.List() {
+		if c.Kind == "redesign" {
+			found = c
+		}
+	}
+	if found.Status != "open" || found.Evidence != "screen: month" {
+		t.Fatalf("a redesign mark starts open with its target: %+v", found)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/api/brief", nil)
+	req.Host = "127.0.0.1:8787"
+	out := httptest.NewRecorder()
+	s.Handler().ServeHTTP(out, req)
+	if !strings.Contains(out.Body.String(), "Make the month readable") {
+		t.Errorf("the brief should list the mark: %s", out.Body.String())
+	}
+}

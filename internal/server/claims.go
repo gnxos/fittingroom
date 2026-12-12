@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"sync"
 
+	"github.com/gnxos/fittingroom/internal/brief"
 	"github.com/gnxos/fittingroom/internal/claims"
 )
 
@@ -60,7 +61,7 @@ func (s *Server) addClaim(w http.ResponseWriter, r *http.Request) {
 	if !s.writable(w, r) {
 		return
 	}
-	var in struct{ Kind, Text string }
+	var in struct{ Kind, Text, Evidence string }
 	if !decode(w, r, &in) {
 		return
 	}
@@ -69,7 +70,11 @@ func (s *Server) addClaim(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
-	c, err := cs.Add(claims.Claim{Kind: in.Kind, Text: in.Text, Confidence: "high", Status: "kept"})
+	status := "kept" // a point the user writes is confirmed from the start
+	if in.Kind == "redesign" {
+		status = "open" // a mark to change something: still to do
+	}
+	c, err := cs.Add(claims.Claim{Kind: in.Kind, Text: in.Text, Evidence: in.Evidence, Confidence: "high", Status: status})
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
@@ -108,4 +113,9 @@ func (s *Server) updateClaim(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, c)
+}
+
+// brief serves the saved design brief, or a draft when none is saved yet.
+func (s *Server) brief(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"brief": brief.Read(s.Project)})
 }

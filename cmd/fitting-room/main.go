@@ -14,6 +14,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/gnxos/fittingroom/internal/brief"
 	"github.com/gnxos/fittingroom/internal/capture"
 	"github.com/gnxos/fittingroom/internal/claims"
 	"github.com/gnxos/fittingroom/internal/daemon"
@@ -37,6 +38,7 @@ const usage = `fitting-room ` + version + `
                                                    finds the app and its pages itself when not given.
                                                    Stops (exit 3) if pages show personal data unless --allow-user-data.
                                                    --flow FILE adds screens reached by clicking (see the capture-app command).
+  brief   [--project DIR] [--force]                draft the design brief from the confirmed points (kept if already saved)
   antislop --base URL /page ...                    check a proposed page for a generic look and accessibility faults (exit 1 if any)
   recheck [--project DIR]                          add the faults the capture measured as fixes, then test every fix again
   claim   add|list|rm [--project DIR] ...          what Claude believes about the app's users and design
@@ -125,6 +127,20 @@ func main() {
 		}
 	case "claim":
 		runClaim(os.Args[2:])
+	case "brief":
+		fs := flag.NewFlagSet("brief", flag.ExitOnError)
+		project := fs.String("project", ".", "project directory")
+		force := fs.Bool("force", false, "replace the saved brief with a fresh draft")
+		_ = fs.Parse(os.Args[2:])
+		abs, err := filepath.Abs(*project)
+		if err != nil {
+			fatal(err)
+		}
+		path, err := brief.Write(abs, *force)
+		if err != nil {
+			fatal(err)
+		}
+		fmt.Printf("%s\n\n%s", path, brief.Read(abs))
 	case "antislop":
 		fs := flag.NewFlagSet("antislop", flag.ExitOnError)
 		base := fs.String("base", "", "address that serves the page, for example the board's address for a mock-up")
