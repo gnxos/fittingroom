@@ -43,6 +43,16 @@ type page struct {
 	CapsTightLeading int    `json:"capsTightLeading"`
 	StickyStack      int    `json:"stickyStack"`
 	Emoji            int    `json:"emoji"`
+	AutoplayVideo    int    `json:"autoplayVideo"`
+	LabelWrap        int    `json:"labelWrap"`
+	TextCovered      int    `json:"textCovered"`
+	InventedMetrics  int    `json:"inventedMetrics"`
+	FoldMiss         int    `json:"foldMiss"`
+	BrowserBar       int    `json:"browserBar"`
+	VhHero           int    `json:"vhHero"`
+	RawSpacing       int    `json:"rawSpacing"`
+	BorderShift      int    `json:"borderShift"`
+	NoContainerCap   int    `json:"noContainerCap"`
 	Text             string `json:"text"`
 	OverflowX        int    `json:"overflowX"`
 	Imgs             []struct {
@@ -86,6 +96,16 @@ var metrics = []struct{ name, device, text string }{
 	{"capsTightLeading", "desktop", "Capital letters are set with line height under 1, so lines collide."},
 	{"stickyStack", "desktop", "More than one bar sticks to the top of the screen, so they stack and cover the content."},
 	{"emoji", "desktop", "Emoji are used as icons; draw real icons instead."},
+	{"autoplayVideo", "desktop", "A video autoplays with sound; add muted or drop autoplay."},
+	{"labelWrap", "desktop", "A button or navigation label wraps onto more than one line."},
+	{"textCovered", "desktop", "Text is painted under another box or picture, so part of it cannot be read."},
+	{"inventedMetrics", "desktop", "The copy states a number or claim (for example 10x faster or 50,000+ teams); make sure it is real and supplied by the owner."},
+	{"foldMiss", "desktop", "The main heading starts below the first screen, so the page opens on empty space."},
+	{"browserBar", "desktop", "A hand-drawn browser bar (three small circles in a row) stands in for a real screenshot."},
+	{"vhHero", "desktop", "A block is sized in vh, which jumps on phones as the address bar moves; use dvh or a min-height."},
+	{"rawSpacing", "desktop", "Spacing is written as raw lengths although the page defines --space tokens; use the tokens."},
+	{"borderShift", "desktop", "An input changes its border width on focus, so the field jumps; draw the focus ring with outline."},
+	{"noContainerCap", "desktop", "Text runs the full width of a wide window with no max-width on its container, so lines get too long and the layout spreads on big screens."},
 	{"slopCopy", "desktop", "Looks generic: filler or marketing words in the copy (for example \"seamless\" or \"lorem ipsum\")."},
 }
 
@@ -227,6 +247,26 @@ func (d data) count(metric, device string) int {
 			n += p.StickyStack
 		case "emoji":
 			n += p.Emoji
+		case "autoplayVideo":
+			n += p.AutoplayVideo
+		case "labelWrap":
+			n += p.LabelWrap
+		case "textCovered":
+			n += p.TextCovered
+		case "inventedMetrics":
+			n += p.InventedMetrics
+		case "foldMiss":
+			n += p.FoldMiss
+		case "browserBar":
+			n += p.BrowserBar
+		case "vhHero":
+			n += p.VhHero
+		case "rawSpacing":
+			n += p.RawSpacing
+		case "borderShift":
+			n += p.BorderShift
+		case "noContainerCap":
+			n += p.NoContainerCap
 		case "slopCopy":
 			low := strings.ToLower(p.Text)
 			for _, w := range fillerWords {

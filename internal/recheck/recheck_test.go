@@ -169,10 +169,10 @@ func TestGateReportsChecklistRules(t *testing.T) {
 
 func TestGateReportsStylesheetRules(t *testing.T) {
 	d := t.TempDir()
-	os.WriteFile(filepath.Join(d, "audit.json"), []byte(`{"home-desktop":{"icons":[],"literalColours":3,"literalFonts":1,"gridNoMin":1,"noReducedMotion":1,"italicHeading":1,"cardInCard":2,"hiddenAtRest":1,"focusTransition":1,"svgNoName":1,"eyebrows":1,"capsTightLeading":1,"stickyStack":1,"emoji":1}}`), 0o644)
+	os.WriteFile(filepath.Join(d, "audit.json"), []byte(`{"home-desktop":{"icons":[],"literalColours":3,"literalFonts":1,"gridNoMin":1,"noReducedMotion":1,"italicHeading":1,"cardInCard":2,"hiddenAtRest":1,"focusTransition":1,"svgNoName":1,"eyebrows":1,"capsTightLeading":1,"stickyStack":1,"emoji":1,"autoplayVideo":1,"labelWrap":1,"textCovered":1,"inventedMetrics":1,"foldMiss":1,"browserBar":1,"vhHero":1,"rawSpacing":1,"borderShift":1,"noContainerCap":1}}`), 0o644)
 	issues, _ := Gate(d)
 	joined := strings.Join(issues, "\n")
-	for _, want := range []string{"named tokens", "typeface cannot be changed", "minmax(0, 1fr)", "prefers-reduced-motion", "italics", "card inside a card", "invisible until a script", "focus ring is animated", "unnamed graphic", "eyebrow", "line height under 1", "sticks to the top", "Emoji are used"} {
+	for _, want := range []string{"named tokens", "typeface cannot be changed", "minmax(0, 1fr)", "prefers-reduced-motion", "italics", "card inside a card", "invisible until a script", "focus ring is animated", "unnamed graphic", "eyebrow", "line height under 1", "sticks to the top", "Emoji are used", "autoplays with sound", "wraps onto more than one line", "painted under another box", "number or claim", "below the first screen", "hand-drawn browser bar", "sized in vh", "--space tokens", "border width on focus", "max-width"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("gate missed %q in:\n%s", want, joined)
 		}

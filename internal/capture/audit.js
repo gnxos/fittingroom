@@ -43,13 +43,16 @@ async () => { await document.fonts.ready;
   const middleDots = (document.body.innerText.match(/\S [\u00b7\u2022] \S/g) || []).length;
   const noClip = [document.documentElement, document.body].some(e => getComputedStyle(e).overflowX !== 'clip') ? 1 : 0;
   // ---- rules read from the page's own stylesheets ----
-  let stickyRules = 0, focusTransition = 0, literalColours = 0, literalFonts = 0, gridNoMin = 0, motionRules = 0, reducedRule = 0;
+  let vhHero = 0, rawSpace = 0, spaceTokens = false, borderShift = 0, stickyRules = 0, focusTransition = 0, literalColours = 0, literalFonts = 0, gridNoMin = 0, motionRules = 0, reducedRule = 0;
   const colourRe = /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, tokenBlock = /^(:root|html)\b/;
   const walk = (rules) => { for (const r of rules) {
     if (r.type === 1) { // a style rule
       const isTokens = tokenBlock.test(r.selectorText);
       for (let i = 0; i < r.style.length; i++) { const prop = r.style[i], v = r.style.getPropertyValue(prop);
-        if (prop.startsWith('--')) continue;
+        if (prop.startsWith('--')) { if (prop.startsWith('--space')) spaceTokens = true; continue; }
+        if ((prop === 'height' || prop === 'min-height') && /\b\d+(\.\d+)?vh\b/.test(v)) vhHero++;
+        if (!isTokens && /^(padding|margin|gap|row-gap|column-gap)/.test(prop) && /[1-9]\d*(\.\d+)?px/.test(v) && !v.includes('var(')) rawSpace++;
+        if (/:focus/.test(r.selectorText) && prop === 'border-top-width') { const w = parseFloat(v); const base = [...rules].find(x => x.type === 1 && x.selectorText === r.selectorText.replace(/:focus(-visible)?/, '')); const bw = base && parseFloat(base.style.getPropertyValue('border-top-width')); if (w >= 0 && bw >= 0 && w !== bw) borderShift++; }
         if (!isTokens && colourRe.test(v) && !/^var\(/.test(v.trim())) literalColours++;
         if (!isTokens && (prop === 'font-family' || prop === 'font') && /["',]/.test(v) && !v.includes('var(')) literalFonts++;
         if (/:focus/.test(r.selectorText) && /^transition/.test(prop) && !/^(none|0s|initial)\b/.test(v.trim())) focusTransition++;
@@ -60,6 +63,7 @@ async () => { await document.fonts.ready;
     else if (r.type === 4) { if (/prefers-reduced-motion/.test(r.conditionText || r.media.mediaText)) reducedRule++; walk(r.cssRules); }
   } };
   for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (e) { /* a stylesheet from another site cannot be read */ } }
+  const rawSpacing = spaceTokens ? rawSpace : 0;
   const noReducedMotion = motionRules > 0 && reducedRule === 0 ? 1 : 0;
   const italicHeading = q('h1,h2,h3').filter(h => [...h.querySelectorAll('em,i')].some(x => x.innerText.trim() && x.innerText.trim() !== h.innerText.trim() && getComputedStyle(x).fontStyle === 'italic')).length;
   const bordered = (e) => { const cs = getComputedStyle(e), r = e.getBoundingClientRect(); return (Math.min(parseFloat(cs.borderTopWidth), parseFloat(cs.borderRightWidth), parseFloat(cs.borderBottomWidth), parseFloat(cs.borderLeftWidth)) > 0 || cs.boxShadow !== 'none') && r.width >= 120 && r.height >= 32 && !/^(INPUT|SELECT|TEXTAREA|BUTTON|CODE|PRE|IMG|IFRAME|SUMMARY)$/.test(e.tagName); };
@@ -70,6 +74,16 @@ async () => { await document.fonts.ready;
     return parseFloat(cs.fontSize) < parseFloat(getComputedStyle(h).fontSize) * 0.8 && (cs.textTransform === 'uppercase' || parseFloat(cs.letterSpacing) > 0 || /^\d+\s*[\/.\u2013-]/.test(t)); }).length;
   const capsTightLeading = q('body *').filter(e => { if (!hasText(e)) return false; const cs = getComputedStyle(e), lh = parseFloat(cs.lineHeight), fs = parseFloat(cs.fontSize); return cs.textTransform === 'uppercase' && lh > 0 && lh / fs < 1; }).length;
   const stickyTop = q('body *').filter(e => { const cs = getComputedStyle(e); return cs.position === 'sticky' && parseFloat(cs.top) === 0; }).length, stickyStack = Math.max(0, stickyTop - 1, stickyRules - 1);
+  const autoplayVideo = q('video[autoplay]').filter(v => !v.muted && !v.hasAttribute('muted')).length;
+  const labelWrap = q('button, a.btn, nav a, [role=button]').filter(e => { if (!seen(e) || !(e.innerText || '').trim()) return false; const rg = document.createRange(); rg.selectNodeContents(e); return new Set([...rg.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top / 4))).size > 1; }).length;
+  const chromeAncestor = (e) => { for (let n = e; n; n = n.parentElement) { const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
+  const textCovered = q('body *').filter(e => { if (!hasText(e) || !seen(e) || chromeAncestor(e)) return false; const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.top < 0 || r.bottom > innerHeight) return false;
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!top || top === e || e.contains(top) || top.contains(e)) return false;
+    const c = rgba(getComputedStyle(top).backgroundColor); return (c && c.a >= 0.9) || /^(IMG|VIDEO|CANVAS)$/.test(top.tagName); }).length;
+  const inventedMetrics = ((document.body.innerText.match(/\b\d+(\.\d+)?\s?[x\u00d7]\s?(faster|more|better|less)|\b\d{1,3}(,\d{3})+\+?\s+(teams|customers|users|companies)|\b\d+%\s+(faster|more|increase)/gi)) || []).length;
+  const h1 = document.querySelector('h1'), foldMiss = h1 && h1.getBoundingClientRect().top + scrollY >= innerHeight ? 1 : 0;
+  const noContainerCap = q('body *').some(e => { if (!hasText(e) || !seen(e) || e.getBoundingClientRect().width <= 1100) return false; for (let n = e; n && n !== document.body && n !== document.documentElement; n = n.parentElement) if (getComputedStyle(n).maxWidth !== 'none') return false; return true; }) ? 1 : 0;
+  const browserBar = q('body *').filter(e => { const kids = [...e.children].filter(k => { const r = k.getBoundingClientRect(), cs = getComputedStyle(k); return r.width >= 6 && r.width <= 16 && Math.abs(r.width - r.height) < 2 && parseFloat(cs.borderTopLeftRadius) >= r.width / 2 - 1; }); return kids.length >= 3; }).length;
   const arrows = q('a, button').filter(e => /[→←↗➜]/.test(e.innerText)).length;
   const hiddenAtRest = q('body *').filter(e => { const r = e.getBoundingClientRect(); return parseFloat(getComputedStyle(e).opacity) === 0 && r.width > 0 && r.height > 0 && (e.innerText || '').trim(); }).length;
   const label = (e) => (e.innerText || e.value || e.getAttribute('aria-label') || e.title || '').trim().replace(/\s+/g,' ').slice(0,80);
@@ -79,6 +93,6 @@ async () => { await document.fonts.ready;
   const buttons = q('button, [role=button], a.btn, input[type=submit]').slice(0,60).map(e => ({text: label(e), ...rect(e)}));
   const inputs = q('input, select, textarea').slice(0,40).map(e => ({type: e.type || e.tagName.toLowerCase(), name: e.name || e.id || '', label: (e.labels && e.labels[0] ? e.labels[0].innerText.trim() : (e.getAttribute('aria-label') || e.placeholder || '')).slice(0,80)}));
   return {title: document.title, lang: document.documentElement.lang, text: document.body.innerText.slice(0, 5000), headings, nav, buttons, inputs,
-    fam, sizes, faces, icons, meta, imgs, colours, radii, svgIcons: q('svg').length, emoji, noFocus, lowContrast, tinyText, unlabelled, headingSkips, slopGradient, slopRounding, slopFonts, transitionAll, trackedCaps, middleDots, noClip, literalColours, literalFonts, gridNoMin, noReducedMotion, italicHeading, cardInCard, arrows, hiddenAtRest, focusTransition, svgNoName, eyebrows, capsTightLeading, stickyStack,
+    fam, sizes, faces, icons, meta, imgs, colours, radii, svgIcons: q('svg').length, emoji, noFocus, lowContrast, tinyText, unlabelled, headingSkips, slopGradient, slopRounding, slopFonts, transitionAll, trackedCaps, middleDots, noClip, literalColours, literalFonts, gridNoMin, noReducedMotion, italicHeading, cardInCard, arrows, hiddenAtRest, focusTransition, svgNoName, eyebrows, capsTightLeading, stickyStack, autoplayVideo, labelWrap, textCovered, inventedMetrics, foldMiss, noContainerCap, browserBar, vhHero, rawSpacing, borderShift,
     overflowX: document.documentElement.scrollWidth - innerWidth, h1: q('h1').length, height: document.documentElement.scrollHeight};
 }
