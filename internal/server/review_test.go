@@ -98,3 +98,25 @@ func TestReviewShowsWhatClaudeUnderstood(t *testing.T) {
 		t.Fatalf("each screen must show only its own understanding: %+v", r.Units)
 	}
 }
+
+func TestAReviewedScreenThatChangedComesBack(t *testing.T) {
+	s := reviewServer(t)
+	post(t, s, "/api/review", `{"key":"flow-01-day-view","status":"done","note":""}`, testToken)
+	var r reviewReply
+	json.Unmarshal(get(t, s, "/api/review").Body.Bytes(), &r)
+	if r.Units[0].Status != "done" || r.Done != 1 {
+		t.Fatalf("a reviewed screen stays reviewed while it is unchanged: %+v", r.Units[0])
+	}
+	os.WriteFile(filepath.Join(s.Project, ".fitting-room", "screens", "flow-01-day-view-desktop-light.png"), []byte("a new capture of the screen"), 0o644)
+	json.Unmarshal(get(t, s, "/api/review").Body.Bytes(), &r)
+	if r.Units[0].Status != "changed" || r.Done != 0 {
+		t.Fatalf("a screen whose picture changed must be shown again: %+v", r.Units[0])
+	}
+}
+
+func TestFreshnessIsServed(t *testing.T) {
+	s := reviewServer(t)
+	if body := get(t, s, "/api/fresh").Body.String(); !strings.Contains(body, `"changed"`) {
+		t.Fatalf("freshness not served: %s", body)
+	}
+}

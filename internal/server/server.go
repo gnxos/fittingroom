@@ -112,6 +112,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/jobs/{id}/cancel", s.cancelJob)
 	mux.HandleFunc("POST /api/annotations", s.saveAnnotation)
 	mux.HandleFunc("GET /annotations/{file}", s.annotationFile)
+	mux.HandleFunc("GET /api/fresh", s.freshAPI)
 	mux.HandleFunc("GET /api/review", s.reviewAPI)
 	mux.HandleFunc("POST /api/review", s.setReview)
 	mux.HandleFunc("GET /api/overview", s.overviewAPI)

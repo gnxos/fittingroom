@@ -1,6 +1,8 @@
 package server
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -41,6 +43,20 @@ type ReviewUnit struct {
 type reviewState struct {
 	Status string `json:"status"`
 	Note   string `json:"note"`
+	Seen   string `json:"seen,omitempty"` // a fingerprint of the screenshot when it was marked reviewed
+}
+
+// shotHash fingerprints a screenshot, so a screen whose picture changed after it was reviewed can be shown again.
+func (s *Server) shotHash(file string) string {
+	if file == "" {
+		return ""
+	}
+	b, err := os.ReadFile(filepath.Join(s.dataDir(), "screens", file))
+	if err != nil {
+		return ""
+	}
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:6])
 }
 
 var reviewMu sync.Mutex
@@ -121,6 +137,9 @@ func (s *Server) reviewUnits() []ReviewUnit {
 			if st.Status != "" {
 				u.Status = st.Status
 			}
+			if u.Status == "done" && st.Seen != "" && st.Seen != s.shotHash(u.Desktop) {
+				u.Status = "changed" // the screen looks different from when it was reviewed
+			}
 		}
 		*out = append(*out, u)
 	}
@@ -180,7 +199,13 @@ func (s *Server) setReview(w http.ResponseWriter, r *http.Request) {
 	reviewMu.Lock()
 	defer reviewMu.Unlock()
 	m := s.loadReview()
-	m[in.Key] = reviewState{Status: in.Status, Note: in.Note}
+	seen := ""
+	for _, u := range s.reviewUnits() {
+		if u.Key == in.Key {
+			seen = s.shotHash(u.Desktop)
+		}
+	}
+	m[in.Key] = reviewState{Status: in.Status, Note: in.Note, Seen: seen}
 	b, _ := json.MarshalIndent(m, "", " ")
 	if err := os.WriteFile(s.reviewFile(), b, 0o644); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})

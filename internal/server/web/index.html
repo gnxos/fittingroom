@@ -100,6 +100,7 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
     <button class="b main" id="toggle" aria-expanded="true" aria-controls="panel">Reading</button></div>
   <nav class="steps" aria-label="Design steps"><button class="stepbtn" data-go="understand">1 Understand</button><button class="stepbtn" data-go="review">2 Review screens</button><button class="stepbtn" data-go="tell">3 Tell Claude</button><button class="stepbtn" data-go="options">4 Looks</button><button class="stepbtn" data-go="apply">5 Apply</button></nav>
   <div class="work" id="work" role="status" aria-live="polite" hidden></div>
+  <div class="warn" id="stale" hidden></div>
   <div class="layout" id="layout">
     <div>
       <div class="stepbox" data-step="understand">
@@ -403,9 +404,10 @@ function showStep(n) {
 }
 document.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => showStep(b.dataset.go); });
 showStep(location.hash.slice(1));
+window.addEventListener("hashchange", () => showStep(location.hash.slice(1)));
 
 let lastJob = null, dismissed = "";
-function refreshAll() { loadStatus(); load(); loadClaims(); loadStyles(); loadOverview(); loadReview(); loadApplied(); }
+function refreshAll() { loadStatus(); load(); loadClaims(); loadStyles(); loadOverview(); loadReview(); loadApplied(); loadFresh(); }
 async function pollJobs() {
   let d; try { d = await (await fetch("/api/jobs")).json(); } catch (e) { return; }
   const j = d.current, box = $("work");
@@ -487,11 +489,11 @@ function loadReview() {
 function drawReview() {
   const list = $("rv-list"), main = $("rv-main");
   if (!rv.units.length) { list.innerHTML = ""; main.innerHTML = `<p class="mute">No screens yet. <b>Scan the whole app</b> on step 1 captures them.</p>`; return; }
-  list.innerHTML = rv.units.map(u => `<button class="b" data-key="${esc(u.key)}" title="${esc(u.name)}" aria-current="${u.key === rv.key}"><span>${esc(u.name)}</span><span class="mute">${u.status === "done" ? "reviewed" : u.issues.length ? u.issues.length + " found" : ""}</span></button>`).join("");
+  list.innerHTML = rv.units.map(u => `<button class="b" data-key="${esc(u.key)}" title="${esc(u.name)}" aria-current="${u.key === rv.key}"><span>${esc(u.name)}</span><span class="mute">${u.status === "done" ? "reviewed" : u.status === "changed" ? "changed" : u.issues.length ? u.issues.length + " found" : ""}</span></button>`).join("");
   list.querySelectorAll("button").forEach(b => { b.onclick = async () => { await keepNote(); rv.key = b.dataset.key; drawReview(); }; });
   const i = rv.units.findIndex(u => u.key === rv.key), u = rv.units[i], file = rv.view === "phone" && u.phone ? u.phone : u.desktop || u.phone;
   const styleOpts = $("b-style").innerHTML;
-  main.innerHTML = `<h3>${esc(u.name)}</h3><p class="mute">${esc(u.how)}</p>
+  main.innerHTML = `<h3>${esc(u.name)}</h3><p class="mute">${esc(u.how)}</p>${u.status === "changed" ? `<p class="warn">This screen looks different from when you reviewed it. Look at it again, then mark it reviewed.</p>` : ""}
     <div class="doit"><button class="b" id="rv-prev" ${i === 0 ? "disabled" : ""}>Previous</button><span class="mute">Screen ${i + 1} of ${rv.units.length}</span><button class="b" id="rv-next" ${i === rv.units.length - 1 ? "disabled" : ""}>Next</button><label for="rv-view" class="mute">View</label><select id="rv-view"><option value="desktop"${rv.view === "desktop" ? " selected" : ""}>Desktop</option><option value="phone"${rv.view === "phone" ? " selected" : ""}>Phone</option></select></div>
     ${file ? `<button class="shot" id="rv-shot" aria-label="Open ${esc(u.name)} to draw on it and pin what should change"><img src="/screens/${encodeURIComponent(file)}" alt="Screenshot of ${esc(u.name)}"></button><p class="mute">Click the picture to pin what should change.</p>` : `<p class="mute">No picture of this screen.</p>`}
     ${u.purpose ? `<div class="card"><b>What this screen is for</b><p>${esc(u.purpose)}</p>${(u.actions || []).length ? `<ul>${u.actions.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}</div>` : ""}
@@ -561,6 +563,19 @@ $("z-save").onclick = async () => {
   try { await send("/api/annotations", {file: zoomFile, note, png}); $("z-status").textContent = "Saved. Claude reads it when you build looks."; draw2.shapes = []; repaint(); $("z-note").value = ""; claims = (await (await fetch("/api/claims")).json()).claims; loadClaims(); loadReview(); }
   catch (e) { $("z-status").textContent = e.message; }
 };
+
+// Freshness: say when the app's files changed after the last capture, so the pictures and readings may be old.
+function loadFresh() {
+  fetch("/api/fresh").then(r => r.json()).then(d => {
+    const box = $("stale");
+    if (!d.changed) { box.hidden = true; return; }
+    box.hidden = false;
+    const names = d.files.slice(0, 4).join(", ") + (d.total > 4 ? ` and ${d.total - 4} more` : "");
+    box.innerHTML = `<b>Your app changed since the last capture</b> <span class="mute">(${d.total} file${d.total === 1 ? "" : "s"}: ${esc(names)}). The screenshots, readings and overview may be out of date.</span><div class="doit"><button class="b main" data-job="recheck">Capture again</button><button class="b" data-job="overview">Refresh what this app does</button></div>`;
+    box.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => runJob(b.dataset.job, {}); });
+  });
+}
+loadFresh(); setInterval(loadFresh, 20000); window.addEventListener("focus", loadFresh);
 </script>
 </body>
 </html>

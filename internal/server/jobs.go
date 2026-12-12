@@ -9,6 +9,7 @@ import (
 	"github.com/gnxos/fittingroom/internal/apply"
 	"github.com/gnxos/fittingroom/internal/datadir"
 	"github.com/gnxos/fittingroom/internal/docs"
+	"github.com/gnxos/fittingroom/internal/fresh"
 	"github.com/gnxos/fittingroom/internal/jobs"
 	"github.com/gnxos/fittingroom/internal/overview"
 	"github.com/gnxos/fittingroom/internal/styles"
@@ -152,4 +153,9 @@ func (s *Server) undoApplied(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, rec)
+}
+
+// freshAPI says whether the app's files changed after the last capture.
+func (s *Server) freshAPI(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, fresh.Check(s.Project))
 }
