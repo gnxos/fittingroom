@@ -37,12 +37,15 @@ type Options struct {
 	// AllowUserData lets capture go ahead when pages look like they show personal data.
 	// Off by default: capture stops and tells the user instead.
 	AllowUserData bool
+	// Flow lists extra screens reached by clicking (tabs, menus, panels). Optional.
+	Flow []Screen
 }
 
 // Result says what a capture produced.
 type Result struct {
 	Screens int
 	Pages   []string // the pages captured, found automatically when none were given
+	Flow    []FlowResult
 }
 
 type view struct {
@@ -107,6 +110,7 @@ func scanPages(ctx context.Context, o Options) ([]PageHits, error) {
 	defer cancel()
 	bctx, cancelB := chromedp.NewContext(actx)
 	defer cancelB()
+	dismissDialogs(bctx)
 	if err := chromedp.Run(bctx, emulation.SetDeviceMetricsOverride(1440, 900, 1, false)); err != nil {
 		return nil, fmt.Errorf("could not start Chrome: %w (is Google Chrome installed?)", err)
 	}
@@ -119,6 +123,22 @@ func scanPages(ctx context.Context, o Options) ([]PageHits, error) {
 		}
 		if hits := ScanText(text); len(hits) > 0 {
 			found = append(found, PageHits{Page: p, Hits: hits})
+		}
+	}
+	for _, sc := range o.Flow {
+		reason, err := openScreen(bctx, o.BaseURL, sc)
+		if err != nil {
+			return nil, fmt.Errorf("screen %q: %w", sc.Name, explain(o, err))
+		}
+		if reason != "" {
+			continue // reported later as skipped
+		}
+		var text string
+		if err := chromedp.Run(bctx, chromedp.Evaluate(pageTextJS, &text)); err != nil {
+			return nil, err
+		}
+		if hits := ScanText(text); len(hits) > 0 {
+			found = append(found, PageHits{Page: "screen: " + sc.Name, Hits: hits})
 		}
 	}
 	return found, nil
@@ -215,7 +235,7 @@ func Run(ctx context.Context, o Options) (Result, error) {
 	audit := map[string]any{}
 	for _, v := range views {
 		for _, scheme := range []string{"light", "dark"} {
-			n, errs, err := captureView(bctx, o, v, scheme, dir, audit)
+			n, errs, err := captureView(bctx, o, v, scheme, dir, audit, &res)
 			res.Screens += n
 			if err != nil {
 				return res, err
@@ -227,12 +247,19 @@ func Run(ctx context.Context, o Options) (Result, error) {
 	if err != nil {
 		return res, err
 	}
+	if len(o.Flow) > 0 {
+		fd, _ := json.MarshalIndent(map[string]any{"screens": res.Flow}, "", " ")
+		if err := os.WriteFile(filepath.Join(o.Out, "flows.json"), fd, 0o644); err != nil {
+			return res, err
+		}
+	}
 	return res, os.WriteFile(filepath.Join(o.Out, "audit.json"), data, 0o644)
 }
 
-func captureView(bctx context.Context, o Options, v view, scheme, dir string, audit map[string]any) (int, []string, error) {
+func captureView(bctx context.Context, o Options, v view, scheme, dir string, audit map[string]any, res *Result) (int, []string, error) {
 	tctx, cancel := chromedp.NewContext(bctx)
 	defer cancel()
+	dismissDialogs(tctx)
 
 	var mu sync.Mutex
 	errs := []string{}
@@ -276,6 +303,25 @@ func captureView(bctx context.Context, o Options, v view, scheme, dir string, au
 			if err := chromedp.Run(tctx, chromedp.Evaluate("("+auditJS+")()", &a, func(p *runtime.EvaluateParams) *runtime.EvaluateParams { return p.WithAwaitPromise(true) })); err == nil {
 				audit[Slug(p)+"-"+v.device] = a
 			}
+		}
+	}
+	for i, sc := range o.Flow {
+		if !sc.on(v.device) {
+			continue
+		}
+		reason, err := openScreen(tctx, o.BaseURL, sc)
+		if err != nil {
+			return n, nil, fmt.Errorf("screen %q: %w", sc.Name, explain(o, err))
+		}
+		if reason == "" {
+			shots, err := shoot(tctx, dir, fmt.Sprintf("flow-%02d-%s-%s-%s", i+1, Slug(sc.Name), v.device, scheme), v)
+			n += shots
+			if err != nil {
+				return n, nil, err
+			}
+		}
+		if scheme == "light" { // report each screen once per device
+			res.Flow = append(res.Flow, FlowResult{Name: sc.Name, Device: v.device, OK: reason == "", Reason: reason})
 		}
 	}
 	mu.Lock()

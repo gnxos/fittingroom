@@ -32,6 +32,7 @@ const usage = `fitting-room ` + version + `
   capture [--project DIR] [--base URL] [/path ...] screenshot the running app (desktop, phone, light, dark);
                                                    finds the app and its pages itself when not given.
                                                    Stops (exit 3) if pages show personal data unless --allow-user-data.
+                                                   --flow FILE adds screens reached by clicking (see the capture-app command).
   serve   [--project DIR] [--port 8890] [--open]   run the board in the foreground
   doctor                                          check the tools it relies on
   version`
@@ -101,6 +102,7 @@ func main() {
 		base := fs.String("base", "", "address of the running app; found automatically when omitted")
 		remote := fs.Bool("allow-remote", false, "allow an address outside this machine and network (a deployed site you own)")
 		userData := fs.Bool("allow-user-data", false, "capture even if pages look like they show personal data")
+		flowFile := fs.String("flow", "", "JSON file listing screens reached by clicking (tabs, menus, panels)")
 		_ = fs.Parse(os.Args[2:])
 		abs, err := filepath.Abs(*project)
 		if err != nil {
@@ -129,7 +131,13 @@ func main() {
 				fatal(fmt.Errorf("several apps are running from this project (%s); pass --base with the one to capture", strings.Join(list, ", ")))
 			}
 		}
-		res, err := capture.Run(context.Background(), capture.Options{BaseURL: *base, Paths: fs.Args(), Out: out, AllowRemote: *remote, AllowUserData: *userData})
+		var screens []capture.Screen
+		if *flowFile != "" {
+			if screens, err = capture.LoadFlow(*flowFile); err != nil {
+				fatal(err)
+			}
+		}
+		res, err := capture.Run(context.Background(), capture.Options{BaseURL: *base, Paths: fs.Args(), Out: out, AllowRemote: *remote, AllowUserData: *userData, Flow: screens})
 		var ude *capture.UserDataError
 		if errors.As(err, &ude) {
 			fmt.Fprintln(os.Stderr, "fitting-room: "+ude.Error())
@@ -139,6 +147,13 @@ func main() {
 			fatal(err)
 		}
 		fmt.Printf("Captured %d screenshots of %d page(s): %s\n", res.Screens, len(res.Pages), strings.Join(res.Pages, " "))
+		for _, f := range res.Flow {
+			if f.OK {
+				fmt.Printf("  screen captured (%s): %s\n", f.Device, f.Name)
+			} else {
+				fmt.Printf("  screen SKIPPED (%s): %s: %s\n", f.Device, f.Name, f.Reason)
+			}
+		}
 	case "serve":
 		fs := flag.NewFlagSet("serve", flag.ExitOnError)
 		project := fs.String("project", ".", "project directory")

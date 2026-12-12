@@ -25,7 +25,18 @@ Run `fitting-room ...` from the user's project folder (the plugin's `bin/` is on
    - When the flag was used, say so in your reply: that it was used because the user typed it, and that the screenshots may therefore show personal data.
    - The check cannot recognise names or street addresses. Look at the screenshots yourself, and if they show what look like real names or addresses, tell the user before going further.
 4. Run `fitting-room capture --project .`. With no pages given it opens the home page and follows the app's own links (up to eight). If the user named pages, add them: `fitting-room capture --project . /settings /pricing`. It replaces any earlier capture.
-5. If only the home page was found, the app probably reveals its pages with JavaScript. Look in the project for its pages and routes (HTML files, router or route files) and tell the user which other pages you found; capture them too if the user agrees.
+5. Screens behind clicks: most apps keep their other views (tabs, a week or month switch, a menu, a settings panel, a dialog) on the same page, so page capture alone misses them. Read the project's code and the captured screenshots, list the views a user reaches by clicking navigation, and write `.fitting-room/flow.json`:
+   ```json
+   {"screens": [
+     {"name": "Month view", "path": "/", "actions": ["click:#view-month"]},
+     {"name": "Create menu", "path": "/", "actions": ["click:text=Create"], "devices": ["desktop"]}
+   ]}
+   ```
+   Each screen is loaded fresh from `path`, its actions run in order, then it is photographed. Actions are only `click:<css selector>`, `click:text=<visible text>` and `wait:<ms>` (up to 5000), at most 8 per screen, at most 40 screens. Use `devices` when a control exists at one size only (for example a hamburger menu on mobile).
+   Then run `fitting-room capture --project . --flow .fitting-room/flow.json` (add the same pages and flags as step 4). Screens are numbered in file order, so put them in the order a user would meet them.
+   - Scope is the app's screens and how they connect: pages, tabs, menus, panels, dialogs. Do not capture features working: no typing, no filling forms, no success or error states, no hover or focus states.
+   - Capture refuses to click anything whose label looks like it changes data (delete, remove, save, submit, send, invite, pay, sign out and similar) and never submits a form. Do not try to get around it.
+   - The tool prints each screen as captured or SKIPPED with the reason. Report skipped screens to the user and fix the selector only if it was your mistake.
 6. Run `fitting-room start --project .` and give the user the printed board address. Tell them to look at the Screens section.
 7. Report in two parts, so the user can tell the tool's findings from your own:
    - **Capture found:** the screenshot count, the pages captured, and what `.fitting-room/audit.json` shows (font families, emoji used as icons, missing favicon, description or share image, console errors, sideways scrolling at phone width, controls with no visible focus). Only things the tool measured.
