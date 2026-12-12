@@ -154,6 +154,12 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
     <aside id="panel" aria-label="Reading">
       <div class="phead"><h2>Reading</h2><button class="b" id="panel-close" aria-label="Hide the reading">Hide</button></div>
       <div id="reading"></div>
+      <details class="about" id="ask" open><summary>Ask Claude</summary>
+        <div id="ask-log" aria-live="polite"></div>
+        <label for="ask-q" class="mute">A question about the page you are looking at. Claude can read, never change.</label>
+        <textarea id="ask-q" rows="3" style="width:100%" maxlength="4000" placeholder="Is the menu easy to find?"></textarea>
+        <button class="b main" id="ask-go">Ask</button>
+      </details>
     </aside>
   </div>
 </main>
@@ -273,6 +279,19 @@ async function send(path, body, method = "POST") {
   if (!r.ok) throw new Error(j.error || "something went wrong");
   return j;
 }
+function drawAsk(h) {
+  $("ask-log").innerHTML = h.map(t => `<div class="card" style="margin:6px 0"><b>${esc(t.question)}</b><p style="margin:4px 0;white-space:pre-wrap">${esc(t.answer || t.error)}</p><span class="mute">${esc(t.page ? t.page + " · " : "")}${esc((t.at || "").slice(0, 16).replace("T", " "))}</span></div>`).join("");
+  $("ask-log").scrollTop = $("ask-log").scrollHeight;
+}
+fetch("/api/chat").then(r => r.json()).then(drawAsk);
+$("ask-go").onclick = async () => {
+  const q = $("ask-q").value.trim(); if (!q) return;
+  $("ask-go").disabled = true; $("ask-go").textContent = "Thinking…";
+  try { await send("/api/chat", {question: q, page: filter.page}); $("ask-q").value = ""; }
+  catch (e) { alert(e.message); }
+  $("ask-go").disabled = false; $("ask-go").textContent = "Ask";
+  drawAsk(await fetch("/api/chat").then(r => r.json()));
+};
 let designData = null, designPick = {sys: "", file: ""};
 function loadDesign() { fetch("/api/design").then(r => r.json()).then(d => { designData = d; renderDesign(); }); }
 function renderDesign() {

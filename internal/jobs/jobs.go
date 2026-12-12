@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/gnxos/claudekit"
 	"io"
 	"os"
 	"os/exec"
@@ -79,15 +80,8 @@ func (r *Runner) claudePath() (string, error) {
 	if r.Claude != "" {
 		return r.Claude, nil
 	}
-	if p, err := exec.LookPath("claude"); err == nil {
+	if p, err := claudekit.Find(); err == nil {
 		return p, nil
-	}
-	if home, err := os.UserHomeDir(); err == nil {
-		for _, p := range []string{filepath.Join(home, ".local", "bin", "claude"), "/opt/homebrew/bin/claude", "/usr/local/bin/claude"} {
-			if _, err := os.Stat(p); err == nil {
-				return p, nil
-			}
-		}
 	}
 	return "", ErrNoClaude
 }
