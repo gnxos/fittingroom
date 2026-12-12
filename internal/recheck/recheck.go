@@ -36,6 +36,7 @@ type page struct {
 	ItalicHeading   int    `json:"italicHeading"`
 	CardInCard      int    `json:"cardInCard"`
 	Arrows          int    `json:"arrows"`
+	HiddenAtRest    int    `json:"hiddenAtRest"`
 	Text            string `json:"text"`
 	OverflowX       int    `json:"overflowX"`
 	Imgs            []struct {
@@ -72,6 +73,7 @@ var metrics = []struct{ name, device, text string }{
 	{"noReducedMotion", "desktop", "The page animates but has no prefers-reduced-motion rule for people who turn motion off."},
 	{"italicHeading", "desktop", "A heading sets one word in italics inside roman text, a stock flourish."},
 	{"cardInCard", "desktop", "A bordered, rounded box sits inside another one (a card inside a card)."},
+	{"hiddenAtRest", "desktop", "Content is invisible until a script reveals it (opacity 0 at rest), so it is missing if the script fails or is off."},
 	{"slopCopy", "desktop", "Looks generic: filler or marketing words in the copy (for example \"seamless\" or \"lorem ipsum\")."},
 }
 
@@ -199,6 +201,8 @@ func (d data) count(metric, device string) int {
 			n += p.ItalicHeading
 		case "cardInCard":
 			n += p.CardInCard
+		case "hiddenAtRest":
+			n += p.HiddenAtRest
 		case "slopCopy":
 			low := strings.ToLower(p.Text)
 			for _, w := range fillerWords {

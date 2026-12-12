@@ -169,10 +169,10 @@ func TestGateReportsChecklistRules(t *testing.T) {
 
 func TestGateReportsStylesheetRules(t *testing.T) {
 	d := t.TempDir()
-	os.WriteFile(filepath.Join(d, "audit.json"), []byte(`{"home-desktop":{"icons":[],"literalColours":3,"literalFonts":1,"gridNoMin":1,"noReducedMotion":1,"italicHeading":1,"cardInCard":2}}`), 0o644)
+	os.WriteFile(filepath.Join(d, "audit.json"), []byte(`{"home-desktop":{"icons":[],"literalColours":3,"literalFonts":1,"gridNoMin":1,"noReducedMotion":1,"italicHeading":1,"cardInCard":2,"hiddenAtRest":1}}`), 0o644)
 	issues, _ := Gate(d)
 	joined := strings.Join(issues, "\n")
-	for _, want := range []string{"named tokens", "typeface cannot be changed", "minmax(0, 1fr)", "prefers-reduced-motion", "italics", "card inside a card"} {
+	for _, want := range []string{"named tokens", "typeface cannot be changed", "minmax(0, 1fr)", "prefers-reduced-motion", "italics", "card inside a card", "invisible until a script"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("gate missed %q in:\n%s", want, joined)
 		}

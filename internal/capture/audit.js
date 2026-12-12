@@ -63,6 +63,7 @@ async () => { await document.fonts.ready;
   const bordered = (e) => { const cs = getComputedStyle(e), r = e.getBoundingClientRect(); return parseFloat(cs.borderTopWidth) > 0 && parseFloat(cs.borderTopLeftRadius) > 0 && r.width >= 120 && r.height >= 60 && parseFloat(cs.paddingTop) >= 8; };
   const cardInCard = q('body *').filter(e => bordered(e) && (() => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (bordered(p)) return true; return false; })()).length;
   const arrows = q('a, button').filter(e => /[→←↗➜]/.test(e.innerText)).length;
+  const hiddenAtRest = q('body *').filter(e => { const r = e.getBoundingClientRect(); return parseFloat(getComputedStyle(e).opacity) === 0 && r.width > 0 && r.height > 0 && (e.innerText || '').trim(); }).length;
   const label = (e) => (e.innerText || e.value || e.getAttribute('aria-label') || e.title || '').trim().replace(/\s+/g,' ').slice(0,80);
   const rect = (e) => { const r = e.getBoundingClientRect(); return {x: Math.round(r.x), y: Math.round(r.y + scrollY), w: Math.round(r.width), h: Math.round(r.height)}; };
   const headings = q('h1,h2,h3').slice(0,30).map(e => ({tag: e.tagName, text: label(e)}));
@@ -70,6 +71,6 @@ async () => { await document.fonts.ready;
   const buttons = q('button, [role=button], a.btn, input[type=submit]').slice(0,60).map(e => ({text: label(e), ...rect(e)}));
   const inputs = q('input, select, textarea').slice(0,40).map(e => ({type: e.type || e.tagName.toLowerCase(), name: e.name || e.id || '', label: (e.labels && e.labels[0] ? e.labels[0].innerText.trim() : (e.getAttribute('aria-label') || e.placeholder || '')).slice(0,80)}));
   return {title: document.title, lang: document.documentElement.lang, text: document.body.innerText.slice(0, 5000), headings, nav, buttons, inputs,
-    fam, sizes, faces, icons, meta, imgs, colours, radii, svgIcons: q('svg').length, emoji, noFocus, lowContrast, tinyText, unlabelled, headingSkips, slopGradient, slopRounding, slopFonts, transitionAll, trackedCaps, middleDots, noClip, literalColours, literalFonts, gridNoMin, noReducedMotion, italicHeading, cardInCard, arrows,
+    fam, sizes, faces, icons, meta, imgs, colours, radii, svgIcons: q('svg').length, emoji, noFocus, lowContrast, tinyText, unlabelled, headingSkips, slopGradient, slopRounding, slopFonts, transitionAll, trackedCaps, middleDots, noClip, literalColours, literalFonts, gridNoMin, noReducedMotion, italicHeading, cardInCard, arrows, hiddenAtRest,
     overflowX: document.documentElement.scrollWidth - innerWidth, h1: q('h1').length, height: document.documentElement.scrollHeight};
 }
