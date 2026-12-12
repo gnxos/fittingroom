@@ -7,7 +7,7 @@ What to apply: $ARGUMENTS
 
 This is the one command that changes my project, and I asked for it by running it. Everything goes on a new git branch, so my own branch stays as it was.
 
-1. Work out what I approved: the chosen design system (`fitting-room design list`, marked `[chosen]`), a mock-up I picked, and the redesign marks and pins (`fitting-room claim list --project .`). If I named something, use that. If nothing is approved yet, stop and tell me which step comes first.
+1. Work out what I approved: the chosen design system (`fitting-room design list`, marked `[chosen]`), the mock-up I chose on the board (a point starting "Chosen:" with evidence `mockup: <name>`, file `.fitting-room/mockups/<name>.html`), and the redesign marks and pins (`fitting-room claim list --project .`). If I named something, use that. If nothing is approved yet, stop and tell me which step comes first.
 2. Run `fitting-room apply start NAME --project .` with a short name. It refuses if I have uncommitted changes; if so, stop and tell me to commit or stash them. Never use `git stash`, `reset` or `checkout` to get around it.
 3. Edit my project to match the approved design: map the system's tokens onto my CSS (`.fitting-room/tokenmap.json`), then change the markup and styles the mock-up or pins point at. Change only what was approved; leave logic, data and tests alone. Commit in small steps with plain messages.
 4. Run my project's own tests or build if it has them, and say what happened. Capture again (`/fitting-room:recheck`) so the board shows before and after.

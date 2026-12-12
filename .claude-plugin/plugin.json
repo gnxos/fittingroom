@@ -5,8 +5,5 @@
   "author": {
     "name": "gnxos"
   },
-  "repository": "https://github.com/gnxos/fittingroom",
-  "dependencies": [
-    "hallmark"
-  ]
+  "repository": "https://github.com/gnxos/fittingroom"
 }

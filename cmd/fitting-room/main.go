@@ -29,6 +29,7 @@ import (
 	"github.com/gnxos/fittingroom/internal/server"
 	"github.com/gnxos/fittingroom/internal/snapshot"
 	"github.com/gnxos/fittingroom/internal/status"
+	"github.com/gnxos/fittingroom/internal/styles"
 )
 
 const version = "0.0.1"
@@ -350,6 +351,60 @@ func main() {
 			fmt.Printf("forgot %s; merge it yourself with: git switch %s && git merge %s\n", r.Branch, r.Base, r.Branch)
 		default:
 			fatal(fmt.Errorf("usage: apply start NAME | apply diff | apply undo | apply done"))
+		}
+	case "styles":
+		if len(os.Args) < 3 {
+			fatal(fmt.Errorf("usage: styles list | styles add NAME... | styles add --starter | styles rm NAME"))
+		}
+		fs := flag.NewFlagSet("styles", flag.ExitOnError)
+		project := fs.String("project", ".", "project directory")
+		starter := fs.Bool("starter", false, "add the starter styles")
+		_ = fs.Parse(os.Args[3:])
+		abs, err := filepath.Abs(*project)
+		if err != nil {
+			fatal(err)
+		}
+		all, err := styles.List(abs)
+		if err != nil {
+			fatal(err)
+		}
+		switch os.Args[2] {
+		case "list":
+			for _, st := range all {
+				mark := "  "
+				if st.Installed {
+					mark = "* "
+				}
+				fmt.Printf("%s%-16s %s\n", mark, st.Name, st.Feel)
+			}
+			fmt.Println("(* installed in this project; plain Claude with no style is always available as 'plain')")
+		case "add":
+			names := fs.Args()
+			if *starter {
+				for _, st := range all {
+					if st.Starter {
+						names = append(names, st.Name)
+					}
+				}
+			}
+			if len(names) == 0 {
+				fatal(fmt.Errorf("name a style, or use --starter"))
+			}
+			for _, n := range names {
+				if err := styles.Add(abs, n); err != nil {
+					fatal(err)
+				}
+				fmt.Printf("installed %s in %s\n", n, styles.Dir(abs, n))
+			}
+		case "rm":
+			for _, n := range fs.Args() {
+				if err := styles.Remove(abs, n); err != nil {
+					fatal(err)
+				}
+				fmt.Printf("removed %s\n", n)
+			}
+		default:
+			fatal(fmt.Errorf("usage: styles list | styles add NAME... | styles rm NAME"))
 		}
 	case "brief":
 		fs := flag.NewFlagSet("brief", flag.ExitOnError)

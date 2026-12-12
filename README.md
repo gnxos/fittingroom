@@ -50,9 +50,8 @@ The board's Reading panel starts with **Fixes needed**. `fitting-room recheck` a
 
 The reading is documentation, not an exam: Claude does not interrupt with questions. It writes its best guesses as low-confidence assumptions, and you **Strike off** (or Edit) the ones that turn out wrong, whenever you know more.
 
-## Which tool when
-- **An app that already exists:** Fitting Room. It reads the running app, checks it, and proposes and applies changes to it.
-- **A brand-new page or site, or a whole new look for a screen:** Hallmark (Nutlope, MIT), which Fitting Room installs as a dependency. `/fitting-room:redesign-screen` runs it for you in a scratch folder, never sends anything to an outside service (it skips Hallmark's image-generation script), and checks the result with the anti-slop gate before showing it.
+## Styles: try several looks and pick one
+Fitting Room keeps a small shelf of third-party design skills ("styles"): `fitting-room styles list` shows them, `fitting-room styles add NAME` (or `--starter`) installs one into `.fitting-room/styles/` in your project's data folder, pinned to one exact commit (so nothing in your own project or your Claude settings changes), and `styles rm NAME` removes it. When you redesign the whole look of a screen, `/fitting-room:redesign-screen` builds one mock-up per installed style (or the ones you name), checks each with the anti-slop gate, and the board shows them side by side labelled by style. **Choose this one** records your pick; `/fitting-room:apply` then puts that one into your project on a branch. The starter styles are frontend-design (refined, editorial), taste-skill (clean, bold, illustrative) and hallmark (graphic, distinctive); others on the shelf are ui-ux-pro-max, anti-ui-slop and impeccable. Their licences are theirs; read each skill's own LICENSE before relying on its output commercially.
 
 ## Design: marks, systems, mock-ups, records
 - **Fix it:** on a fix, **Ask Claude to fix this** queues it; `/fitting-room:fix` repairs the queued fixes and runs the recheck. A fix that still fails stays queued.
