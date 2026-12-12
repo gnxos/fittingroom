@@ -17,29 +17,35 @@ import (
 )
 
 type page struct {
-	NoFocus         int    `json:"noFocus"`
-	LowContrast     int    `json:"lowContrast"`
-	TinyText        int    `json:"tinyText"`
-	Unlabelled      int    `json:"unlabelled"`
-	HeadingSkips    int    `json:"headingSkips"`
-	SlopGradient    int    `json:"slopGradient"`
-	SlopRounding    int    `json:"slopRounding"`
-	SlopFonts       int    `json:"slopFonts"`
-	TransitionAll   int    `json:"transitionAll"`
-	TrackedCaps     int    `json:"trackedCaps"`
-	MiddleDots      int    `json:"middleDots"`
-	NoClip          int    `json:"noClip"`
-	LiteralColours  int    `json:"literalColours"`
-	LiteralFonts    int    `json:"literalFonts"`
-	GridNoMin       int    `json:"gridNoMin"`
-	NoReducedMotion int    `json:"noReducedMotion"`
-	ItalicHeading   int    `json:"italicHeading"`
-	CardInCard      int    `json:"cardInCard"`
-	Arrows          int    `json:"arrows"`
-	HiddenAtRest    int    `json:"hiddenAtRest"`
-	Text            string `json:"text"`
-	OverflowX       int    `json:"overflowX"`
-	Imgs            []struct {
+	NoFocus          int    `json:"noFocus"`
+	LowContrast      int    `json:"lowContrast"`
+	TinyText         int    `json:"tinyText"`
+	Unlabelled       int    `json:"unlabelled"`
+	HeadingSkips     int    `json:"headingSkips"`
+	SlopGradient     int    `json:"slopGradient"`
+	SlopRounding     int    `json:"slopRounding"`
+	SlopFonts        int    `json:"slopFonts"`
+	TransitionAll    int    `json:"transitionAll"`
+	TrackedCaps      int    `json:"trackedCaps"`
+	MiddleDots       int    `json:"middleDots"`
+	NoClip           int    `json:"noClip"`
+	LiteralColours   int    `json:"literalColours"`
+	LiteralFonts     int    `json:"literalFonts"`
+	GridNoMin        int    `json:"gridNoMin"`
+	NoReducedMotion  int    `json:"noReducedMotion"`
+	ItalicHeading    int    `json:"italicHeading"`
+	CardInCard       int    `json:"cardInCard"`
+	Arrows           int    `json:"arrows"`
+	HiddenAtRest     int    `json:"hiddenAtRest"`
+	FocusTransition  int    `json:"focusTransition"`
+	SvgNoName        int    `json:"svgNoName"`
+	Eyebrows         int    `json:"eyebrows"`
+	CapsTightLeading int    `json:"capsTightLeading"`
+	StickyStack      int    `json:"stickyStack"`
+	Emoji            int    `json:"emoji"`
+	Text             string `json:"text"`
+	OverflowX        int    `json:"overflowX"`
+	Imgs             []struct {
 		Broken bool `json:"broken"`
 	} `json:"imgs"`
 	Buttons []struct{ W, H int } `json:"buttons"`
@@ -72,8 +78,14 @@ var metrics = []struct{ name, device, text string }{
 	{"gridNoMin", "desktop", "A grid uses bare fr tracks; use minmax(0, 1fr) so a wide picture or word cannot push the page sideways."},
 	{"noReducedMotion", "desktop", "The page animates but has no prefers-reduced-motion rule for people who turn motion off."},
 	{"italicHeading", "desktop", "A heading sets one word in italics inside roman text, a stock flourish."},
-	{"cardInCard", "desktop", "A bordered, rounded box sits inside another one (a card inside a card)."},
+	{"cardInCard", "desktop", "A bordered or shadowed box sits inside another one (a card inside a card)."},
 	{"hiddenAtRest", "desktop", "Content is invisible until a script reveals it (opacity 0 at rest), so it is missing if the script fails or is off."},
+	{"focusTransition", "desktop", "The focus ring is animated; it must appear instantly so keyboard users see where they are."},
+	{"svgNoName", "desktop", "An SVG has neither aria-hidden nor a label, so screen readers meet an unnamed graphic."},
+	{"eyebrows", "desktop", "A small label sits above a heading (an eyebrow, such as \"01 / FEATURES\"), a stock look; let the heading carry it."},
+	{"capsTightLeading", "desktop", "Capital letters are set with line height under 1, so lines collide."},
+	{"stickyStack", "desktop", "More than one bar sticks to the top of the screen, so they stack and cover the content."},
+	{"emoji", "desktop", "Emoji are used as icons; draw real icons instead."},
 	{"slopCopy", "desktop", "Looks generic: filler or marketing words in the copy (for example \"seamless\" or \"lorem ipsum\")."},
 }
 
@@ -203,6 +215,18 @@ func (d data) count(metric, device string) int {
 			n += p.CardInCard
 		case "hiddenAtRest":
 			n += p.HiddenAtRest
+		case "focusTransition":
+			n += p.FocusTransition
+		case "svgNoName":
+			n += p.SvgNoName
+		case "eyebrows":
+			n += p.Eyebrows
+		case "capsTightLeading":
+			n += p.CapsTightLeading
+		case "stickyStack":
+			n += p.StickyStack
+		case "emoji":
+			n += p.Emoji
 		case "slopCopy":
 			low := strings.ToLower(p.Text)
 			for _, w := range fillerWords {

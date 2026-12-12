@@ -325,7 +325,7 @@ func TestAuditReadsStylesheetRules(t *testing.T) {
 			_, _ = w.Write([]byte(`<!doctype html><html lang="en"><head><title>Good</title><style>:root{--bg:#fff;--font:Arial,sans-serif;--line:#ccc}body{background:var(--bg);font-family:var(--font)}.g{display:grid;grid-template-columns:minmax(0,1fr)}.c{border:1px solid var(--line);border-radius:8px;padding:12px;width:300px;height:100px}button{transition:opacity .2s}@media (prefers-reduced-motion:reduce){button{transition:none}}</style></head><body><h1>Make this pop</h1><div class="g"><div class="c">One</div></div><a href="#">Next</a><button>Go</button></body></html>`))
 			return
 		}
-		_, _ = w.Write([]byte(`<!doctype html><html lang="en"><head><title>Bad</title><style>body{background:#fff;font-family:Arial,sans-serif}.g{display:grid;grid-template-columns:1fr 1fr}.c{border:1px solid #ccc;border-radius:8px;padding:12px;width:400px;height:200px}.d{width:300px;height:100px;border:1px solid #ccc;border-radius:8px;padding:12px}h1 em{font-style:italic}button{transition:opacity .2s}</style></head><body><h1>Make <em>this</em> pop</h1><p style="opacity:0">Hidden until a script runs</p><div class="g"><div class="c"><div class="d">Inner</div></div></div><a href="#">Next →</a><button>Go</button></body></html>`))
+		_, _ = w.Write([]byte(`<!doctype html><html lang="en"><head><title>Bad</title><style>body{background:#fff;font-family:Arial,sans-serif}.g{display:grid;grid-template-columns:1fr 1fr}.c{border:1px solid #ccc;border-radius:8px;padding:12px;width:400px;height:200px}.d{width:300px;height:100px;border:1px solid #ccc;border-radius:8px;padding:12px}h1 em{font-style:italic}button{transition:opacity .2s}a:focus-visible{outline:2px solid;transition:outline .2s}.cap{text-transform:uppercase;line-height:.9;font-size:20px}.s1{position:sticky;top:0}.s2{position:sticky;top:0}</style></head><body><h1>Make <em>this</em> pop</h1><p style="opacity:0">Hidden until a script runs</p><div style="font-size:12px;letter-spacing:.1em;text-transform:uppercase">01 / Features</div><h2 style="font-size:32px">Title</h2><svg width="10" height="10"></svg><div>✨</div><span class="cap">Caps</span><div class="g"><div class="c"><div class="d">Inner</div></div></div><a href="#">Next →</a><button>Go</button></body></html>`))
 	}))
 	defer srv.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
@@ -345,7 +345,7 @@ func TestAuditReadsStylesheetRules(t *testing.T) {
 		v, _ := m[key].(float64)
 		return v
 	}
-	for _, k := range []string{"literalColours", "literalFonts", "gridNoMin", "noReducedMotion", "italicHeading", "cardInCard", "arrows", "hiddenAtRest"} {
+	for _, k := range []string{"literalColours", "literalFonts", "gridNoMin", "noReducedMotion", "italicHeading", "cardInCard", "arrows", "hiddenAtRest", "focusTransition", "svgNoName", "eyebrows", "capsTightLeading", "stickyStack", "emoji"} {
 		if num("bad", k) < 1 {
 			t.Errorf("bad page: %s not measured", k)
 		}
