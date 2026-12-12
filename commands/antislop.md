@@ -21,7 +21,7 @@ Open the screenshots with Read (the `flow-NN-*` screens too, desktop and phone) 
 ```
 fitting-room claim add --project . --kind fix --text "Looks generic: every screen is a grid of equal cards" --evidence "week, month and tasks screens all use the same card"
 ```
-Hallmark's judged checks (the ones no tool can measure; Hallmark leaves them to the reviewer too). For each, look for the sign; add a fix only if you can point at it:
+Hallmark's judged checks (Hallmark leaves them to a reviewer). The tool now flags candidates for each in the recheck, with messages naming the sign; treat a flagged candidate as a lead, confirm it on the screen, and add a fix only if you can point at it. Where the tool flagged nothing, still look:
 - **Template shape (gate 8):** the app or a mock-up is the stock template, hero then three features then a call to action then a footer.
 - **Same separation everywhere (gate 9):** every section is divided the same way with the same gap.
 - **Centred hero (gate 6b):** the title, lede, action and picture all sit on one centred axis.

@@ -17,6 +17,7 @@ import (
 )
 
 type page struct {
+	CompositionFingerprint string `json:"compositionFingerprint"`
 	// Extra holds every numeric field of the audit by name, so a new check needs only the audit script and a table row.
 	Extra            map[string]float64 `json:"-"`
 	NoFocus          int                `json:"noFocus"`
@@ -71,7 +72,7 @@ type page struct {
 }
 
 // pageOnly metrics describe marketing pages. The gate on a mock-up applies them; the recheck of a dense app does not.
-var pageOnly = map[string]bool{"wordBudget": true, "noContainerCap": true, "foldMiss": true, "heroLow": true, "stockDisplayFont": true, "sectionGaps": true, "smallSectionHeads": true, "emptyPicture": true, "countingDevice": true, "photoWall": true, "stockClose": true, "wireframeSlots": true, "controlHeight": true, "accentCoverage": true, "namedLook": true, "cardTells": true, "aiChrome": true, "echoedFact": true, "nextSectionY": true, "deadBand": true, "thinSection": true, "pageInvariants": true, "scrollPatterns": true}
+var pageOnly = map[string]bool{"wordBudget": true, "noContainerCap": true, "foldMiss": true, "heroLow": true, "templateShape": true, "sameSeparation": true, "centredHero": true, "bareFigureHead": true, "decorationText": true, "sameComposition": true, "stockDisplayFont": true, "sectionGaps": true, "smallSectionHeads": true, "emptyPicture": true, "countingDevice": true, "photoWall": true, "stockClose": true, "wireframeSlots": true, "controlHeight": true, "accentCoverage": true, "namedLook": true, "cardTells": true, "aiChrome": true, "echoedFact": true, "nextSectionY": true, "deadBand": true, "thinSection": true, "pageInvariants": true, "scrollPatterns": true}
 
 // optIn metrics apply only when asked for: the stamp is Hallmark's provenance mark, not a design property.
 var optIn = map[string]bool{"noStamp": true}
@@ -194,6 +195,15 @@ var metrics = []struct{ name, device, text string }{
 	{"heroLow", "desktop", "The hero content sits low: more space above it than below it."},
 	{"flexUnequal", "desktop", "A row of unequal-height items is not centred (align-items: center)."},
 	{"outlierRoles", "desktop", "The outlier typeface carries more than one role."},
+	{"templateShape", "desktop", "The page is the stock template: a hero, a row of three feature tiles, a short call to action, a footer."},
+	{"sameSeparation", "desktop", "Every section is separated the same way with the same gap."},
+	{"centredHero", "desktop", "The hero heading, paragraph, action and picture all sit on one centred axis."},
+	{"bareFigureHead", "desktop", "A bare figure is the main heading with nothing saying what it means."},
+	{"decorationText", "desktop", "Decoration text: rotated or vertical text, scroll cues, a version or beta badge, or a 01 / 4 count."},
+	{"celebratoryToast", "desktop", "A celebratory toast or confetti marks an effect the person already sees."},
+	{"imitationMaterial", "desktop", "Imitation material: a many-point clip-path or a decorative stripe or grid with nothing under it."},
+	{"fakeProduct", "desktop", "A drawn product frame (browser bar or device frame) stands where a real screenshot belongs."},
+	{"sameComposition", "desktop", "Several pages share the same section composition in the same order."},
 	{"slopCopy", "desktop", "Looks generic: filler or marketing words in the copy (for example \"seamless\" or \"lorem ipsum\")."},
 }
 
@@ -376,6 +386,15 @@ func (d data) count(metric, device string) int {
 			n += p.WordBudget
 		case "noStamp":
 			n += p.NoStamp
+		case "sameComposition":
+			if p.CompositionFingerprint == "" || !strings.HasSuffix(k, "-desktop") {
+				break
+			}
+			for k2, p2 := range d.pages {
+				if k2 > k && strings.HasSuffix(k2, "-desktop") && p2.CompositionFingerprint == p.CompositionFingerprint {
+					n++
+				}
+			}
 		case "phoneMissing":
 			if strings.HasSuffix(k, "-desktop") {
 				if m, ok := d.pages[strings.TrimSuffix(k, "-desktop")+"-mobile"]; ok && missingWords(p.Text, m.Text) >= 40 {
@@ -528,6 +547,15 @@ func Run(project string) ([]string, error) {
 // GateOf names the Hallmark gate each measured check implements (Floor gates, Reflex gates and F-checks).
 // A dash marks a check of our own that no Hallmark gate describes (for example console errors).
 var GateOf = map[string]string{
+	"templateShape":     "8",
+	"sameSeparation":    "9",
+	"centredHero":       "6b",
+	"bareFigureHead":    "46b",
+	"decorationText":    "66",
+	"celebratoryToast":  "16",
+	"imitationMaterial": "47c",
+	"fakeProduct":       "84",
+	"sameComposition":   "32",
 	"drawnIllustration": "80",
 	"heroLow":           "44a",
 	"flexUnequal":       "F12",
@@ -556,7 +584,7 @@ var GateOf = map[string]string{
 	"borderShift":       "39a",
 	"bounceEasing":      "12",
 	"brokenImages":      "76",
-	"browserBar":        "47a",
+	"browserBar":        "47a,84",
 	"browserSurfaces":   "F16",
 	"buttonRecipes":     "F4",
 	"capsLockup":        "55b",
@@ -566,7 +594,7 @@ var GateOf = map[string]string{
 	"countingDevice":    "82",
 	"crampedBox":        "72",
 	"crowdedHead":       "71",
-	"deviceFrame":       "47b",
+	"deviceFrame":       "47b,84",
 	"docMeta":           "F23",
 	"emoji":             "30a",
 	"emptyPicture":      "81",

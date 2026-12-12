@@ -212,7 +212,7 @@ func TestEveryMeasuredCheckNamesItsGate(t *testing.T) {
 }
 
 func TestEveryMeasuredCheckReachesTheGate(t *testing.T) {
-	skip := map[string]bool{"noFavicon": true, "noFocus": true, "errors": true, "noStamp": true, "phoneMissing": true, "brokenImages": true, "slopCopy": true, "smallTargets": true, "overflowX": true}
+	skip := map[string]bool{"noFavicon": true, "noFocus": true, "errors": true, "noStamp": true, "phoneMissing": true, "brokenImages": true, "slopCopy": true, "smallTargets": true, "overflowX": true, "sameComposition": true}
 	fields := ""
 	for _, m := range metrics {
 		if !skip[m.name] && m.device != "mobile" {
@@ -249,5 +249,17 @@ func TestAntislopCommandCoversTheJudgedGates(t *testing.T) {
 		if !strings.Contains(string(b), g) {
 			t.Errorf("/fitting-room:antislop does not cover Hallmark's judged %s", g)
 		}
+	}
+}
+
+func TestSameCompositionNeedsTwoPagesWithTheSameShape(t *testing.T) {
+	d := t.TempDir()
+	os.WriteFile(filepath.Join(d, "audit.json"), []byte(`{"home-desktop":{"icons":[],"compositionFingerprint":"3:HIB/2:HT/4:HIB/1:A"},"about-desktop":{"icons":[],"compositionFingerprint":"3:HIB/2:HT/4:HIB/1:A"}}`), 0o644)
+	if issues, _ := Gate(d); !strings.Contains(strings.Join(issues, "\n"), "same section composition") {
+		t.Fatalf("two pages with one shape must be reported: %v", issues)
+	}
+	os.WriteFile(filepath.Join(d, "audit.json"), []byte(`{"home-desktop":{"icons":[],"compositionFingerprint":"3:HIB/2:HT/4:HIB/1:A"},"about-desktop":{"icons":[],"compositionFingerprint":"2:H/5:TTT/1:F/2:HB"}}`), 0o644)
+	if issues, _ := Gate(d); strings.Contains(strings.Join(issues, "\n"), "same section composition") {
+		t.Fatalf("different shapes must not be reported: %v", issues)
 	}
 }

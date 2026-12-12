@@ -395,3 +395,43 @@ func TestAuditMeasuresReflexAndFinishRules(t *testing.T) {
 		}
 	}
 }
+
+func TestAuditFlagsCandidatesForTheJudgedGates(t *testing.T) {
+	if _, ok := doctor.Chrome(); !ok {
+		t.Skip("Chrome is not installed")
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if r.URL.Path == "/good" {
+			_, _ = w.Write([]byte(`<!doctype html><html lang="en"><head><title>Good</title></head><body><main><h1>Plant care for small flats</h1><p>Water on a schedule that fits your week.</p></main></body></html>`))
+			return
+		}
+		_, _ = w.Write([]byte(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Bad</title><style>section{margin:0 0 40px;background:#fff}.hero{text-align:center}.three{display:flex}.three>div{width:200px}</style></head><body><main><section class="hero"><h1>50%</h1><p>Lede text</p><a href="#">Go</a></section><section class="three"><div><h3>A</h3><p>x</p></div><div><h3>B</h3><p>x</p></div><div><h3>C</h3><p>x</p></div></section><section><h2>Call</h2><a href="#">Start</a></section><section><p>More</p><span>Scroll</span><div class="toast">Saved!</div><div style="width:400px;height:100px;clip-path:polygon(0 0,10% 5%,20% 0,30% 5%,40% 0,50% 5%,60% 0,70% 5%,100% 0,100% 100%,0 100%)"></div><div class="phone-frame" style="width:200px;height:300px"></div></section></main><footer>f</footer></body></html>`))
+	}))
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	defer cancel()
+	out := t.TempDir()
+	if _, err := Run(ctx, Options{BaseURL: srv.URL, Paths: []string{"/bad", "/good"}, Out: out}); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(out, "audit.json"))
+	var all map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &all); err != nil {
+		t.Fatal(err)
+	}
+	num := func(page, key string) float64 {
+		var m map[string]any
+		_ = json.Unmarshal(all[page+"-desktop"], &m)
+		v, _ := m[key].(float64)
+		return v
+	}
+	for _, k := range []string{"templateShape", "sameSeparation", "centredHero", "bareFigureHead", "decorationText", "celebratoryToast", "imitationMaterial", "fakeProduct"} {
+		if num("bad", k) < 1 {
+			t.Errorf("bad page: %s not flagged", k)
+		}
+		if num("good", k) != 0 {
+			t.Errorf("good page: %s = %v, want 0", k, num("good", k))
+		}
+	}
+}
