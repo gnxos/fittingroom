@@ -315,7 +315,7 @@ func main() {
 		}
 	case "apply":
 		if len(os.Args) < 3 {
-			fatal(fmt.Errorf("usage: apply start NAME | apply diff | apply undo | apply done"))
+			fatal(fmt.Errorf("usage: apply start NAME | apply continue | apply diff | apply merge | apply undo | apply done"))
 		}
 		fs := flag.NewFlagSet("apply", flag.ExitOnError)
 		project := fs.String("project", ".", "project directory")
@@ -336,6 +336,18 @@ func main() {
 				fatal(err)
 			}
 			fmt.Printf("on branch %s (started from %s). Edit and commit here; your %s branch is untouched.\n", r.Branch, r.Base, r.Base)
+		case "continue":
+			r, err := apply.Continue(abs)
+			if err != nil {
+				fatal(err)
+			}
+			fmt.Printf("continuing on branch %s (started from %s)\n", r.Branch, r.Base)
+		case "merge":
+			r, err := apply.Merge(abs)
+			if err != nil {
+				fatal(err)
+			}
+			fmt.Printf("merged %s into %s and closed the change\n", r.Branch, r.Base)
 		case "diff":
 			out, err := apply.Diff(abs)
 			if err != nil {
@@ -358,7 +370,7 @@ func main() {
 			}
 			fmt.Printf("forgot %s; merge it yourself with: git switch %s && git merge %s\n", r.Branch, r.Base, r.Branch)
 		default:
-			fatal(fmt.Errorf("usage: apply start NAME | apply diff | apply undo | apply done"))
+			fatal(fmt.Errorf("usage: apply start NAME | apply continue | apply diff | apply merge | apply undo | apply done"))
 		}
 	case "styles":
 		if len(os.Args) < 3 {

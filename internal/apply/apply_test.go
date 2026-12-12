@@ -69,3 +69,73 @@ func TestUndoRefusesForeignBranch(t *testing.T) {
 		t.Fatalf("want refusal, got %v", err)
 	}
 }
+
+func TestContinueStaysOnTheOpenBranch(t *testing.T) {
+	d := repo(t)
+	if _, err := Continue(d); err == nil {
+		t.Fatal("continue with nothing open must say so")
+	}
+	r, _ := Start(d, "look")
+	git(d, "switch", "main")
+	got, err := Continue(d)
+	if err != nil || got.Branch != r.Branch {
+		t.Fatalf("continue: %v %+v", err, got)
+	}
+	if cur, _ := git(d, "rev-parse", "--abbrev-ref", "HEAD"); cur != r.Branch {
+		t.Fatalf("must be back on %s, on %s", r.Branch, cur)
+	}
+}
+
+func TestMergeKeepsTheChangesAndClosesIt(t *testing.T) {
+	d := repo(t)
+	Start(d, "look")
+	os.WriteFile(filepath.Join(d, "a.css"), []byte("a{color:green}\n"), 0o644)
+	git(d, "commit", "-am", "green")
+	if _, err := Merge(d); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(d, "a.css")); string(b) != "a{color:green}\n" {
+		t.Fatalf("main must have the change: %q", b)
+	}
+	if cur, _ := git(d, "rev-parse", "--abbrev-ref", "HEAD"); cur != "main" {
+		t.Fatalf("must end on main, on %s", cur)
+	}
+	if _, ok := Load(d); ok {
+		t.Error("the change must be closed")
+	}
+	if out, _ := git(d, "branch", "--list", "fitting-room/*"); out != "" {
+		t.Errorf("a merged branch must be deleted: %q", out)
+	}
+}
+
+func TestMergeConflictChangesNothing(t *testing.T) {
+	d := repo(t)
+	Start(d, "look")
+	os.WriteFile(filepath.Join(d, "a.css"), []byte("a{color:green}\n"), 0o644)
+	git(d, "commit", "-am", "green on the branch")
+	git(d, "switch", "main")
+	os.WriteFile(filepath.Join(d, "a.css"), []byte("a{color:purple}\n"), 0o644)
+	git(d, "commit", "-am", "purple on main")
+	git(d, "switch", "fitting-room/look")
+	if _, err := Merge(d); err == nil || !strings.Contains(err.Error(), "conflict") {
+		t.Fatalf("a conflict must be reported, got %v", err)
+	}
+	if _, ok := Load(d); !ok {
+		t.Error("a failed merge must leave the change open")
+	}
+	if cur, _ := git(d, "rev-parse", "--abbrev-ref", "HEAD"); cur != "fitting-room/look" {
+		t.Errorf("must stay on the change branch, on %s", cur)
+	}
+	if out, _ := git(d, "status", "--porcelain"); strings.Contains(out, "UU") {
+		t.Errorf("the merge must be aborted: %s", out)
+	}
+}
+
+func TestMergeRefusesDirtyTree(t *testing.T) {
+	d := repo(t)
+	Start(d, "look")
+	os.WriteFile(filepath.Join(d, "a.css"), []byte("dirty\n"), 0o644)
+	if _, err := Merge(d); err == nil || !strings.Contains(err.Error(), "uncommitted") {
+		t.Fatalf("want a refusal, got %v", err)
+	}
+}

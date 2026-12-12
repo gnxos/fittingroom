@@ -143,6 +143,7 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
         <h2>Put it in your project</h2>
         <div class="card"><p id="apply-chosen" class="mute">Choose a look first (step 3).</p><button class="b main" id="apply-go" disabled>Apply to my project</button>
           <p class="mute">Claude edits your files on a new git branch. Your current branch stays as it is, and you decide whether to merge it.</p></div>
+        <div id="apply-list"></div>
         <details class="about" id="apply-box" hidden open><summary>Changes on a branch</summary><div id="applied"></div></details>
       <details class="about"><summary>About this run</summary>
         <div class="card" id="info" hidden></div>
@@ -300,7 +301,9 @@ function loadIdeas() {
 function loadApplied() { fetch("/api/applied").then(r => r.json()).then(d => {
   $("apply-box").hidden = !d.open; if (!d.open) return;
   $("apply-box").open = true;
-  $("applied").innerHTML = `<p>Branch <code>${esc(d.branch)}</code>, started from <code>${esc(d.base)}</code>. Your <code>${esc(d.base)}</code> branch is untouched. To keep it: <code>git switch ${esc(d.base)} &amp;&amp; git merge ${esc(d.branch)}</code>. To drop it: <code>fitting-room apply undo</code>.</p><pre style="white-space:pre-wrap;overflow:auto;max-height:420px">${esc(d.diff || "No changes committed on the branch yet.")}</pre>`;
+  $("applied").innerHTML = `<p>Branch <code>${esc(d.branch)}</code>, started from <code>${esc(d.base)}</code>. Your <code>${esc(d.base)}</code> branch is untouched. To keep it: <code>git switch ${esc(d.base)} &amp;&amp; git merge ${esc(d.branch)}</code>. To drop it: <code>fitting-room apply undo</code>.</p><pre style="white-space:pre-wrap;overflow:auto;max-height:420px">${esc(d.diff || "No changes committed on the branch yet.")}</pre><div class="doit"><button class="b main" id="ap-keep">Keep these changes</button><button class="b" id="ap-undo">Undo all of it</button></div>`;
+  $("ap-keep").onclick = async () => { if (!confirm(`Merge ${d.branch} into ${d.base}? This changes your ${d.base} branch. Nothing is pushed.`)) return; try { await send("/api/applied/merge", {}); loadApplied(); refreshAll(); } catch (e) { alert(e.message); } };
+  $("ap-undo").onclick = async () => { if (!confirm(`Delete ${d.branch} and everything on it? Your ${d.base} branch stays as it is.`)) return; try { await send("/api/applied/undo", {}); loadApplied(); refreshAll(); } catch (e) { alert(e.message); } };
 }); }
 function loadChanged() { fetch("/api/changed").then(r => r.json()).then(({diff: d, label}) => {
   const el = $("changed"), n = d.changed.length + d.new.length + d.removed.length;
@@ -398,7 +401,7 @@ document.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => showStep
 showStep(location.hash.slice(1));
 
 let lastJob = null, dismissed = "";
-function refreshAll() { loadStatus(); load(); loadClaims(); loadStyles(); loadOverview(); loadReview(); }
+function refreshAll() { loadStatus(); load(); loadClaims(); loadStyles(); loadOverview(); loadReview(); loadApplied(); }
 async function pollJobs() {
   let d; try { d = await (await fetch("/api/jobs")).json(); } catch (e) { return; }
   const j = d.current, box = $("work");
@@ -443,6 +446,9 @@ function updateApply() {
   const pick = claims.filter(c => c.kind === "redesign" && /^mockup: /.test(c.evidence || "") && c.status !== "done").pop();
   $("apply-chosen").textContent = pick ? pick.text : "Choose a look first (step 3).";
   $("apply-go").disabled = !pick;
+  const picks = claims.filter(c => c.kind === "redesign" && /^mockup: /.test(c.evidence || "") && c.status !== "done");
+  $("apply-list").innerHTML = picks.length > 1 ? `<h3>Looks you chose</h3><ul class="plain">${picks.map(c => `<li>${esc(c.text)} <button class="b" data-apply="${esc(c.evidence.slice(8))}">Apply this one</button></li>`).join("")}</ul>` : "";
+  $("apply-list").querySelectorAll("[data-apply]").forEach(b => { b.onclick = () => { if (confirm("Claude will edit your project's files on your open Fitting Room branch (or a new one) to apply this look. Nothing is merged or pushed. Continue?")) runJob("apply", {confirm: true, screen: b.dataset.apply}); }; });
 }
 $("apply-go").onclick = () => { if (confirm("Claude will edit your project's files on a new git branch. Your current branch stays as it is, and nothing is merged or pushed. Continue?")) runJob("apply", {confirm: true}); };
 

@@ -138,7 +138,7 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 		if !q.Confirm {
 			return "", "", nil, errors.New("applying changes your project: confirm it first")
 		}
-		text = "/fitting-room:apply." + inBoard + " I confirmed in the board that you may edit my project on a new git branch."
+		text = strings.TrimSpace("/fitting-room:apply "+q.Screen) + "." + inBoard + " I confirmed in the board that you may edit my project on a new git branch."
 		tools = []string{"Bash(fitting-room:*)", "Bash(git:*)", "Bash(npm test:*)", "Bash(go test:*)", "Bash(pytest:*)", "Bash(make test:*)", "Read", "Glob", "Grep", "Write", "Edit"}
 	}
 	return title, text, tools, nil
@@ -339,4 +339,11 @@ func (r *Runner) Recent(n int) []Job {
 		}
 	}
 	return out
+}
+
+// Busy reports whether a job is running.
+func (r *Runner) Busy() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.cur != nil && r.cur.job.Status == "running"
 }

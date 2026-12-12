@@ -102,3 +102,46 @@ func Undo(project string) (Record, error) {
 
 // Close forgets the record after the user merged the branch themselves.
 func Close(project string) error { return os.Remove(file(project)) }
+
+// Continue returns the open change and switches to its branch, so a second screen is applied on the same branch.
+func Continue(project string) (Record, error) {
+	r, ok := Load(project)
+	if !ok {
+		return r, fmt.Errorf("no changes are open; run apply start first")
+	}
+	cur, _ := git(project, "rev-parse", "--abbrev-ref", "HEAD")
+	if cur != r.Branch {
+		if out, _ := git(project, "status", "--porcelain", "--untracked-files=no"); out != "" {
+			return r, fmt.Errorf("you have uncommitted changes; commit or stash them first so they stay yours")
+		}
+		if out, err := git(project, "switch", r.Branch); err != nil {
+			return r, fmt.Errorf("could not switch to %s: %s", r.Branch, out)
+		}
+	}
+	return r, nil
+}
+
+// Merge brings the change branch into the branch it started from and closes the change.
+// A conflict is undone and reported, and the change stays open on its own branch.
+func Merge(project string) (Record, error) {
+	r, ok := Load(project)
+	if !ok {
+		return r, fmt.Errorf("no changes are open")
+	}
+	if !strings.HasPrefix(r.Branch, prefix) {
+		return r, fmt.Errorf("refusing to merge %s: not a Fitting Room branch", r.Branch)
+	}
+	if out, _ := git(project, "status", "--porcelain", "--untracked-files=no"); out != "" {
+		return r, fmt.Errorf("the branch has uncommitted edits; commit or discard them first")
+	}
+	if out, err := git(project, "switch", r.Base); err != nil {
+		return r, fmt.Errorf("could not switch to %s: %s", r.Base, out)
+	}
+	if out, err := git(project, "merge", "--no-ff", "-m", "Merge the Fitting Room design changes ("+r.Branch+")", r.Branch); err != nil {
+		_, _ = git(project, "merge", "--abort")
+		_, _ = git(project, "switch", r.Branch)
+		return r, fmt.Errorf("merging into %s would conflict, so nothing was changed: %s", r.Base, out)
+	}
+	_, _ = git(project, "branch", "-d", r.Branch)
+	return r, Close(project)
+}

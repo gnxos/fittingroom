@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/gnxos/fittingroom/internal/apply"
 	"github.com/gnxos/fittingroom/internal/datadir"
 	"github.com/gnxos/fittingroom/internal/docs"
 	"github.com/gnxos/fittingroom/internal/jobs"
@@ -117,4 +118,38 @@ func (s *Server) reportAPI(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="design-report.md"`)
 	_, _ = w.Write([]byte(docs.Build(s.Project)))
+}
+
+// mergeApplied keeps the changes: the branch is merged into the branch it started from. The page asks first.
+func (s *Server) mergeApplied(w http.ResponseWriter, r *http.Request) {
+	if !s.writable(w, r) {
+		return
+	}
+	if s.runner().Busy() {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "Claude is still working; wait for it to finish"})
+		return
+	}
+	rec, err := apply.Merge(s.Project)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, rec)
+}
+
+// undoApplied drops the changes: the branch is deleted and the project is back as it was.
+func (s *Server) undoApplied(w http.ResponseWriter, r *http.Request) {
+	if !s.writable(w, r) {
+		return
+	}
+	if s.runner().Busy() {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "Claude is still working; wait for it to finish"})
+		return
+	}
+	rec, err := apply.Undo(s.Project)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, rec)
 }
