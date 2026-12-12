@@ -66,3 +66,22 @@ func TestFixesAreFoundThenCheckedAgain(t *testing.T) {
 		t.Error("a fault that came back should reopen its fix")
 	}
 }
+
+func TestNewMeasuresBecomeFixes(t *testing.T) {
+	p := t.TempDir()
+	page := `{"home-desktop":{"lowContrast":4,"unlabelled":2,"tinyText":0,"headingSkips":1,"slopFonts":1,"slopGradient":0,"slopRounding":0,"icons":[{}],"text":"Seamless, cutting-edge notes"}}`
+	write(t, p, page, `{"screens":[]}`)
+	lines, err := Run(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(lines, "\n")
+	for _, want := range []string{"too little contrast", "no name a screen reader", "skip a level", "stock system fonts", "filler or marketing"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("missing %q in:\n%s", want, joined)
+		}
+	}
+	if strings.Contains(joined, "smaller than 11px") {
+		t.Error("a measure of 0 should not become a fix")
+	}
+}

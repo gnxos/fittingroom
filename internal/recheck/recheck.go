@@ -17,9 +17,17 @@ import (
 )
 
 type page struct {
-	NoFocus   int `json:"noFocus"`
-	OverflowX int `json:"overflowX"`
-	Imgs      []struct {
+	NoFocus      int    `json:"noFocus"`
+	LowContrast  int    `json:"lowContrast"`
+	TinyText     int    `json:"tinyText"`
+	Unlabelled   int    `json:"unlabelled"`
+	HeadingSkips int    `json:"headingSkips"`
+	SlopGradient int    `json:"slopGradient"`
+	SlopRounding int    `json:"slopRounding"`
+	SlopFonts    int    `json:"slopFonts"`
+	Text         string `json:"text"`
+	OverflowX    int    `json:"overflowX"`
+	Imgs         []struct {
 		Broken bool `json:"broken"`
 	} `json:"imgs"`
 	Buttons []struct{ W, H int } `json:"buttons"`
@@ -34,7 +42,19 @@ var metrics = []struct{ name, device, text string }{
 	{"smallTargets", "mobile", "Some buttons are smaller than 44px, hard to tap on a phone."},
 	{"noFavicon", "desktop", "The page has no favicon (the small icon on the browser tab)."},
 	{"errors", "", "The page logs errors in the browser console."},
+	{"lowContrast", "desktop", "Some text is hard to read: it has too little contrast with its background."},
+	{"unlabelled", "desktop", "Some buttons, links or fields have no name a screen reader can read."},
+	{"tinyText", "desktop", "Some text is smaller than 11px."},
+	{"headingSkips", "desktop", "Headings skip a level (for example from a main heading straight to a third-level one)."},
+	// signs of a generic, machine-made look
+	{"slopFonts", "desktop", "Looks generic: the page uses only stock system fonts, so it has no typographic voice."},
+	{"slopGradient", "desktop", "Looks generic: a purple-to-blue gradient, the stock look of machine-made pages."},
+	{"slopRounding", "desktop", "Looks generic: nearly every shape has the same rounded corners, so nothing stands out."},
+	{"slopCopy", "desktop", "Looks generic: filler or marketing words in the copy (for example \"seamless\" or \"lorem ipsum\")."},
 }
+
+// fillerWords are phrases that show up in placeholder or boilerplate copy.
+var fillerWords = []string{"lorem ipsum", "your text here", "click here", "unlock the power", "supercharge", "seamless", "revolutionize", "elevate your", "next-generation", "cutting-edge", "game-changing", "your all-in-one"}
 
 type data struct {
 	pages  map[string]page // "<page>-<device>"
@@ -119,6 +139,27 @@ func (d data) count(metric, device string) int {
 		case "smallTargets":
 			for _, b := range p.Buttons {
 				if b.W > 0 && b.H > 0 && (b.W < 44 || b.H < 44) {
+					n++
+				}
+			}
+		case "lowContrast":
+			n += p.LowContrast
+		case "unlabelled":
+			n += p.Unlabelled
+		case "tinyText":
+			n += p.TinyText
+		case "headingSkips":
+			n += p.HeadingSkips
+		case "slopFonts":
+			n += p.SlopFonts
+		case "slopGradient":
+			n += p.SlopGradient
+		case "slopRounding":
+			n += p.SlopRounding
+		case "slopCopy":
+			low := strings.ToLower(p.Text)
+			for _, w := range fillerWords {
+				if strings.Contains(low, w) {
 					n++
 				}
 			}

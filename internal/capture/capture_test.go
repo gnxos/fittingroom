@@ -213,3 +213,32 @@ func TestRunAcceptsSampleData(t *testing.T) {
 		t.Fatalf("sample data must not block capture: %v", err)
 	}
 }
+
+func TestAuditMeasuresContrastLabelsHeadingsAndGenericLook(t *testing.T) {
+	if _, ok := doctor.Chrome(); !ok {
+		t.Skip("Chrome is not installed")
+	}
+	srv := pageServer(t, `<h1>Title</h1><h3>Skipped a level</h3>
+	<p style="color:#aaa;background:#fff">pale text</p><p style="font-size:9px">tiny</p>
+	<button></button><div style="height:40px;background:linear-gradient(90deg,#6d28d9,#3b82f6)">grad</div>`)
+	out := t.TempDir()
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	if _, err := Run(ctx, Options{BaseURL: srv.URL, Paths: []string{"/"}, Out: out}); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(filepath.Join(out, "audit.json"))
+	var audit map[string]json.RawMessage
+	if err := json.Unmarshal(data, &audit); err != nil {
+		t.Fatal(err)
+	}
+	var home map[string]any
+	if err := json.Unmarshal(audit["home-desktop"], &home); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"lowContrast", "tinyText", "unlabelled", "headingSkips", "slopGradient", "slopFonts"} {
+		if n, _ := home[k].(float64); n < 1 {
+			t.Errorf("%s should be at least 1 on this page, got %v", k, home[k])
+		}
+	}
+}
