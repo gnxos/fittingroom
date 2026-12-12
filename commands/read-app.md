@@ -33,7 +33,7 @@ Do not guess. Write only questions, 6 to 8, each as `claim add --kind ... --ques
 ## 4. Rework
 Run `fitting-room claim list --project .` and read my verdicts:
 - Never change a claim that is `kept` or `edited`. I confirmed it.
-- `wrong`: leave it as it is, and add a corrected replacement as a new claim.
+- `wrong`: add a corrected replacement as a new claim, then delete the wrong one with `fitting-room claim rm --project . ID`. If the point has no sensible replacement, just delete it. (Leaving it would keep the project in rework forever.)
 - `unsure`, or any claim with "user's answer": rewrite it using my answer: `claim add --id ID --text "..." --status unreviewed --question ""`.
 - An open question with my answer is already turned into a claim by the board; do not ask it again.
 - Ask new questions only where something is still unclear, at most 5 in total.

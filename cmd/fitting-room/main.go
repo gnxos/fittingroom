@@ -21,6 +21,7 @@ import (
 	"github.com/gnxos/fittingroom/internal/detect"
 	"github.com/gnxos/fittingroom/internal/doctor"
 	"github.com/gnxos/fittingroom/internal/server"
+	"github.com/gnxos/fittingroom/internal/status"
 )
 
 const version = "0.0.1"
@@ -29,6 +30,7 @@ const usage = `fitting-room ` + version + `
 
   start   [--project DIR] [--port 8890]            show the board, starting it in the background if needed
   stop    [--project DIR]                          stop this project's board
+  status  [--project DIR]                          where this project is and what the next step is
   detect  [--project DIR]                          find the web app running from this project
   capture [--project DIR] [--base URL] [/path ...] screenshot the running app (desktop, phone, light, dark);
                                                    finds the app and its pages itself when not given.
@@ -83,6 +85,21 @@ func main() {
 			fatal(err)
 		}
 		fmt.Printf("Fitting Room board: %s (%s)\n", in.URL, state)
+	case "status":
+		fs := flag.NewFlagSet("status", flag.ExitOnError)
+		project := fs.String("project", ".", "project directory")
+		_ = fs.Parse(os.Args[2:])
+		abs, err := filepath.Abs(*project)
+		if err != nil {
+			fatal(err)
+		}
+		r := status.Compute(abs)
+		who := "the user, on the board"
+		if r.ClaudeNext {
+			who = "Claude"
+		}
+		fmt.Printf("stage: %s\nscreens: %d (%d skipped)\nclaims: %d (%d confirmed, %d unchecked, %d wrong, %d not sure, %d open questions)\nnext: %s\nwho does it: %s\n",
+			r.Stage, r.Screens, r.Skipped, r.Claims, r.Confirmed, r.Unreviewed, r.Wrong, r.Unsure, r.OpenQuestions, r.Next, who)
 	case "detect":
 		fs := flag.NewFlagSet("detect", flag.ExitOnError)
 		project := fs.String("project", ".", "project directory")

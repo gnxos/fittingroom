@@ -111,3 +111,18 @@ func TestScreensReportsWhichClickThroughScreensWereSkipped(t *testing.T) {
 		t.Errorf("with no capture, flow must be an empty list, got %v", empty.Flow)
 	}
 }
+
+func TestNextEndpointReportsTheStage(t *testing.T) {
+	s := projectWithCapture(t)
+	var r struct {
+		Stage      string `json:"stage"`
+		ClaudeNext bool   `json:"claudeNext"`
+		Screens    int    `json:"screens"`
+	}
+	if err := json.Unmarshal(get(t, s, "/api/next").Body.Bytes(), &r); err != nil {
+		t.Fatal(err)
+	}
+	if r.Stage != "read" || !r.ClaudeNext || r.Screens == 0 {
+		t.Errorf("a captured project with no reading should be at read: %+v", r)
+	}
+}

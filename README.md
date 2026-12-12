@@ -13,7 +13,13 @@ Needs Go 1.24 or newer (the wrapper `bin/fitting-room` builds the binary on firs
 
 ## Use
 
-Run `/fitting-room:start-server` in your project. If the board for that project is already running Claude gives you its address; otherwise it starts the board first. Stop it with `/fitting-room:stop-server`.
+Run one command in your project's folder, with your app running on test data:
+
+    /fitting-room:fitting-room
+
+It works out where the project is and does the next step: capture the app (pages plus the screens reached by clicking), write the reading of its users and design, and tell you what to check on the board. Run it again after you have checked the Reading, and it continues (reworking what you marked wrong or not sure). The board shows a **Next** banner with the same answer, so you never need to remember the order. It stops, and tells you why, if the app is not running, if several apps are running, or if the pages show personal data.
+
+The steps are also available one at a time: `/fitting-room:capture-app`, `/fitting-room:read-app`, `/fitting-room:start-server` and `/fitting-room:stop-server`.
 
 ### Capture your app
 

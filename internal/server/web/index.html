@@ -46,6 +46,7 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
 <main>
   <h1>Fitting Room</h1>
   <p class="mute" id="line">Connecting...</p>
+  <div class="warn" id="next" hidden></div>
   <div class="card" id="info" hidden></div>
   <div class="card" id="checks" hidden style="margin-top:12px"></div>
 
@@ -144,6 +145,11 @@ async function send(path, body) {
 }
 function loadClaims() {
   fetch("/api/claims").then(r => r.json()).then(d => { claims = d.claims; if (!typing()) drawReading(); });
+  fetch("/api/next").then(r => r.json()).then(n => {
+    const box = $("next");
+    box.hidden = false;
+    box.innerHTML = `<b>Next:</b> ${esc(n.next)} ${n.claudeNext ? 'In Claude Code run <code>/fitting-room:fitting-room</code>.' : n.stage === "review" ? 'When you are done, run <code>/fitting-room:fitting-room</code> again.' : ""}`;
+  });
 }
 function claimCard(c) {
   if (editing === c.id) return `<div class="card claim" data-id="${c.id}"><textarea id="edit-text">${esc(c.text)}</textarea>

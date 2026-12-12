@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/gnxos/fittingroom/internal/doctor"
+	"github.com/gnxos/fittingroom/internal/status"
 )
 
 //go:embed web/index.html
@@ -68,6 +69,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /api/status", s.status)
 	mux.HandleFunc("GET /api/screens", s.screens)
+	mux.HandleFunc("GET /api/next", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, status.Compute(s.Project)) })
 	mux.HandleFunc("GET /api/claims", s.listClaims)
 	mux.HandleFunc("POST /api/claims", s.addClaim)
 	mux.HandleFunc("POST /api/claims/{id}", s.updateClaim)
