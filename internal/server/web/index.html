@@ -3,12 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%233b4cc0%22/%3E%3Cpath d=%22M9 10h14v3H13v4h8v3h-8v4H9z%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <title>Fitting Room</title>
 <style>
 :root{--bg:#f6f5f1;--panel:#fff;--ink:#1b1b1a;--mute:#5d5b55;--line:#dcdad2;--ok:#1e7a46;--no:#a8321f;--accent:#2f4bd8}
 @media (prefers-color-scheme:dark){:root{--bg:#14140f;--panel:#1d1d17;--ink:#ecebe4;--mute:#a8a69c;--line:#35342b;--ok:#5fcf8e;--no:#ff8a73;--accent:#8ea2ff}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(/fonts/atkinson-400.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(/fonts/atkinson-700.woff2) format("woff2")}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
 main{max-width:1700px;margin:0 auto;padding:24px 16px 48px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:20px;align-items:start}.layout.noreading{grid-template-columns:minmax(0,1fr)}
@@ -16,6 +19,7 @@ main{max-width:1700px;margin:0 auto;padding:24px 16px 48px}
 #panel .phead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg);padding-top:8px;z-index:1}#panel h2{margin:8px 0}
 .sec{margin:10px 0}.sec>summary{cursor:pointer;padding:8px 0;position:sticky;top:44px;background:var(--bg);z-index:1}.sec>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .about summary{cursor:pointer;margin:20px 0 8px}
+@media(max-width:700px){button,.b,select,input,dialog button,summary{min-height:44px}}
 @media(max-width:1000px){.layout{grid-template-columns:minmax(0,1fr)}#panel{position:static;max-height:none}}
 h1{font-size:24px;margin:0 0 4px}
 h2{font-size:17px;margin:28px 0 10px}h3{font-size:15px;margin:18px 0 8px}
@@ -79,7 +83,7 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
     </aside>
   </div>
 </main>
-<dialog id="zoom"><p class="mute" style="margin:0 0 6px">Click the screenshot to pin what should change.</p><div id="zoom-wrap" style="position:relative;display:inline-block"><img id="zoom-img" alt="" style="cursor:crosshair;display:block"></div><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="zoom"><p class="mute" style="margin:0 0 6px">Click the screenshot to pin what should change.</p><div id="zoom-wrap" style="position:relative;display:inline-block"><img id="zoom-img" alt="Enlarged screenshot" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=" style="cursor:crosshair;display:block"></div><form method="dialog"><button>Close</button></form></dialog>
 <script>
 let zoomFile = "";
 const TOKEN = "@@TOKEN@@";
@@ -271,7 +275,7 @@ function drawReading() {
       <div class="acts"><button class="b main" data-act="keepall" ${open ? "" : "disabled"}>Keep all ${open} unchecked</button><span class="mute">${claims.filter(c => c.status === "kept" || c.status === "edited").length} of ${claims.filter(c => c.kind !== "fix").length} confirmed</span></div>`
     : '<div class="empty">No reading yet. After capturing, run <code>/fitting-room:read-app</code> in Claude Code.</div>')
     + group("fix", "Fixes needed") + group("redesign", "To redesign") + group("users", "Who uses this and what they need") + group("design", "How it feels and where it falls short")
-    + `<details class="sec" data-sec="add" ${minimised.has("add") ? "" : "open"}><summary><b>Add a point yourself</b></summary><div class="acts"><select id="new-kind"><option value="users">Users and what they need</option><option value="design">Design</option></select><input type="text" id="new-text" size="30" placeholder="Something Claude missed or got wrong"><button class="b" data-act="add">Add</button></div><div class="no" id="read-err" role="alert"></div></details>`;
+    + `<details class="sec" data-sec="add" ${minimised.has("add") ? "" : "open"}><summary><b>Add a point yourself</b></summary><div class="acts"><select id="new-kind"><option value="users">Users and what they need</option><option value="design">Design</option></select><input type="text" id="new-text" aria-label="Add a point yourself" size="30" placeholder="Something Claude missed or got wrong"><button class="b" data-act="add">Add</button></div><div class="no" id="read-err" role="alert"></div></details>`;
 }
 $("reading").addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.sec; if (k) e.target.open ? minimised.delete(k) : minimised.add(k); }, true);
 const setReading = on => { $("layout").classList.toggle("noreading", !on); $("toggle").setAttribute("aria-expanded", String(on)); };

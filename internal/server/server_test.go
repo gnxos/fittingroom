@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -54,7 +55,19 @@ func TestForeignOriginIsRefused(t *testing.T) {
 
 func TestSecurityHeaders(t *testing.T) {
 	rec := request(t, "127.0.0.1:8787", "", "/")
-	if rec.Header().Get("Content-Security-Policy") == "" || rec.Header().Get("X-Content-Type-Options") != "nosniff" {
+	if rec.Header().Get("Content-Security-Policy") == "" || rec.Header().Get("X-Content-Type-Options") != "nosniff" || !strings.Contains(rec.Header().Get("Content-Security-Policy"), "img-src 'self' data:") {
 		t.Error("missing security headers")
+	}
+}
+
+func TestFontIsServedFromTheBinary(t *testing.T) {
+	s := &Server{Project: t.TempDir(), Version: "test", port: 8787}
+	if rec := get(t, s, "/fonts/atkinson-400.woff2"); rec.Code != 200 || rec.Header().Get("Content-Type") != "font/woff2" || rec.Body.Len() < 1000 {
+		t.Fatalf("font not served: %d %s", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	for _, bad := range []string{"/fonts/missing.woff2", "/fonts/..%2Findex.html", "/fonts/.."} {
+		if rec := get(t, s, bad); rec.Code == 200 {
+			t.Errorf("%s must not be served", bad)
+		}
 	}
 }

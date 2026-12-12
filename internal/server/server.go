@@ -4,7 +4,7 @@ package server
 import (
 	"bytes"
 	"crypto/rand"
-	_ "embed"
+	"embed"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -22,6 +22,11 @@ import (
 
 //go:embed web/index.html
 var indexHTML []byte
+
+// fonts holds the board's typeface (Atkinson Hyperlegible, SIL Open Font License) so the board needs no network.
+//
+//go:embed web/fonts
+var fonts embed.FS
 
 // Server holds what the board needs to answer requests.
 type Server struct {
@@ -69,6 +74,21 @@ func (s *Server) Handler() http.Handler {
 		_, _ = w.Write(bytes.Replace(indexHTML, []byte("@@TOKEN@@"), []byte(s.token), 1))
 	})
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	mux.HandleFunc("GET /fonts/{file}", func(w http.ResponseWriter, r *http.Request) {
+		name := r.PathValue("file")
+		b, err := fonts.ReadFile("web/fonts/" + name) // an embedded FS has no path escape, and only the files listed there exist
+		if err != nil || strings.Contains(name, "/") {
+			http.NotFound(w, r)
+			return
+		}
+		if strings.HasSuffix(name, ".woff2") {
+			w.Header().Set("Content-Type", "font/woff2")
+		} else {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		}
+		w.Header().Set("Cache-Control", "max-age=86400")
+		_, _ = w.Write(b)
+	})
 	mux.HandleFunc("GET /api/status", s.status)
 	mux.HandleFunc("GET /api/screens", s.screens)
 	mux.HandleFunc("GET /api/next", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, status.Compute(s.Project)) })
@@ -119,7 +139,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		h := w.Header()
 		h.Set("Cache-Control", "no-store")
 		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
 		next.ServeHTTP(w, r)
 	})
 }
