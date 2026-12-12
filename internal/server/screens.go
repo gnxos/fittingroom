@@ -119,9 +119,33 @@ func (s *Server) readFacts() ([]Facts, map[string]int) {
 	return facts, errs
 }
 
+// FlowResult is what capture recorded for one click-through screen on one device.
+type FlowResult struct {
+	Name   string `json:"name"`
+	Device string `json:"device"`
+	OK     bool   `json:"ok"`
+	Reason string `json:"reason,omitempty"`
+}
+
+// readFlow returns what happened to each click-through screen, so skipped ones are visible.
+func (s *Server) readFlow() []FlowResult {
+	out := []FlowResult{}
+	data, err := os.ReadFile(filepath.Join(s.dataDir(), "flows.json"))
+	if err != nil {
+		return out
+	}
+	var f struct {
+		Screens []FlowResult `json:"screens"`
+	}
+	if json.Unmarshal(data, &f) == nil && f.Screens != nil {
+		out = f.Screens
+	}
+	return out
+}
+
 func (s *Server) screens(w http.ResponseWriter, _ *http.Request) {
 	facts, errs := s.readFacts()
-	writeJSON(w, http.StatusOK, map[string]any{"screens": s.listScreens(), "facts": facts, "errors": errs})
+	writeJSON(w, http.StatusOK, map[string]any{"screens": s.listScreens(), "facts": facts, "errors": errs, "flow": s.readFlow()})
 }
 
 func (s *Server) screenFile(w http.ResponseWriter, r *http.Request) {

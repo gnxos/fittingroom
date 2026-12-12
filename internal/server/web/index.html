@@ -54,6 +54,7 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
 
   <h2>Screens</h2>
   <div id="screens"></div>
+  <div id="skipped" hidden><h2>Screens that could not be captured</h2><div class="card" id="skipped-list"></div></div>
   <div id="facts-wrap" hidden><h2>What the audit found</h2><div class="facts" id="facts"></div></div>
 </main>
 <dialog id="zoom"><img id="zoom-img" alt=""><form method="dialog"><button>Close</button></form></dialog>
@@ -61,7 +62,7 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
 const TOKEN = "@@TOKEN@@";
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const $ = id => document.getElementById(id);
-let data = {screens: [], facts: [], errors: {}}, filter = {page: "", device: "desktop", theme: "light"};
+let data = {screens: [], facts: [], errors: {}, flow: []}, filter = {page: "", device: "desktop", theme: "light"};
 
 fetch("/api/status").then(r => r.json()).then(s => {
   $("line").textContent = "The server is running on this machine only.";
@@ -74,11 +75,25 @@ fetch("/api/status").then(r => r.json()).then(s => {
 }).catch(() => { $("line").textContent = "Could not reach the server."; });
 
 function load() {
-  fetch("/api/screens").then(r => r.json()).then(d => { data = d; if (!pages().includes(filter.page)) filter.page = pages()[0] || ""; draw(); });
+  fetch("/api/screens").then(r => r.json()).then(d => { data = d; if (!pages().includes(filter.page)) { filter.page = pages()[0] || ""; fitFilters(); } draw(); });
 }
 const pages = () => [...new Set(data.screens.map(s => s.page))];
+// A page may exist only on phone or only in dark: move the filters to something it has.
+function fitFilters() {
+  const mine = data.screens.filter(s => s.page === filter.page);
+  if (mine.length && !mine.some(s => (!filter.device || s.device === filter.device) && (!filter.theme || s.theme === filter.theme))) {
+    const pick = mine.find(s => s.theme === "light" && s.device === "desktop") || mine.find(s => s.theme === "light") || mine[0];
+    filter.device = pick.device; filter.theme = pick.theme;
+  }
+}
 
+function drawSkipped() {
+  const skipped = data.flow.filter(f => !f.ok);
+  $("skipped").hidden = !skipped.length;
+  $("skipped-list").innerHTML = skipped.map(f => `<div class="row"><span><b>${esc(f.name)}</b> <span class="mute">${esc(f.device)}</span></span><span class="no">${esc(f.reason)}</span></div>`).join("");
+}
 function draw() {
+  drawSkipped();
   const box = $("screens");
   if (!data.screens.length) {
     box.innerHTML = '<div class="empty">No screenshots yet. Start your app, then in Claude Code run <code>/fitting-room:capture-app</code> and reload this page.</div>';
@@ -92,8 +107,8 @@ function draw() {
       <label>Device <select data-f="device">${opt(["", "desktop", "mobile"], filter.device)}</select></label>
       <label>Theme <select data-f="theme">${opt(["", "light", "dark"], filter.theme)}</select></label>
       <span class="mute">${shown.length} of ${data.screens.length} screenshots</span></div>
-    <div class="grid">${shown.map(s => `<figure><button data-zoom="${esc(s.file)}" aria-label="Enlarge ${esc(s.file)}"><img src="/screens/${encodeURIComponent(s.file)}" alt="${esc(s.file)}" loading="lazy"></button><figcaption>${esc(s.file)}</figcaption></figure>`).join("") || '<div class="empty">Nothing matches these filters.</div>'}</div>`;
-  box.querySelectorAll("select").forEach(el => el.onchange = () => { filter[el.dataset.f] = el.value; draw(); });
+    <div class="grid">${shown.map(s => `<figure><button data-zoom="${esc(s.file)}" aria-label="Enlarge ${esc(s.file)}"><img src="/screens/${encodeURIComponent(s.file)}" alt="${esc(s.file)}" loading="lazy"></button><figcaption>${esc(s.file)}</figcaption></figure>`).join("") || `<div class="empty">No ${esc(filter.device || "")} ${esc(filter.theme || "")} screenshots for this page. It has: ${esc([...new Set(data.screens.filter(s => s.page === filter.page).map(s => s.device + " " + s.theme))].join(", "))}.</div>`}</div>`;
+  box.querySelectorAll("select").forEach(el => el.onchange = () => { filter[el.dataset.f] = el.value; if (el.dataset.f === "page") fitFilters(); draw(); });
   box.querySelectorAll("[data-zoom]").forEach(el => el.onclick = () => { $("zoom-img").src = "/screens/" + encodeURIComponent(el.dataset.zoom); $("zoom").showModal(); });
 
   const flags = f => {

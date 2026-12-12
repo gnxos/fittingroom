@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -87,5 +88,26 @@ func TestScreenFileServesOnlyCaptureNames(t *testing.T) {
 		if rec := get(t, s, bad); rec.Code == http.StatusOK {
 			t.Errorf("%s must not be served", bad)
 		}
+	}
+}
+
+func TestScreensReportsWhichClickThroughScreensWereSkipped(t *testing.T) {
+	s := projectWithCapture(t)
+	flows := `{"screens":[{"name":"Week view","device":"desktop","ok":true},{"name":"Tasks panel","device":"mobile","ok":false,"reason":"exists but is not visible at this screen size"}]}`
+	if err := os.WriteFile(filepath.Join(s.Project, ".fitting-room", "flows.json"), []byte(flows), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var got struct{ Flow []FlowResult }
+	if err := json.Unmarshal(get(t, s, "/api/screens").Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Flow) != 2 || got.Flow[1].OK || got.Flow[1].Name != "Tasks panel" || !strings.Contains(got.Flow[1].Reason, "not visible") {
+		t.Errorf("flow = %+v", got.Flow)
+	}
+	none := get(t, &Server{Project: t.TempDir(), Version: "t", port: 8787}, "/api/screens")
+	var empty struct{ Flow []FlowResult }
+	_ = json.Unmarshal(none.Body.Bytes(), &empty)
+	if empty.Flow == nil || len(empty.Flow) != 0 {
+		t.Errorf("with no capture, flow must be an empty list, got %v", empty.Flow)
 	}
 }
