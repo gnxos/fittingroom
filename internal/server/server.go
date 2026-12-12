@@ -1,0 +1,97 @@
+// Package server serves the board on the loopback interface only.
+package server
+
+import (
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"net"
+	"net/http"
+	"os/exec"
+	"strings"
+	"time"
+
+	"github.com/gnxos/fittingroom/internal/doctor"
+)
+
+//go:embed web/index.html
+var indexHTML []byte
+
+// Server holds what the board needs to answer requests.
+type Server struct {
+	Project string
+	Version string
+	port    int
+}
+
+// New returns a server for a project directory.
+func New(project, version string) *Server { return &Server{Project: project, Version: version} }
+
+// Listen binds the first free loopback port at or after start.
+func (s *Server) Listen(start int) (net.Listener, error) {
+	for p := start; p < start+20; p++ {
+		if l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", p)); err == nil {
+			s.port = p
+			return l, nil
+		}
+	}
+	return nil, fmt.Errorf("no free port between %d and %d", start, start+19)
+}
+
+// URL is the board address once Listen has succeeded.
+func (s *Server) URL() string { return fmt.Sprintf("http://127.0.0.1:%d/", s.port) }
+
+// Serve answers requests on l until it is closed.
+func (s *Server) Serve(l net.Listener) error {
+	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	return srv.Serve(l)
+}
+
+// Handler returns the board's routes behind the local-only guard.
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(indexHTML)
+	})
+	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	mux.HandleFunc("GET /api/status", s.status)
+	return s.guard(mux)
+}
+
+func (s *Server) status(w http.ResponseWriter, _ *http.Request) {
+	branch, _ := exec.Command("git", "-C", s.Project, "rev-parse", "--abbrev-ref", "HEAD").Output()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"version": s.Version,
+		"project": s.Project,
+		"branch":  strings.TrimSpace(string(branch)),
+		"checks":  doctor.Run(),
+	})
+}
+
+// guard refuses any request whose Host or Origin is not this server's own loopback address,
+// which blocks DNS-rebinding and cross-site requests from web pages.
+func (s *Server) guard(next http.Handler) http.Handler {
+	allowed := map[string]bool{
+		fmt.Sprintf("127.0.0.1:%d", s.port): true,
+		fmt.Sprintf("localhost:%d", s.port): true,
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := strings.TrimPrefix(strings.TrimPrefix(r.Header.Get("Origin"), "http://"), "https://")
+		if !allowed[r.Host] || (r.Header.Get("Origin") != "" && !allowed[origin]) {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "not a local request"})
+			return
+		}
+		h := w.Header()
+		h.Set("Cache-Control", "no-store")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
+}

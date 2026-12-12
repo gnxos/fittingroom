@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "fittingroom",
+  "description": "A local review board for web apps, run from Claude Code.",
+  "owner": { "name": "gnxos", "url": "https://github.com/gnxos" },
+  "plugins": [
+    {
+      "name": "fitting-room",
+      "description": "Starts a local board for reviewing and redesigning a web app. Runs on your machine only.",
+      "source": "./",
+      "category": "design"
+    }
+  ]
+}
