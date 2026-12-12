@@ -468,7 +468,7 @@ func runClaim(args []string) {
 	fs := flag.NewFlagSet("claim "+sub, flag.ExitOnError)
 	project := fs.String("project", ".", "project directory")
 	id := fs.String("id", "", "update this claim instead of adding one")
-	kind := fs.String("kind", "", "fix, users or design")
+	kind := fs.String("kind", "", "users, design, fix or redesign")
 	text := fs.String("text", "", "the point")
 	evidence := fs.String("evidence", "", "what it comes from")
 	confidence := fs.String("confidence", "", "high, medium or low")
