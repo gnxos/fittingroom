@@ -38,6 +38,9 @@ func (s *Server) Listen(start int) (net.Listener, error) {
 	return nil, fmt.Errorf("no free port between %d and %d", start, start+19)
 }
 
+// Port is the bound port once Listen has succeeded.
+func (s *Server) Port() int { return s.port }
+
 // URL is the board address once Listen has succeeded.
 func (s *Server) URL() string { return fmt.Sprintf("http://127.0.0.1:%d/", s.port) }
 
