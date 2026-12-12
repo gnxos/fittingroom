@@ -14,6 +14,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/gnxos/fittingroom/internal/apply"
 	"github.com/gnxos/fittingroom/internal/brief"
 	"github.com/gnxos/fittingroom/internal/capture"
 	"github.com/gnxos/fittingroom/internal/claims"
@@ -302,6 +303,53 @@ func main() {
 		}
 		if d.Same() {
 			fmt.Println("Nothing changed on any screen.")
+		}
+	case "apply":
+		if len(os.Args) < 3 {
+			fatal(fmt.Errorf("usage: apply start NAME | apply diff | apply undo | apply done"))
+		}
+		fs := flag.NewFlagSet("apply", flag.ExitOnError)
+		project := fs.String("project", ".", "project directory")
+		rest := os.Args[3:]
+		name := ""
+		if os.Args[2] == "start" && len(rest) > 0 && !strings.HasPrefix(rest[0], "-") {
+			name, rest = rest[0], rest[1:]
+		}
+		_ = fs.Parse(rest)
+		abs, err := filepath.Abs(*project)
+		if err != nil {
+			fatal(err)
+		}
+		switch os.Args[2] {
+		case "start":
+			r, err := apply.Start(abs, name)
+			if err != nil {
+				fatal(err)
+			}
+			fmt.Printf("on branch %s (started from %s). Edit and commit here; your %s branch is untouched.\n", r.Branch, r.Base, r.Base)
+		case "diff":
+			out, err := apply.Diff(abs)
+			if err != nil {
+				fatal(err)
+			}
+			fmt.Println(out)
+		case "undo":
+			r, err := apply.Undo(abs)
+			if err != nil {
+				fatal(err)
+			}
+			fmt.Printf("deleted %s and switched back to %s\n", r.Branch, r.Base)
+		case "done":
+			r, ok := apply.Load(abs)
+			if !ok {
+				fatal(fmt.Errorf("no changes are open"))
+			}
+			if err := apply.Close(abs); err != nil {
+				fatal(err)
+			}
+			fmt.Printf("forgot %s; merge it yourself with: git switch %s && git merge %s\n", r.Branch, r.Base, r.Branch)
+		default:
+			fatal(fmt.Errorf("usage: apply start NAME | apply diff | apply undo | apply done"))
 		}
 	case "brief":
 		fs := flag.NewFlagSet("brief", flag.ExitOnError)

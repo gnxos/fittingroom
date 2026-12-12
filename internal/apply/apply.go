@@ -1,0 +1,104 @@
+// Package apply keeps approved design changes on their own git branch, so the user can see the diff, merge it or undo it.
+package apply
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+
+	"github.com/gnxos/fittingroom/internal/datadir"
+)
+
+const prefix = "fitting-room/"
+
+// Record says which branch the changes live on and where the user was before.
+type Record struct {
+	Branch string `json:"branch"`
+	Base   string `json:"base"`
+}
+
+func file(project string) string { return filepath.Join(datadir.Path(project), "apply.json") }
+
+func git(project string, args ...string) (string, error) {
+	out, err := exec.Command("git", append([]string{"-C", project}, args...)...).CombinedOutput()
+	return strings.TrimSpace(string(out)), err
+}
+
+// Load returns the open branch record, or false when none is open.
+func Load(project string) (Record, bool) {
+	var r Record
+	b, err := os.ReadFile(file(project))
+	if err != nil || json.Unmarshal(b, &r) != nil || r.Branch == "" {
+		return r, false
+	}
+	return r, true
+}
+
+var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
+
+// Start creates fitting-room/<name> from the current branch and switches to it.
+// It refuses when files have uncommitted changes, so the user's own work is never carried onto it.
+func Start(project, name string) (Record, error) {
+	if r, ok := Load(project); ok {
+		return r, fmt.Errorf("changes are already on %s; merge or undo them first", r.Branch)
+	}
+	slug := strings.Trim(slugRe.ReplaceAllString(strings.ToLower(name), "-"), "-")
+	if slug == "" {
+		return Record{}, fmt.Errorf("give the change a short name, such as warm-paper")
+	}
+	if out, err := git(project, "status", "--porcelain", "--untracked-files=no"); err != nil {
+		return Record{}, fmt.Errorf("not a git project: %s", out)
+	} else if out != "" {
+		return Record{}, fmt.Errorf("you have uncommitted changes; commit or stash them first so they stay yours")
+	}
+	base, err := git(project, "rev-parse", "--abbrev-ref", "HEAD")
+	if err != nil || base == "HEAD" {
+		return Record{}, fmt.Errorf("the project is not on a branch")
+	}
+	r := Record{Branch: prefix + slug, Base: base}
+	if out, err := git(project, "switch", "-c", r.Branch); err != nil {
+		return Record{}, fmt.Errorf("could not create %s: %s", r.Branch, out)
+	}
+	if _, err := datadir.Ensure(project); err != nil {
+		return r, err
+	}
+	b, _ := json.Marshal(r)
+	return r, os.WriteFile(file(project), b, 0o644)
+}
+
+// Diff is what the branch changed compared with where it started.
+func Diff(project string) (string, error) {
+	r, ok := Load(project)
+	if !ok {
+		return "", fmt.Errorf("no changes are open; run apply start first")
+	}
+	return git(project, "diff", "--stat", "-p", r.Base+"..."+r.Branch)
+}
+
+// Undo switches back to the starting branch and deletes the change branch.
+func Undo(project string) (Record, error) {
+	r, ok := Load(project)
+	if !ok {
+		return r, fmt.Errorf("no changes are open")
+	}
+	if !strings.HasPrefix(r.Branch, prefix) {
+		return r, fmt.Errorf("refusing to delete %s: not a Fitting Room branch", r.Branch)
+	}
+	if out, err := git(project, "status", "--porcelain", "--untracked-files=no"); err == nil && out != "" {
+		return r, fmt.Errorf("the branch has uncommitted edits; commit or discard them first")
+	}
+	if out, err := git(project, "switch", r.Base); err != nil {
+		return r, fmt.Errorf("could not switch back to %s: %s", r.Base, out)
+	}
+	if out, err := git(project, "branch", "-D", r.Branch); err != nil {
+		return r, fmt.Errorf("could not delete %s: %s", r.Branch, out)
+	}
+	return r, os.Remove(file(project))
+}
+
+// Close forgets the record after the user merged the branch themselves.
+func Close(project string) error { return os.Remove(file(project)) }
