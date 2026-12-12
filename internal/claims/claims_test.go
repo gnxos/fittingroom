@@ -146,3 +146,29 @@ func TestConfirmedClaimRemembersTheCommit(t *testing.T) {
 		t.Fatalf("a rejected claim has no commit, got %q", c.Commit)
 	}
 }
+
+func TestFixStatusesAndStrikeOff(t *testing.T) {
+	st, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := st.Add(Claim{Kind: "fix", Text: "A button is too small"})
+	if err != nil || f.Status != "open" {
+		t.Fatalf("a new fix starts open: %+v %v", f, err)
+	}
+	for _, s := range []string{"queued", "fixed", "open"} {
+		s := s
+		if _, err := st.Update(f.ID, Patch{Status: &s}); err != nil {
+			t.Errorf("status %s should be allowed: %v", s, err)
+		}
+	}
+	u, _ := st.Add(Claim{Kind: "users", Text: "Only the two parents log", Confidence: "low"})
+	struck := "struck"
+	got, err := st.Update(u.ID, Patch{Status: &struck})
+	if err != nil || got.Status != "struck" || got.Confirmed() {
+		t.Fatalf("a struck point stays on record but is not a fact: %+v %v", got, err)
+	}
+	if len(st.List()) != 2 {
+		t.Fatal("striking off must not delete the point")
+	}
+}

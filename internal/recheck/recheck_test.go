@@ -85,3 +85,35 @@ func TestNewMeasuresBecomeFixes(t *testing.T) {
 		t.Error("a measure of 0 should not become a fix")
 	}
 }
+
+func TestAQueuedFixStaysQueuedUntilItPasses(t *testing.T) {
+	p := t.TempDir()
+	bad := `{"home-mobile":{"noFocus":0,"overflowX":0,"icons":[{}],"buttons":[{"W":30,"H":30}]}}`
+	write(t, p, bad, `{"screens":[]}`)
+	if _, err := Run(p); err != nil {
+		t.Fatal(err)
+	}
+	cs, _ := claims.Open(p)
+	var id string
+	for _, c := range cs.List() {
+		if c.Kind == "fix" {
+			id = c.ID
+		}
+	}
+	queued := "queued"
+	_, _ = cs.Update(id, claims.Patch{Status: &queued})
+	_, _ = Run(p)
+	for _, c := range cs.List() {
+		if c.ID == id && c.Status != "queued" {
+			t.Fatalf("a still-broken queued fix should stay queued, is %s", c.Status)
+		}
+	}
+	good := `{"home-mobile":{"noFocus":0,"overflowX":0,"icons":[{}],"buttons":[{"W":50,"H":50}]}}`
+	write(t, p, good, `{"screens":[]}`)
+	_, _ = Run(p)
+	for _, c := range cs.List() {
+		if c.ID == id && c.Status != "fixed" {
+			t.Fatalf("a passing queued fix should be fixed, is %s", c.Status)
+		}
+	}
+}

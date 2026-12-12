@@ -238,6 +238,9 @@ func Run(project string) ([]string, error) {
 			continue
 		}
 		st := "open"
+		if c.Status == "queued" {
+			st = "queued" // still broken: it stays queued for Claude
+		}
 		if pass {
 			st = "fixed"
 		}

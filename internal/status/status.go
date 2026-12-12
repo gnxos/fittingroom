@@ -16,6 +16,7 @@ import (
 const (
 	Capture   = "capture"   // no screenshots yet
 	Read      = "read"      // screenshots, but no reading
+	Fix       = "fix"       // the user queued fixes for Claude to repair
 	Rework    = "rework"    // the user marked points wrong or not sure
 	Review    = "review"    // points are waiting for the user on the board
 	Confirmed = "confirmed" // every point is confirmed
@@ -36,6 +37,7 @@ type Report struct {
 	OpenQuestions int    `json:"openQuestions"`
 	Fixes         int    `json:"fixes"`
 	OpenFixes     int    `json:"openFixes"`
+	QueuedFixes   int    `json:"queuedFixes"`
 }
 
 func plural(n int, one, many string) string {
@@ -73,6 +75,9 @@ func Compute(project string) Report {
 				if c.Status == "open" {
 					r.OpenFixes++
 				}
+				if c.Status == "queued" {
+					r.QueuedFixes++
+				}
 				continue
 			}
 			if c.Status == "struck" {
@@ -102,6 +107,9 @@ func Compute(project string) Report {
 	case r.Claims == 0:
 		r.Stage, r.ClaudeNext = Read, true
 		r.Next = "Write the reading: who uses the app and what its design is."
+	case r.QueuedFixes > 0:
+		r.Stage, r.ClaudeNext = Fix, true
+		r.Next = fmt.Sprintf("Repair %s you asked Claude to fix.", plural(r.QueuedFixes, "fix", "fixes"))
 	case r.Wrong+r.Unsure > 0:
 		r.Stage, r.ClaudeNext = Rework, true
 		r.Next = fmt.Sprintf("Rework %s you marked wrong or not sure.", plural(r.Wrong+r.Unsure, "point", "points"))

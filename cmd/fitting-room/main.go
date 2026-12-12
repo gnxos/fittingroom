@@ -102,6 +102,7 @@ func main() {
 		}
 		fmt.Printf("stage: %s\nscreens: %d (%d skipped)\nclaims: %d (%d confirmed, %d unchecked, %d wrong, %d not sure, %d open questions)\nnext: %s\nwho does it: %s\n",
 			r.Stage, r.Screens, r.Skipped, r.Claims, r.Confirmed, r.Unreviewed, r.Wrong, r.Unsure, r.OpenQuestions, r.Next, who)
+		fmt.Printf("fixes: %d (%d open, %d queued for Claude)\n", r.Fixes, r.OpenFixes, r.QueuedFixes)
 	case "detect":
 		fs := flag.NewFlagSet("detect", flag.ExitOnError)
 		project := fs.String("project", ".", "project directory")

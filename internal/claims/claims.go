@@ -40,8 +40,8 @@ var (
 	// unreviewed: nobody has looked. kept/edited: the user confirmed it (facts).
 	// wrong: the user rejected it. unsure: the user cannot tell; needs rework.
 	// struck: the user struck it off later; it stays on record but is no longer a fact.
-	// For a fix: open (still to do) or fixed.
-	Statuses = []string{"unreviewed", "kept", "edited", "wrong", "unsure", "struck", "open", "fixed"}
+	// For a fix: open (still to do), queued (the user asked Claude to repair it) or fixed.
+	Statuses = []string{"unreviewed", "kept", "edited", "wrong", "unsure", "struck", "open", "queued", "fixed"}
 )
 
 const (

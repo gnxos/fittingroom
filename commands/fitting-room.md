@@ -15,6 +15,7 @@ Load the other commands with the Skill tool by name and pass along any address, 
 
 - **stage capture:** load `fitting-room:capture-app`. If it stops for any reason (the app is not running, several apps are running, personal data was found, an error), give me its message and the options it gives, and **stop**. Do not go on to the reading.
 - **After a capture that worked, or stage read:** load `fitting-room:read-app`.
+- **stage fix:** load `fitting-room:fix`. These are fixes I queued on the board for you to repair.
 - **stage rework:** load `fitting-room:read-app`; it reworks only the points I marked wrong or not sure.
 - **stage review:** nothing for you to write. The points are waiting for me on the board.
 - **stage confirmed:** the reading is confirmed. The later stages are not built yet; say so.
