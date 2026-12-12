@@ -52,7 +52,7 @@ The reading is documentation, not an exam: Claude does not interrupt with questi
 
 ## Which tool when
 - **An app that already exists:** Fitting Room. It reads the running app, checks it, and proposes and applies changes to it.
-- **A brand-new page or site:** a design skill such as Hallmark, which deals a direction, picks a theme and builds the page. Fitting Room does not build new pages and does not run Hallmark for you; it tells you when to use it. Afterwards, point Fitting Room at the result to check it (`fitting-room antislop --base URL /page`).
+- **A brand-new page or site, or a whole new look for a screen:** Hallmark (Nutlope, MIT), which Fitting Room installs as a dependency. `/fitting-room:redesign-screen` runs it for you in a scratch folder, never sends anything to an outside service (it skips Hallmark's image-generation script), and checks the result with the anti-slop gate before showing it.
 
 ## Design: marks, systems, mock-ups, records
 - **Fix it:** on a fix, **Ask Claude to fix this** queues it; `/fitting-room:fix` repairs the queued fixes and runs the recheck. A fix that still fails stays queued.

@@ -2,6 +2,11 @@
   "name": "fitting-room",
   "version": "0.0.1",
   "description": "Starts a local board for reviewing and redesigning a web app. Runs on your machine only.",
-  "author": { "name": "gnxos" },
-  "repository": "https://github.com/gnxos/fittingroom"
+  "author": {
+    "name": "gnxos"
+  },
+  "repository": "https://github.com/gnxos/fittingroom",
+  "dependencies": [
+    "hallmark"
+  ]
 }

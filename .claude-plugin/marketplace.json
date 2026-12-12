@@ -2,13 +2,28 @@
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "fittingroom",
   "description": "A local review board for web apps, run from Claude Code.",
-  "owner": { "name": "gnxos", "url": "https://github.com/gnxos" },
+  "owner": {
+    "name": "gnxos",
+    "url": "https://github.com/gnxos"
+  },
   "plugins": [
     {
       "name": "fitting-room",
       "description": "Starts a local board for reviewing and redesigning a web app. Runs on your machine only.",
       "source": "./",
       "category": "design"
+    },
+    {
+      "name": "hallmark",
+      "description": "Hallmark (Nutlope, MIT): a design skill that builds new pages that do not look AI-generated. Fitting Room hands new-page work to it.",
+      "source": {
+        "source": "github",
+        "repo": "Nutlope/hallmark",
+        "sha": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92"
+      },
+      "category": "design",
+      "license": "MIT",
+      "homepage": "https://github.com/Nutlope/hallmark"
     }
   ]
 }
