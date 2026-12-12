@@ -202,7 +202,11 @@ func Gate(dir string) ([]string, error) {
 		if m.name == "noFavicon" || m.name == "noFocus" || m.name == "errors" {
 			continue // a mock-up has no icon, and these say nothing about the look
 		}
-		if n := d.count(m.name, ""); n > 0 {
+		dev := ""
+		if m.device == "mobile" { // tap size and sideways scrolling only matter on a phone; desktop buttons may be smaller
+			dev = "mobile"
+		}
+		if n := d.count(m.name, dev); n > 0 {
 			out = append(out, fmt.Sprintf("%s (%d found)", m.text, n))
 		}
 	}

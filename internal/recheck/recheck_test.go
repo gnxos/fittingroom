@@ -142,3 +142,15 @@ func TestGateListsGenericLookAndAccessibilityIssues(t *testing.T) {
 		t.Fatalf("a clean page should pass, got %v", issues)
 	}
 }
+
+func TestGateOnlyCountsSmallButtonsOnAPhone(t *testing.T) {
+	d := t.TempDir()
+	os.WriteFile(filepath.Join(d, "audit.json"), []byte(`{"home-desktop":{"icons":[],"buttons":[{"w":80,"h":30}]},"home-mobile":{"icons":[],"buttons":[{"w":120,"h":48}]}}`), 0o644)
+	if issues, _ := Gate(d); len(issues) != 0 {
+		t.Fatalf("a 30px desktop button must not fail the gate: %v", issues)
+	}
+	os.WriteFile(filepath.Join(d, "audit.json"), []byte(`{"home-desktop":{"icons":[]},"home-mobile":{"icons":[],"buttons":[{"w":120,"h":30}]}}`), 0o644)
+	if issues, _ := Gate(d); len(issues) != 1 || !strings.Contains(issues[0], "44px") {
+		t.Fatalf("a 30px phone button must fail the gate: %v", issues)
+	}
+}
