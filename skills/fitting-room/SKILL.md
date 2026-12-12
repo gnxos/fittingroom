@@ -12,8 +12,9 @@ The tool is the wrapper `bin/fitting-room` in the plugin folder (the folder that
 ## Show the board
 1. Run `fitting-room doctor` from the user's project and report anything missing.
 2. Run `fitting-room start --project .` once, in the foreground. Do not use background mode and do not pass `--port`. The command checks whether this project's board is already running:
-   - running: it prints `Fitting Room board: <url> (already running)`;
-   - not running: it starts the board detached, waits until it answers, and prints `Fitting Room board: <url> (started)`.
+   - running the current build: it prints `Fitting Room board: <url> (already running)`;
+   - running an older build (after a plugin update): it replaces it and prints `(restarted)`;
+   - not running: it starts the board detached, waits until it answers, and prints `(started)`.
 3. Tell the user that printed address and whether it was started or already running. That address is the only correct one; use it for any later check.
 4. To confirm, call `curl -s <url>api/status`. It returns JSON with the version and the project path.
 

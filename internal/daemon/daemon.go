@@ -3,9 +3,12 @@
 package daemon
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -21,7 +24,26 @@ type Info struct {
 	PID     int    `json:"pid"`
 	URL     string `json:"url"`
 	Project string `json:"project"`
+	Build   string `json:"build"` // identity of the binary that runs the board
 }
+
+// BuildID identifies a binary by its contents, so a board started from an older build can
+// be told apart from one started by the current build.
+func BuildID(exe string) string {
+	f, err := os.Open(exe)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return ""
+	}
+	return hex.EncodeToString(h.Sum(nil))[:16]
+}
+
+// Stale reports whether a running board was started by a different build than exe.
+func Stale(in Info, exe string) bool { return in.Build != BuildID(exe) }
 
 func dir(project string) string  { return filepath.Join(project, ".fitting-room") }
 func file(project string) string { return filepath.Join(dir(project), "server.json") }
@@ -101,33 +123,41 @@ func answers(in Info, project string) bool {
 }
 
 // Start returns the running board, or launches one detached from the caller and waits
-// until it answers. started is false when a board was already running.
-func Start(project, exe string, port int) (in Info, started bool, err error) {
+// until it answers. state says what happened: "started", "already running", or
+// "restarted" when the board was running an older build of the tool.
+func Start(project, exe string, port int) (in Info, state string, err error) {
+	state = "started"
 	if in, ok := Running(project); ok {
-		return in, false, nil
+		if !Stale(in, exe) {
+			return in, "already running", nil
+		}
+		if _, err := Stop(project); err != nil {
+			return Info{}, "", err
+		}
+		state = "restarted"
 	}
 	if _, err := datadir.Ensure(project); err != nil {
-		return Info{}, false, err
+		return Info{}, "", err
 	}
 	logf, err := os.OpenFile(filepath.Join(dir(project), "server.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 	if err != nil {
-		return Info{}, false, err
+		return Info{}, "", err
 	}
 	defer logf.Close()
 	cmd := exec.Command(exe, "serve", "--project", project, "--port", fmt.Sprint(port))
 	cmd.Stdout, cmd.Stderr = logf, logf
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	if err := cmd.Start(); err != nil {
-		return Info{}, false, err
+		return Info{}, "", err
 	}
 	_ = cmd.Process.Release()
 	for i := 0; i < 50; i++ {
 		time.Sleep(200 * time.Millisecond)
 		if in, ok := Running(project); ok {
-			return in, true, nil
+			return in, state, nil
 		}
 	}
-	return Info{}, false, fmt.Errorf("the board did not start; see %s", filepath.Join(dir(project), "server.log"))
+	return Info{}, "", fmt.Errorf("the board did not start; see %s", filepath.Join(dir(project), "server.log"))
 }
 
 // Stop ends this project's board. It reports whether one was running.

@@ -74,3 +74,23 @@ func TestRemoveOnlyOwnRecord(t *testing.T) {
 		t.Fatal("own record should be removed")
 	}
 }
+
+func TestStaleWhenTheBoardRunsAnotherBuild(t *testing.T) {
+	exe := filepath.Join(t.TempDir(), "tool")
+	if err := os.WriteFile(exe, []byte("build one"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	in := Info{Build: BuildID(exe)}
+	if Stale(in, exe) {
+		t.Fatal("a board started by this exact build is not stale")
+	}
+	if err := os.WriteFile(exe, []byte("build two"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if !Stale(in, exe) {
+		t.Fatal("after the binary changes, the running board is stale")
+	}
+	if !Stale(Info{}, exe) {
+		t.Fatal("a board with no recorded build (older tool) is stale")
+	}
+}

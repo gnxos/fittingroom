@@ -71,13 +71,9 @@ func main() {
 		if err != nil {
 			fatal(err)
 		}
-		in, started, err := daemon.Start(abs, exe, *port)
+		in, state, err := daemon.Start(abs, exe, *port)
 		if err != nil {
 			fatal(err)
-		}
-		state := "already running"
-		if started {
-			state = "started"
 		}
 		fmt.Printf("Fitting Room board: %s (%s)\n", in.URL, state)
 	case "detect":
@@ -181,13 +177,14 @@ func serve(project string, port int, open bool) error {
 	if err != nil {
 		return err
 	}
+	exe, _ := os.Executable()
 	s := server.New(abs, version)
 	l, err := s.Listen(port)
 	if err != nil {
 		return err
 	}
 	fmt.Printf("Fitting Room board: %s\n", s.URL())
-	if err := daemon.Write(abs, daemon.Info{PID: os.Getpid(), URL: s.URL(), Project: abs}); err != nil {
+	if err := daemon.Write(abs, daemon.Info{PID: os.Getpid(), URL: s.URL(), Project: abs, Build: daemon.BuildID(exe)}); err != nil {
 		return err
 	}
 	stop := make(chan os.Signal, 1)
