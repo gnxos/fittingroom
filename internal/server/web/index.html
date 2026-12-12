@@ -6,16 +6,20 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%233b4cc0%22/%3E%3Cpath d=%22M9 10h14v3H13v4h8v3h-8v4H9z%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <title>Fitting Room</title>
 <style>
-:root{--bg:#f6f5f1;--panel:#fff;--ink:#1b1b1a;--mute:#5d5b55;--line:#dcdad2;--ok:#1e7a46;--no:#a8321f;--accent:#2f4bd8}
+:root{--bg:#f6f5f1;--panel:#fff;--ink:#1b1b1a;--mute:#5d5b55;--line:#dcdad2;--ok:#1e7a46;--no:#a8321f;--accent:#2f4bd8;--paper:#fff;--scrim:#000a;--pin:#d33;--on-pin:#fff}
 @media (prefers-color-scheme:dark){:root{--bg:#14140f;--panel:#1d1d17;--ink:#ecebe4;--mute:#a8a69c;--line:#35342b;--ok:#5fcf8e;--no:#ff8a73;--accent:#8ea2ff}}
 *{box-sizing:border-box}
+html,body{overflow-x:clip}
+:where(a,button,summary,select,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pin{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:var(--pin);color:var(--on-pin);font-weight:700;font-size:13px;line-height:22px;text-align:center;pointer-events:none}
+.mock{width:100%;height:420px;border:1px solid var(--line);background:var(--paper)}
 @font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(/fonts/atkinson-400.woff2) format("woff2")}
 @font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(/fonts/atkinson-700.woff2) format("woff2")}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
 main{max-width:1700px;margin:0 auto;padding:24px 16px 48px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:20px;align-items:start}.layout.noreading{grid-template-columns:minmax(0,1fr)}
-#panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 14px 14px}.noreading #panel{display:none}
+#panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding:4px 0 14px}.noreading #panel{display:none}
 #panel .phead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg);padding-top:8px;z-index:1}#panel h2{margin:8px 0}
 .sec{margin:10px 0}.sec>summary{cursor:pointer;padding:8px 0;position:sticky;top:44px;background:var(--bg);z-index:1}.sec>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .about summary{cursor:pointer;margin:20px 0 8px}
@@ -30,15 +34,15 @@ code{overflow-wrap:anywhere}
 .bar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))}
 figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 figure button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
 figure img{display:block;width:100%;height:auto}
 figcaption{padding:6px 10px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);overflow-wrap:anywhere}
-.facts{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.facts{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
 .flag{display:inline-block;font-size:13px;padding:0 8px;border:1px solid var(--no);border-radius:999px;color:var(--no);margin:2px 4px 2px 0}
 dialog{border:0;padding:0;max-width:96vw;max-height:96vh;background:var(--panel);border-radius:8px}
-dialog::backdrop{background:#000a}
+dialog::backdrop{background:var(--scrim)}
 dialog img{display:block;max-width:92vw;max-height:88vh}
 dialog form{padding:8px;text-align:right}
 dialog button{font:inherit;padding:4px 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
@@ -54,6 +58,7 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
 </style>
 </head>
 <body>
+<noscript><p style="padding:16px">The board needs JavaScript to show your project.</p></noscript>
 <main>
   <div class="top"><div><h1>Fitting Room</h1><p class="mute" id="line">Connecting...</p></div>
     <button class="b main" id="toggle" aria-expanded="true" aria-controls="panel">Reading</button></div>
@@ -153,7 +158,7 @@ function draw() {
     (typeof claims === "undefined" ? [] : claims).filter(c => c.kind === "redesign").forEach(c => {
       const m = pinRe.exec(c.evidence || ""); if (!m || m[1] !== zoomFile) return;
       const d = document.createElement("span"); d.className = "pin"; d.title = c.text; d.textContent = "!";
-      d.style.cssText = `position:absolute;left:${m[2]}%;top:${m[3]}%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:#d33;color:#fff;font:700 13px/22px sans-serif;text-align:center;pointer-events:none`;
+      d.style.left = m[2] + "%"; d.style.top = m[3] + "%";
       $("zoom-wrap").appendChild(d);
     });
   }
@@ -212,7 +217,7 @@ function renderDesign() {
 function loadMap() { fetch("/api/map").then(r => r.json()).then(d => { $("map").innerHTML = d.map.length ? d.map.map(m => `<li><b>${esc(m.name)}</b> (${esc(m.devices.join(", "))}): ${esc(m.how)}${m.skipped ? ` <span class="tag low">skipped: ${esc(m.skipped)}</span>` : ""}</li>`).join("") : "<li class='mute'>No click-through screens yet. Capture with a flow to see how each screen is reached.</li>"; }); }
 function loadIdeas() {
   fetch("/api/features").then(r => r.json()).then(d => { $("features").innerHTML = d.features.length ? d.features.map(f => `<details><summary>${esc(f.title)}</summary><pre style="white-space:pre-wrap;font:inherit">${esc(f.text)}</pre></details>`).join("") : "<p class='mute'>None yet. Ask Claude to run <code>/fitting-room:redesign-feature</code> for a feature you mark.</p>"; });
-  fetch("/api/mockups").then(r => r.json()).then(d => { $("mockups").innerHTML = d.mockups.length ? d.mockups.map(n => `<figure><figcaption>${esc(n)}</figcaption><iframe src="/mockups/${encodeURIComponent(n)}.html" sandbox title="Mock-up ${esc(n)}" style="width:100%;height:420px;border:1px solid var(--line, #444);background:#fff"></iframe></figure>`).join("") : "<p class='mute'>None yet. Ask Claude to run <code>/fitting-room:redesign-screen</code> for a screen you marked.</p>"; });
+  fetch("/api/mockups").then(r => r.json()).then(d => { $("mockups").innerHTML = d.mockups.length ? d.mockups.map(n => `<figure><figcaption>${esc(n)}</figcaption><iframe src="/mockups/${encodeURIComponent(n)}.html" sandbox title="Mock-up ${esc(n)}" class="mock"></iframe></figure>`).join("") : "<p class='mute'>None yet. Ask Claude to run <code>/fitting-room:redesign-screen</code> for a screen you marked.</p>"; });
 }
 function loadApplied() { fetch("/api/applied").then(r => r.json()).then(d => {
   $("apply-box").hidden = !d.open; if (!d.open) return;
@@ -269,7 +274,8 @@ function drawReading() {
   };
   const open = claims.filter(c => c.status === "unreviewed").length, toFix = claims.filter(c => c.kind === "fix" && c.status === "open").length;
   const stale = claims.filter(c => (c.status === "kept" || c.status === "edited") && c.commit && head && c.commit !== head).length;
-  $("toggle").textContent = "Reading" + (toFix ? ` · ${toFix} to fix` : "") + (claims.some(c => c.kind === "redesign" && c.status === "open") ? ` · ${claims.filter(c => c.kind === "redesign" && c.status === "open").length} to redesign` : "") + (open ? ` · ${open} to check` : "");
+  const redo = claims.filter(c => c.kind === "redesign" && c.status === "open").length, parts = [toFix && `${toFix} to fix`, redo && `${redo} to redesign`, open && `${open} to check`].filter(Boolean);
+  $("toggle").textContent = "Reading" + (parts.length ? ` (${parts.join(", ")})` : "");
   box.innerHTML = (claims.some(c => c.kind !== "fix") ? `<div class="warn"><b>Check this before anything is designed.</b> This is what Claude understood from your app. It may have picked the wrong users or misread the design. Choose <b>Keep</b>, <b>Edit</b>, <b>Wrong</b> or <b>Not sure</b> on each point; only points you keep or edit count as facts.</div>
       ${stale ? `<div class="warn"><b>The app has changed since ${stale} confirmed point${stale === 1 ? "" : "s"} ${stale === 1 ? "was" : "were"} checked.</b> Skim ${stale === 1 ? "it" : "them"} and press <b>Still true</b> on each that holds. Nothing is changed for you.</div>` : ""}
       <div class="acts"><button class="b main" data-act="keepall" ${open ? "" : "disabled"}>Keep all ${open} unchecked</button><span class="mute">${claims.filter(c => c.status === "kept" || c.status === "edited").length} of ${claims.filter(c => c.kind !== "fix").length} confirmed</span></div>`
