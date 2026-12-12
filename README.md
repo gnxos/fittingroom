@@ -50,6 +50,10 @@ The board's Reading panel starts with **Fixes needed**. `fitting-room recheck` a
 
 The reading is documentation, not an exam: Claude does not interrupt with questions. It writes its best guesses as low-confidence assumptions, and you **Strike off** (or Edit) the ones that turn out wrong, whenever you know more.
 
+## Which tool when
+- **An app that already exists:** Fitting Room. It reads the running app, checks it, and proposes and applies changes to it.
+- **A brand-new page or site:** a design skill such as Hallmark, which deals a direction, picks a theme and builds the page. Fitting Room does not build new pages and does not run Hallmark for you; it tells you when to use it. Afterwards, point Fitting Room at the result to check it (`fitting-room antislop --base URL /page`).
+
 ## Design: marks, systems, mock-ups, records
 - **Fix it:** on a fix, **Ask Claude to fix this** queues it; `/fitting-room:fix` repairs the queued fixes and runs the recheck. A fix that still fails stays queued.
 - **Generic-look checks:** `/fitting-room:antislop` and the recheck look for signs of a machine-made design. `fitting-room antislop --base URL /page` checks any proposed page (add `--scope app` for a dense tool screen, which is exempt from the word budget, the 1920px container cap and the 1280 x 800 fold; add `--stamp` to require Hallmark's stamp as the first line of the CSS) (every mock-up must print `clean` before it is shown).
