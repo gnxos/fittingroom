@@ -42,6 +42,9 @@ Run `fitting-room ...` from the user's project folder (the plugin's `bin/` is on
    - **Capture found:** the screenshot count, the pages captured, and what `.fitting-room/audit.json` shows (font families, emoji used as icons, missing favicon, description or share image, console errors, sideways scrolling at phone width, controls with no visible focus). Only things the tool measured.
    - **My observations:** anything you noticed yourself from the screenshots or the project's code. Label it as your own reading.
 
+## Screens that need a special state
+A screen that only exists in a state your app is not in (the first-run setup page needs an empty database) cannot be reached by clicking. If I ask for it, I start a separate throwaway copy of the app on another port with an empty temporary database, capture it into a scratch folder, stop that copy by its pid, and put the PNGs in `.fitting-room/kept/`, named like captures (for example `flow-99-setup-desktop-light.png`). Every later capture copies `kept/` back into the screens. Never do this unless I ask, and never touch my real data.
+
 ## Which addresses are allowed
 Addresses on this machine or network: `localhost`, `127.0.0.1`, `*.localhost`, `*.test`, `*.local`, and private network addresses such as `192.168.x.x`. Both http and https work; self-signed certificates are accepted for these.
 

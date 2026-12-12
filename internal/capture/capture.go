@@ -247,6 +247,9 @@ func Run(ctx context.Context, o Options) (Result, error) {
 			audit["errors-"+v.device+"-"+scheme] = errs
 		}
 	}
+	if err := restoreKept(o.Out, dir); err != nil {
+		return res, err
+	}
 	data, err := json.MarshalIndent(audit, "", " ")
 	if err != nil {
 		return res, err
@@ -374,4 +377,21 @@ func clip(ctx context.Context, file string, y, w, h float64) error {
 		return err
 	}
 	return os.WriteFile(file, buf, 0o644)
+}
+
+// restoreKept copies screenshots from <out>/kept into the screens folder after a capture, so screens
+// that cannot be reached by clicking (a first-run setup page, which needs an empty database) survive
+// the next capture. The files must be named like captures, for example flow-99-setup-desktop-light.png.
+func restoreKept(out, screens string) error {
+	files, _ := filepath.Glob(filepath.Join(out, "kept", "*.png"))
+	for _, f := range files {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(screens, filepath.Base(f)), data, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
 }

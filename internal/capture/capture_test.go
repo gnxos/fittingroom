@@ -260,3 +260,17 @@ func TestExtraCSSIsInjectedIntoEveryPage(t *testing.T) {
 		t.Fatalf("the audit should see the injected font:\n%s", data)
 	}
 }
+
+func TestKeptScreensSurviveACapture(t *testing.T) {
+	out := t.TempDir()
+	screens := filepath.Join(out, "screens")
+	os.MkdirAll(screens, 0o755)
+	os.MkdirAll(filepath.Join(out, "kept"), 0o755)
+	os.WriteFile(filepath.Join(out, "kept", "flow-99-setup-desktop-light.png"), []byte("kept"), 0o644)
+	if err := restoreKept(out, screens); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(screens, "flow-99-setup-desktop-light.png")); string(got) != "kept" {
+		t.Fatalf("kept screen not restored: %q", got)
+	}
+}
