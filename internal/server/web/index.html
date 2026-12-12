@@ -20,6 +20,13 @@ html,body{overflow-x:clip}
 :where(a,button,summary,select,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pin{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:var(--pin);color:var(--on-pin);font-weight:700;font-size:13px;line-height:22px;text-align:center;pointer-events:none}
 .mockgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:16px;margin-top:8px}
+.steps{display:flex;gap:4px;flex-wrap:wrap}
+.stepbtn{font:inherit;color:var(--ink);background:none;border:1px solid transparent;border-radius:8px;padding:8px 16px;cursor:pointer}
+.stepbtn[aria-current=true]{background:var(--panel);border-color:var(--line);font-weight:700}
+.work{border:1px solid var(--accent);border-radius:8px;padding:12px 16px;margin:12px 0;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.work[hidden]{display:none}
+.doit{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.field{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tile{margin:0;padding:0;background:none;border:0;border-radius:0}.tile figcaption{padding:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .tile figcaption button.b{display:inline-block;width:auto;padding:4px 12px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
 .view{position:relative;overflow:hidden;border:1px solid var(--line);background:var(--paper)}
@@ -76,25 +83,49 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
 <main>
   <div class="top"><div><h1>Fitting Room</h1><p class="mute" id="line">Connecting…</p></div>
     <button class="b main" id="toggle" aria-expanded="true" aria-controls="panel">Reading</button></div>
+  <nav class="steps" aria-label="Design steps"><button class="stepbtn" data-go="understand">1 Understand</button><button class="stepbtn" data-go="tell">2 Tell Claude</button><button class="stepbtn" data-go="options">3 Looks</button><button class="stepbtn" data-go="apply">4 Apply</button></nav>
+  <div class="work" id="work" role="status" aria-live="polite" hidden></div>
   <div class="layout" id="layout">
     <div>
+      <div class="stepbox" data-step="understand">
       <div class="warn" id="next" hidden></div>
       <div class="warn" id="chgBanner" hidden></div>
+      <div class="doit"><button class="b" data-job="read">Read the app again</button><button class="b" data-job="recheck">Check the app again</button><button class="b" data-job="suggest">Suggest improvements</button></div>
       <h2 style="margin-top:12px">Screens</h2>
       <div id="screens"></div>
       <div id="skipped" hidden><h2>Screens that could not be captured</h2><div class="card" id="skipped-list"></div></div>
       <div id="facts-wrap" hidden><h2>What the audit found</h2><div class="facts" id="facts"></div></div>
-      <details class="about" id="apply-box" hidden><summary>Changes on a branch</summary><div id="applied"></div></details>
       <details class="about" id="chg-box"><summary>What changed since the last capture</summary><div id="changed"></div></details>
-      <details class="about" id="feat-box"><summary>Feature redesigns</summary><div id="features"></div></details>
-      <details class="about" id="mock-box" open><summary>Screen mock-ups</summary><div id="mockups"></div></details>
       <details class="about" id="log-box"><summary>What was read on each screen</summary><div id="readlog"></div></details>
       <details class="about" id="map-box"><summary>How you reach each screen</summary><ul id="map"></ul></details>
-      <details class="about" id="design-box"><summary>Design systems</summary><div id="design"></div></details>
+      </div>
+      <div class="stepbox" data-step="tell" hidden>
+        <h2>Tell Claude what you want</h2>
+        <p class="mute">Say it in your own words: what is wrong, what matters most, how it should feel. Claude reads this, and any drawings you make on a screenshot, when it builds looks.</p>
+        <label for="intent"><b>What I want</b></label>
+        <textarea id="intent" rows="8" placeholder="For example: the schedule should be the main thing on this screen, and it should feel calm."></textarea>
+        <div class="doit"><button class="b main" id="intent-save">Save</button><span class="mute" id="intent-status"></span><button class="b" data-go="options">Next: build looks</button></div>
       <details class="about" id="brief-box"><summary>Design brief</summary><p class="mute">Drafted from the points you confirmed and the screens you marked. Ask Claude in chat to change it, or run <code>/fitting-room:brief</code>.</p><pre id="brief" style="white-space:pre-wrap;font:inherit"></pre></details>
+      </div>
+      <div class="stepbox" data-step="options" hidden>
+        <h2>Build looks</h2>
+        <div class="card" id="build">
+          <div class="field"><label for="b-screen">Screen</label><select id="b-screen"></select><label for="b-style">Style</label><select id="b-style"></select><button class="b main" id="b-go">Build looks</button></div>
+          <p class="mute" id="b-note">Claude builds the looks from your words and drawings. A style that is not installed yet is installed the first time you use it.</p>
+        </div>
+        <details class="about" id="mock-box" open><summary>Looks</summary><div id="mockups"></div></details>
+        <details class="about" id="feat-box"><summary>Feature redesigns</summary><div id="features"></div></details>
+        <details class="about" id="design-box"><summary>Design systems</summary><div id="design"></div></details>
+      </div>
+      <div class="stepbox" data-step="apply" hidden>
+        <h2>Put it in your project</h2>
+        <div class="card"><p id="apply-chosen" class="mute">Choose a look first (step 3).</p><button class="b main" id="apply-go" disabled>Apply to my project</button>
+          <p class="mute">Claude edits your files on a new git branch. Your current branch stays as it is, and you decide whether to merge it.</p></div>
+        <details class="about" id="apply-box" hidden open><summary>Changes on a branch</summary><div id="applied"></div></details>
       <details class="about"><summary>About this run</summary>
         <div class="card" id="info" hidden></div>
         <div class="card" id="checks" hidden style="margin-top:12px"></div></details>
+      </div>
     </div>
     <aside id="panel" aria-label="Reading">
       <div class="phead"><h2>Reading</h2><button class="b" id="panel-close" aria-label="Hide the reading">Hide</button></div>
@@ -126,7 +157,7 @@ loadStatus();
 window.addEventListener("focus", loadStatus); // the app may have changed while this tab was in the background
 
 function load() {
-  fetch("/api/screens").then(r => r.json()).then(d => { data = d; if (!pages().includes(filter.page)) { filter.page = pages()[0] || ""; fitFilters(); } draw(); });
+  fetch("/api/screens").then(r => r.json()).then(d => { data = d; if (!pages().includes(filter.page)) { filter.page = pages()[0] || ""; fitFilters(); } draw(); fillScreens(); });
 }
 const pages = () => [...new Set(data.screens.map(s => s.page))];
 // A page may exist only on phone or only in dark: move the filters to something it has.
@@ -207,8 +238,8 @@ load();
 /* ---- Reading: what Claude believes about the users and the design, for the user to check ---- */
 let claims = [], editing = null;
 const typing = () => /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || "");
-async function send(path, body) {
-  const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json", "X-FR-Token": TOKEN}, body: JSON.stringify(body)});
+async function send(path, body, method = "POST") {
+  const r = await fetch(path, {method, headers: {"Content-Type": "application/json", "X-FR-Token": TOKEN}, body: JSON.stringify(body)});
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || "something went wrong");
   return j;
@@ -265,7 +296,7 @@ function loadLog() { fetch("/api/readlog").then(r => r.json()).then(d => { $("re
 function loadBrief() { fetch("/api/brief").then(r => r.json()).then(d => { const el = $("brief"); if (el.textContent !== d.brief) el.textContent = d.brief; }); }
 function loadClaims() {
   loadBrief(); loadDesign(); loadMap(); loadChanged(); loadLog(); loadApplied();
-  fetch("/api/claims").then(r => r.json()).then(d => { claims = d.claims; loadIdeas(); if (!typing()) drawReading(); });
+  fetch("/api/claims").then(r => r.json()).then(d => { claims = d.claims; loadIdeas(); updateApply(); if (!typing()) drawReading(); });
   fetch("/api/next").then(r => r.json()).then(n => {
     const box = $("next");
     box.hidden = false;
@@ -331,6 +362,66 @@ $("reading").addEventListener("click", async e => {
 });
 loadClaims();
 setInterval(() => { if (!typing()) loadClaims(); }, 3000);
+
+// ---- steps, work bar and the buttons that start Claude ----
+const STEPS = ["understand", "tell", "options", "apply"];
+function showStep(n) {
+  if (!STEPS.includes(n)) n = "understand";
+  document.querySelectorAll(".stepbox").forEach(e => { e.hidden = e.dataset.step !== n; });
+  document.querySelectorAll(".stepbtn").forEach(b => b.setAttribute("aria-current", b.dataset.go === n ? "true" : "false"));
+  try { history.replaceState(null, "", "#" + n); } catch (e) { /* the address bar is not essential */ }
+}
+document.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => showStep(b.dataset.go); });
+showStep(location.hash.slice(1));
+
+let lastJob = null, dismissed = "";
+function refreshAll() { loadStatus(); load(); loadClaims(); loadStyles(); }
+async function pollJobs() {
+  let d; try { d = await (await fetch("/api/jobs")).json(); } catch (e) { return; }
+  const j = d.current, box = $("work");
+  if (lastJob && lastJob.status === "running" && (!j || j.id !== lastJob.id || j.status !== "running")) refreshAll();
+  lastJob = j;
+  if (!j || (j.status !== "running" && dismissed === j.id)) { box.hidden = true; return; }
+  box.hidden = false;
+  const secs = Math.max(0, Math.round(Date.now() / 1000 - j.started));
+  const cost = j.costUsd ? `, about $${j.costUsd.toFixed(2)}` : "";
+  if (j.status === "running") box.innerHTML = `<b>Claude is working: ${esc(j.title)}</b><span class="mute">${esc(j.activity || "")}, ${secs}s</span><button class="b" id="cancel-job">Cancel</button>`;
+  else box.innerHTML = `<b>${j.status === "done" ? "Done" : j.status === "cancelled" ? "Stopped" : "That did not work"}: ${esc(j.title)}</b><span class="mute">${esc(j.status === "failed" ? j.error : (j.summary || "").slice(0, 240))}${cost}</span><button class="b" id="dismiss-job">Dismiss</button>`;
+  const c = $("cancel-job"); if (c) c.onclick = async () => { try { await send("/api/jobs/" + j.id + "/cancel", {}); pollJobs(); } catch (e) { alert(e.message); } };
+  const x = $("dismiss-job"); if (x) x.onclick = () => { dismissed = j.id; box.hidden = true; };
+}
+async function runJob(kind, extra) { try { await send("/api/jobs", {kind, ...extra}); pollJobs(); } catch (e) { alert(e.message); } }
+document.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => runJob(b.dataset.job, {}); });
+setInterval(pollJobs, 2500); pollJobs();
+
+// Tell Claude: the words are saved where Claude reads them.
+fetch("/api/intent").then(r => r.json()).then(d => { $("intent").value = d.text || ""; });
+async function saveIntent() { try { await send("/api/intent", {text: $("intent").value}, "PUT"); $("intent-status").textContent = "Saved."; } catch (e) { $("intent-status").textContent = e.message; } }
+$("intent-save").onclick = saveIntent; $("intent").onblur = saveIntent; $("intent").oninput = () => { $("intent-status").textContent = ""; };
+
+// Build looks: pick a screen and a style, then Claude builds them.
+function loadStyles() {
+  fetch("/api/styles").then(r => r.json()).then(d => {
+    const cur = $("b-style").value;
+    $("b-style").innerHTML = `<option value="">Hallmark (default)</option>` + d.styles.filter(s => s.name !== "hallmark").map(s => `<option value="${esc(s.name)}">${esc(s.name)}${s.installed ? "" : " (installs on first use)"}</option>`).join("") + `<option value="compare">Compare all five</option>`;
+    $("b-style").value = cur;
+  });
+}
+function fillScreens() {
+  const sc = $("b-screen"), cur = sc.value;
+  sc.innerHTML = `<option value="">The screens I marked</option>` + pages().map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+  sc.value = cur;
+}
+$("b-go").onclick = async () => { await saveIntent(); runJob("redesign", {screen: $("b-screen").value, style: $("b-style").value}); };
+loadStyles();
+
+// Apply: only after the person confirms that Claude may edit their project.
+function updateApply() {
+  const pick = claims.filter(c => c.kind === "redesign" && /^mockup: /.test(c.evidence || "") && c.status !== "done").pop();
+  $("apply-chosen").textContent = pick ? pick.text : "Choose a look first (step 3).";
+  $("apply-go").disabled = !pick;
+}
+$("apply-go").onclick = () => { if (confirm("Claude will edit your project's files on a new git branch. Your current branch stays as it is, and nothing is merged or pushed. Continue?")) runJob("apply", {confirm: true}); };
 </script>
 </body>
 </html>

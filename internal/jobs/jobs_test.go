@@ -1,0 +1,142 @@
+package jobs
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// fake is a stand-in for the claude tool: it records its arguments and behaves as FAKE_MODE says.
+func fake(t *testing.T) (claude, argsFile string) {
+	t.Helper()
+	d := t.TempDir()
+	argsFile = filepath.Join(d, "args.txt")
+	claude = filepath.Join(d, "claude")
+	script := `#!/bin/sh
+printf '%s\n' "$@" > "` + argsFile + `"
+case "$FAKE_MODE" in
+sleep) sleep 30 ;;
+fail) echo "boom" >&2; exit 1 ;;
+*)
+echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Write","input":{"file_path":".fitting-room/mockups/home.html"}}]}}'
+echo '{"type":"result","result":"All done.","total_cost_usd":0.12,"is_error":false}'
+;;
+esac
+`
+	if err := os.WriteFile(claude, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return claude, argsFile
+}
+
+func wait(t *testing.T, r *Runner, want string) Job {
+	t.Helper()
+	for i := 0; i < 200; i++ {
+		if j := r.Current(); j != nil && j.Status == want {
+			return *j
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	t.Fatalf("job never reached %q: %+v", want, r.Current())
+	return Job{}
+}
+
+func TestJobRunsAndReportsActivityResultAndCost(t *testing.T) {
+	claude, argsFile := fake(t)
+	r := &Runner{Project: t.TempDir(), Claude: claude}
+	if _, err := r.Start(Request{Kind: "redesign", Screen: "home", Style: "taste-skill"}); err != nil {
+		t.Fatal(err)
+	}
+	j := wait(t, r, "done")
+	if j.Summary != "All done." || j.CostUSD != 0.12 || !strings.Contains(j.Activity, "mockups/home.html") {
+		t.Fatalf("job not folded from the stream: %+v", j)
+	}
+	args, _ := os.ReadFile(argsFile)
+	for _, want := range []string{"/fitting-room:redesign-screen home taste-skill", "Write(.fitting-room/**)", "Bash(fitting-room:*)", "stream-json"} {
+		if !strings.Contains(string(args), want) {
+			t.Errorf("claude was not given %q:\n%s", want, args)
+		}
+	}
+	for _, line := range strings.Split(string(args), "\n") {
+		if line == "Write" || line == "Edit" || line == "Bash" {
+			t.Errorf("a redesign must not get unrestricted %s", line)
+		}
+	}
+	if got := r.Recent(5); len(got) != 1 || got[0].Status != "done" {
+		t.Errorf("job not saved: %+v", got)
+	}
+}
+
+func TestOnlyOneJobAtATimeAndCancelStopsIt(t *testing.T) {
+	claude, _ := fake(t)
+	t.Setenv("FAKE_MODE", "sleep")
+	r := &Runner{Project: t.TempDir(), Claude: claude}
+	j, err := r.Start(Request{Kind: "recheck"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Start(Request{Kind: "read"}); err != ErrBusy {
+		t.Fatalf("a second job must be refused, got %v", err)
+	}
+	if err := r.Cancel(j.ID); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, r, "cancelled")
+	if _, err := r.Start(Request{Kind: "read"}); err != nil {
+		t.Fatalf("a new job must start after a cancel: %v", err)
+	}
+	r.Cancel(r.Current().ID)
+}
+
+func TestFailureIsReported(t *testing.T) {
+	claude, _ := fake(t)
+	t.Setenv("FAKE_MODE", "fail")
+	r := &Runner{Project: t.TempDir(), Claude: claude}
+	r.Start(Request{Kind: "recheck"})
+	if j := wait(t, r, "failed"); j.Err == "" {
+		t.Fatalf("a failed job must say why: %+v", j)
+	}
+}
+
+func TestRequestsAreValidated(t *testing.T) {
+	claude, argsFile := fake(t)
+	r := &Runner{Project: t.TempDir(), Claude: claude}
+	for _, q := range []Request{
+		{Kind: "rm-rf"},
+		{Kind: "redesign", Screen: "../../etc"},
+		{Kind: "redesign", Screen: "home; rm -rf ~"},
+		{Kind: "redesign", Style: "not-a-style"},
+		{Kind: "apply"}, // not confirmed
+	} {
+		if _, err := r.Start(q); err == nil {
+			t.Errorf("%+v must be refused", q)
+		}
+	}
+	if _, err := os.Stat(argsFile); err == nil {
+		t.Error("a refused request must not start claude")
+	}
+}
+
+func TestApplyNeedsConfirmAndMayEditTheProject(t *testing.T) {
+	claude, argsFile := fake(t)
+	r := &Runner{Project: t.TempDir(), Claude: claude}
+	if _, err := r.Start(Request{Kind: "apply", Confirm: true}); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, r, "done")
+	args, _ := os.ReadFile(argsFile)
+	if !strings.Contains("\n"+string(args), "\nWrite\n") || !strings.Contains(string(args), "Bash(git:*)") {
+		t.Errorf("an apply needs to edit the project and use git:\n%s", args)
+	}
+}
+
+func TestMissingClaudeIsSaidClearly(t *testing.T) {
+	r := &Runner{Project: t.TempDir(), Claude: ""}
+	t.Setenv("PATH", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	if _, err := r.Start(Request{Kind: "recheck"}); err != ErrNoClaude {
+		t.Skipf("claude exists in a fallback location here: %v", err)
+	}
+}

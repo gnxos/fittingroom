@@ -12,10 +12,12 @@ import (
 	"net/http"
 	"os/exec"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gnxos/fittingroom/internal/claims"
 	"github.com/gnxos/fittingroom/internal/doctor"
+	"github.com/gnxos/fittingroom/internal/jobs"
 	"github.com/gnxos/fittingroom/internal/readlog"
 	"github.com/gnxos/fittingroom/internal/status"
 )
@@ -34,6 +36,9 @@ type Server struct {
 	Version string
 	port    int
 	token   string // required on every change, known only to the page this server serves
+	// Jobs runs Claude for the board; tests may set it, otherwise one is made for the project on first use.
+	Jobs     *jobs.Runner
+	jobsOnce sync.Once
 }
 
 // New returns a server for a project directory.
@@ -102,6 +107,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/readlog", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"log": readlog.List(s.Project), "pending": readlog.Pending(s.Project)})
 	})
+	mux.HandleFunc("POST /api/jobs", s.startJob)
+	mux.HandleFunc("GET /api/jobs", s.listJobs)
+	mux.HandleFunc("POST /api/jobs/{id}/cancel", s.cancelJob)
+	mux.HandleFunc("GET /api/styles", s.stylesAPI)
+	mux.HandleFunc("GET /api/intent", s.getIntent)
+	mux.HandleFunc("PUT /api/intent", s.putIntent)
 	mux.HandleFunc("GET /api/changed", s.changedAPI)
 	mux.HandleFunc("GET /api/applied", s.appliedAPI)
 	mux.HandleFunc("GET /snapshots/{snap}/{file}", s.snapshotFile)

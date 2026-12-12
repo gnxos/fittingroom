@@ -1,0 +1,336 @@
+// Package jobs lets the board run Claude Code for the user: a click starts one fixed kind of job, the board shows
+// what Claude is doing, and the user can cancel it. Jobs run on the user's own machine with their own Claude login.
+// A job may write only inside .fitting-room/ unless it is an apply, which the user must confirm.
+package jobs
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/gnxos/fittingroom/internal/datadir"
+	"github.com/gnxos/fittingroom/internal/styles"
+)
+
+// Job is one run, saved to .fitting-room/jobs/<id>.json so the board can show it after a restart.
+type Job struct {
+	ID       string  `json:"id"`
+	Kind     string  `json:"kind"`
+	Title    string  `json:"title"`
+	Status   string  `json:"status"` // running, done, failed or cancelled
+	Started  int64   `json:"started"`
+	Ended    int64   `json:"ended,omitempty"`
+	Activity string  `json:"activity,omitempty"` // the latest thing Claude did, in a few words
+	Summary  string  `json:"summary,omitempty"`  // Claude's closing message
+	CostUSD  float64 `json:"costUsd,omitempty"`
+	Err      string  `json:"error,omitempty"`
+}
+
+// Request says what to run. Every field is checked before anything starts.
+type Request struct {
+	Kind    string `json:"kind"`
+	Screen  string `json:"screen"`  // for a redesign: the screen name; empty uses the marked screens
+	Style   string `json:"style"`   // for a redesign: a style name, "compare", or empty for the default
+	Confirm bool   `json:"confirm"` // required for an apply, which changes the user's project
+}
+
+var (
+	// ErrBusy means a job is already running; the board runs one at a time so two Claudes never edit the same files.
+	ErrBusy = errors.New("a job is already running")
+	// ErrNoClaude means the Claude Code command-line tool was not found.
+	ErrNoClaude = errors.New("Claude Code was not found on this machine (the `claude` command)")
+
+	screenRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._ -]{0,80}$`)
+	kinds    = map[string]string{"redesign": "Build looks", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Check the app again", "suggest": "Suggest improvements", "fix": "Repair the queued fixes", "apply": "Apply the chosen look to my project"}
+)
+
+// Runner runs jobs for one project.
+type Runner struct {
+	Project string
+	Claude  string // path to the claude tool; found on PATH when empty
+	Timeout time.Duration
+
+	mu  sync.Mutex
+	cur *run
+}
+
+type run struct {
+	job    Job
+	cancel context.CancelFunc
+	cmd    *exec.Cmd
+	killed bool
+}
+
+func dir(project string) string { return filepath.Join(datadir.Path(project), "jobs") }
+
+func (r *Runner) claudePath() (string, error) {
+	if r.Claude != "" {
+		return r.Claude, nil
+	}
+	if p, err := exec.LookPath("claude"); err == nil {
+		return p, nil
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		for _, p := range []string{filepath.Join(home, ".local", "bin", "claude"), "/opt/homebrew/bin/claude", "/usr/local/bin/claude"} {
+			if _, err := os.Stat(p); err == nil {
+				return p, nil
+			}
+		}
+	}
+	return "", ErrNoClaude
+}
+
+// prompt turns a validated request into the text Claude is given and the tools it may use.
+func prompt(project string, q Request) (title, text string, tools []string, err error) {
+	title, ok := kinds[q.Kind]
+	if !ok {
+		return "", "", nil, fmt.Errorf("unknown job %q", q.Kind)
+	}
+	if q.Screen != "" && !screenRe.MatchString(q.Screen) {
+		return "", "", nil, fmt.Errorf("not a screen name: %q", q.Screen)
+	}
+	if q.Style != "" && q.Style != "compare" {
+		all, _ := styles.Registry()
+		found := false
+		for _, s := range all {
+			found = found || s.Name == q.Style
+		}
+		if !found {
+			return "", "", nil, fmt.Errorf("no style named %q", q.Style)
+		}
+	}
+	// Claude may run only fitting-room, read files, and write inside .fitting-room: nothing else, no prompts.
+	tools = []string{"Bash(fitting-room:*)", "Read", "Glob", "Grep", "Write(.fitting-room/**)", "Edit(.fitting-room/**)"}
+	notes := " My words are in .fitting-room/intent.md and my drawings are pictures in .fitting-room/annotations/; read them first if they exist."
+	switch q.Kind {
+	case "redesign":
+		args := strings.TrimSpace(q.Screen + " " + q.Style)
+		text = "/fitting-room:redesign-screen " + args + "." + notes
+	case "understand":
+		text = "/fitting-room:understand." + notes
+	case "read":
+		text = "/fitting-room:read-app"
+	case "recheck":
+		text = "/fitting-room:recheck"
+	case "suggest":
+		text = "/fitting-room:suggest"
+	case "fix":
+		text = "/fitting-room:fix"
+		tools = append(tools[:len(tools):len(tools)], "Write", "Edit", "Bash(git:*)")
+	case "apply":
+		if !q.Confirm {
+			return "", "", nil, errors.New("applying changes your project: confirm it first")
+		}
+		text = "/fitting-room:apply. I confirmed in the board that you may edit my project on a new git branch."
+		tools = []string{"Bash(fitting-room:*)", "Bash(git:*)", "Bash(npm test:*)", "Bash(go test:*)", "Bash(pytest:*)", "Bash(make test:*)", "Read", "Glob", "Grep", "Write", "Edit"}
+	}
+	return title, text, tools, nil
+}
+
+// Start begins a job in the background.
+func (r *Runner) Start(q Request) (Job, error) {
+	title, text, tools, err := prompt(r.Project, q)
+	if err != nil {
+		return Job{}, err
+	}
+	claude, err := r.claudePath()
+	if err != nil {
+		return Job{}, err
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.cur != nil && r.cur.job.Status == "running" {
+		return Job{}, ErrBusy
+	}
+	if _, err := datadir.Ensure(r.Project); err != nil {
+		return Job{}, err
+	}
+	if err := os.MkdirAll(dir(r.Project), 0o755); err != nil {
+		return Job{}, err
+	}
+	timeout := r.Timeout
+	if timeout == 0 {
+		timeout = 25 * time.Minute
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	id := fmt.Sprintf("%d", time.Now().UnixMilli())
+	args := []string{"-p", text, "--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits", "--allowedTools"}
+	args = append(args, tools...)
+	cmd := exec.CommandContext(ctx, claude, args...)
+	cmd.Dir = r.Project
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) } // the whole group, so no stray child keeps writing
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		cancel()
+		return Job{}, err
+	}
+	logf, _ := os.Create(filepath.Join(dir(r.Project), id+".log"))
+	cmd.Stderr = logf
+	if err := cmd.Start(); err != nil {
+		cancel()
+		return Job{}, err
+	}
+	rn := &run{job: Job{ID: id, Kind: q.Kind, Title: title, Status: "running", Started: time.Now().Unix(), Activity: "Starting"}, cancel: cancel, cmd: cmd}
+	r.cur = rn
+	r.save(rn.job)
+	go r.watch(rn, stdout, logf)
+	return rn.job, nil
+}
+
+// watch reads Claude's stream, keeps the job's latest activity, and records how it ended.
+func (r *Runner) watch(rn *run, stdout io.Reader, logf *os.File) {
+	defer logf.Close()
+	sc := bufio.NewScanner(stdout)
+	sc.Buffer(make([]byte, 1<<20), 8<<20)
+	var written int64
+	for sc.Scan() {
+		line := sc.Bytes()
+		if written += int64(len(line)); written < 5<<20 {
+			_, _ = logf.Write(append(line, '\n'))
+		}
+		r.apply(rn, line)
+	}
+	err := rn.cmd.Wait()
+	rn.cancel()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	rn.job.Ended = time.Now().Unix()
+	switch {
+	case rn.killed:
+		rn.job.Status = "cancelled"
+	case err != nil && rn.job.Status == "running":
+		rn.job.Status, rn.job.Err = "failed", err.Error()
+	case rn.job.Status == "running":
+		rn.job.Status = "done"
+	}
+	r.save(rn.job)
+}
+
+// apply folds one stream event into the job.
+func (r *Runner) apply(rn *run, line []byte) {
+	var ev struct {
+		Type    string  `json:"type"`
+		Result  string  `json:"result"`
+		IsError bool    `json:"is_error"`
+		Cost    float64 `json:"total_cost_usd"`
+		Message struct {
+			Content []struct {
+				Type  string `json:"type"`
+				Name  string `json:"name"`
+				Text  string `json:"text"`
+				Input struct {
+					FilePath    string `json:"file_path"`
+					Command     string `json:"command"`
+					Description string `json:"description"`
+				} `json:"input"`
+			} `json:"content"`
+		} `json:"message"`
+	}
+	if json.Unmarshal(line, &ev) != nil {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	switch ev.Type {
+	case "assistant":
+		for _, c := range ev.Message.Content {
+			switch c.Type {
+			case "tool_use":
+				what := c.Input.FilePath
+				if what == "" {
+					what = c.Input.Description
+				}
+				if what == "" {
+					what = c.Input.Command
+				}
+				rn.job.Activity = short(c.Name + ": " + what)
+			case "text":
+				if t := strings.TrimSpace(c.Text); t != "" {
+					rn.job.Activity = short(t)
+				}
+			}
+		}
+	case "result":
+		rn.job.Summary, rn.job.CostUSD = ev.Result, ev.Cost
+		if ev.IsError {
+			rn.job.Status, rn.job.Err = "failed", short(ev.Result)
+		}
+	default:
+		return
+	}
+	r.save(rn.job)
+}
+
+func short(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if len(s) > 110 {
+		s = s[:107] + "..."
+	}
+	return s
+}
+
+func (r *Runner) save(j Job) {
+	b, _ := json.Marshal(j)
+	_ = os.WriteFile(filepath.Join(dir(r.Project), j.ID+".json"), b, 0o644)
+}
+
+// Cancel stops the running job.
+func (r *Runner) Cancel(id string) error {
+	r.mu.Lock()
+	rn := r.cur
+	if rn == nil || rn.job.ID != id || rn.job.Status != "running" {
+		r.mu.Unlock()
+		return errors.New("that job is not running")
+	}
+	rn.killed = true
+	r.mu.Unlock()
+	rn.cancel()
+	return nil
+}
+
+// Current is the running job, or the last one that ran in this session.
+func (r *Runner) Current() *Job {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.cur == nil {
+		return nil
+	}
+	j := r.cur.job
+	return &j
+}
+
+// Recent lists the latest saved jobs, newest first.
+func (r *Runner) Recent(n int) []Job {
+	files, _ := filepath.Glob(filepath.Join(dir(r.Project), "*.json"))
+	sort.Sort(sort.Reverse(sort.StringSlice(files)))
+	out := []Job{}
+	for _, f := range files {
+		if len(out) == n {
+			break
+		}
+		var j Job
+		if b, err := os.ReadFile(f); err == nil && json.Unmarshal(b, &j) == nil {
+			r.mu.Lock()
+			live := r.cur != nil && r.cur.job.ID == j.ID
+			r.mu.Unlock()
+			if j.Status == "running" && !live { // the board was restarted while it ran
+				j.Status, j.Err = "failed", "interrupted: the board was restarted"
+			}
+			out = append(out, j)
+		}
+	}
+	return out
+}
