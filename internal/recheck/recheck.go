@@ -17,21 +17,28 @@ import (
 )
 
 type page struct {
-	NoFocus       int    `json:"noFocus"`
-	LowContrast   int    `json:"lowContrast"`
-	TinyText      int    `json:"tinyText"`
-	Unlabelled    int    `json:"unlabelled"`
-	HeadingSkips  int    `json:"headingSkips"`
-	SlopGradient  int    `json:"slopGradient"`
-	SlopRounding  int    `json:"slopRounding"`
-	SlopFonts     int    `json:"slopFonts"`
-	TransitionAll int    `json:"transitionAll"`
-	TrackedCaps   int    `json:"trackedCaps"`
-	MiddleDots    int    `json:"middleDots"`
-	NoClip        int    `json:"noClip"`
-	Text          string `json:"text"`
-	OverflowX     int    `json:"overflowX"`
-	Imgs          []struct {
+	NoFocus         int    `json:"noFocus"`
+	LowContrast     int    `json:"lowContrast"`
+	TinyText        int    `json:"tinyText"`
+	Unlabelled      int    `json:"unlabelled"`
+	HeadingSkips    int    `json:"headingSkips"`
+	SlopGradient    int    `json:"slopGradient"`
+	SlopRounding    int    `json:"slopRounding"`
+	SlopFonts       int    `json:"slopFonts"`
+	TransitionAll   int    `json:"transitionAll"`
+	TrackedCaps     int    `json:"trackedCaps"`
+	MiddleDots      int    `json:"middleDots"`
+	NoClip          int    `json:"noClip"`
+	LiteralColours  int    `json:"literalColours"`
+	LiteralFonts    int    `json:"literalFonts"`
+	GridNoMin       int    `json:"gridNoMin"`
+	NoReducedMotion int    `json:"noReducedMotion"`
+	ItalicHeading   int    `json:"italicHeading"`
+	CardInCard      int    `json:"cardInCard"`
+	Arrows          int    `json:"arrows"`
+	Text            string `json:"text"`
+	OverflowX       int    `json:"overflowX"`
+	Imgs            []struct {
 		Broken bool `json:"broken"`
 	} `json:"imgs"`
 	Buttons []struct{ W, H int } `json:"buttons"`
@@ -59,6 +66,12 @@ var metrics = []struct{ name, device, text string }{
 	{"trackedCaps", "desktop", "Labels are set in spaced-out capitals, a stock look; use plain sentence case."},
 	{"middleDots", "desktop", "Text strings are joined with middle dots (for example \"Reading · 2 to check\"); use words or parentheses."},
 	{"noClip", "desktop", "The page does not clip sideways overflow on the page and body (overflow-x: clip), so one wide element can make the whole page scroll."},
+	{"literalColours", "desktop", "Colours are written straight into rules instead of coming from named tokens (CSS variables), so the palette cannot be changed in one place."},
+	{"literalFonts", "desktop", "Fonts are written straight into rules instead of coming from a token, so the typeface cannot be changed in one place."},
+	{"gridNoMin", "desktop", "A grid uses bare fr tracks; use minmax(0, 1fr) so a wide picture or word cannot push the page sideways."},
+	{"noReducedMotion", "desktop", "The page animates but has no prefers-reduced-motion rule for people who turn motion off."},
+	{"italicHeading", "desktop", "A heading sets one word in italics inside roman text, a stock flourish."},
+	{"cardInCard", "desktop", "A bordered, rounded box sits inside another one (a card inside a card)."},
 	{"slopCopy", "desktop", "Looks generic: filler or marketing words in the copy (for example \"seamless\" or \"lorem ipsum\")."},
 }
 
@@ -171,9 +184,21 @@ func (d data) count(metric, device string) int {
 		case "trackedCaps":
 			n += p.TrackedCaps
 		case "middleDots":
-			n += p.MiddleDots
+			n += p.MiddleDots + p.Arrows
 		case "noClip":
 			n += p.NoClip
+		case "literalColours":
+			n += p.LiteralColours
+		case "literalFonts":
+			n += p.LiteralFonts
+		case "gridNoMin":
+			n += p.GridNoMin
+		case "noReducedMotion":
+			n += p.NoReducedMotion
+		case "italicHeading":
+			n += p.ItalicHeading
+		case "cardInCard":
+			n += p.CardInCard
 		case "slopCopy":
 			low := strings.ToLower(p.Text)
 			for _, w := range fillerWords {

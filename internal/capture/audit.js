@@ -42,6 +42,27 @@ async () => { await document.fonts.ready;
     if (hasText(e) && (cs.textTransform === 'uppercase' || cs.fontVariantCaps.includes('caps')) && parseFloat(cs.letterSpacing) > 0) trackedCaps++; });
   const middleDots = (document.body.innerText.match(/\S [\u00b7\u2022] \S/g) || []).length;
   const noClip = [document.documentElement, document.body].some(e => getComputedStyle(e).overflowX !== 'clip') ? 1 : 0;
+  // ---- rules read from the page's own stylesheets ----
+  let literalColours = 0, literalFonts = 0, gridNoMin = 0, motionRules = 0, reducedRule = 0;
+  const colourRe = /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, tokenBlock = /^(:root|html)\b/;
+  const walk = (rules) => { for (const r of rules) {
+    if (r.type === 1) { // a style rule
+      const isTokens = tokenBlock.test(r.selectorText);
+      for (let i = 0; i < r.style.length; i++) { const prop = r.style[i], v = r.style.getPropertyValue(prop);
+        if (prop.startsWith('--')) continue;
+        if (!isTokens && colourRe.test(v) && !/^var\(/.test(v.trim())) literalColours++;
+        if (!isTokens && (prop === 'font-family' || prop === 'font') && /["',]/.test(v) && !v.includes('var(')) literalFonts++;
+        if (prop === 'grid-template-columns' && /\dfr\b/.test(v) && !v.includes('minmax(')) gridNoMin++;
+        if ((prop === 'transition' || prop === 'transition-duration' || prop === 'animation' || prop === 'animation-name') && !/^(none|0s|initial)\b/.test(v.trim())) motionRules++; }
+    } else if (r.type === 7) motionRules++; // @keyframes
+    else if (r.type === 4) { if (/prefers-reduced-motion/.test(r.conditionText || r.media.mediaText)) reducedRule++; walk(r.cssRules); }
+  } };
+  for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (e) { /* a stylesheet from another site cannot be read */ } }
+  const noReducedMotion = motionRules > 0 && reducedRule === 0 ? 1 : 0;
+  const italicHeading = q('h1,h2,h3').filter(h => [...h.querySelectorAll('em,i')].some(x => x.innerText.trim() && x.innerText.trim() !== h.innerText.trim() && getComputedStyle(x).fontStyle === 'italic')).length;
+  const bordered = (e) => { const cs = getComputedStyle(e), r = e.getBoundingClientRect(); return parseFloat(cs.borderTopWidth) > 0 && parseFloat(cs.borderTopLeftRadius) > 0 && r.width >= 120 && r.height >= 60 && parseFloat(cs.paddingTop) >= 8; };
+  const cardInCard = q('body *').filter(e => bordered(e) && (() => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (bordered(p)) return true; return false; })()).length;
+  const arrows = q('a, button').filter(e => /[→←↗➜]/.test(e.innerText)).length;
   const label = (e) => (e.innerText || e.value || e.getAttribute('aria-label') || e.title || '').trim().replace(/\s+/g,' ').slice(0,80);
   const rect = (e) => { const r = e.getBoundingClientRect(); return {x: Math.round(r.x), y: Math.round(r.y + scrollY), w: Math.round(r.width), h: Math.round(r.height)}; };
   const headings = q('h1,h2,h3').slice(0,30).map(e => ({tag: e.tagName, text: label(e)}));
@@ -49,6 +70,6 @@ async () => { await document.fonts.ready;
   const buttons = q('button, [role=button], a.btn, input[type=submit]').slice(0,60).map(e => ({text: label(e), ...rect(e)}));
   const inputs = q('input, select, textarea').slice(0,40).map(e => ({type: e.type || e.tagName.toLowerCase(), name: e.name || e.id || '', label: (e.labels && e.labels[0] ? e.labels[0].innerText.trim() : (e.getAttribute('aria-label') || e.placeholder || '')).slice(0,80)}));
   return {title: document.title, lang: document.documentElement.lang, text: document.body.innerText.slice(0, 5000), headings, nav, buttons, inputs,
-    fam, sizes, faces, icons, meta, imgs, colours, radii, svgIcons: q('svg').length, emoji, noFocus, lowContrast, tinyText, unlabelled, headingSkips, slopGradient, slopRounding, slopFonts, transitionAll, trackedCaps, middleDots, noClip,
+    fam, sizes, faces, icons, meta, imgs, colours, radii, svgIcons: q('svg').length, emoji, noFocus, lowContrast, tinyText, unlabelled, headingSkips, slopGradient, slopRounding, slopFonts, transitionAll, trackedCaps, middleDots, noClip, literalColours, literalFonts, gridNoMin, noReducedMotion, italicHeading, cardInCard, arrows,
     overflowX: document.documentElement.scrollWidth - innerWidth, h1: q('h1').length, height: document.documentElement.scrollHeight};
 }
