@@ -5,7 +5,7 @@ argument-hint: "[screen name, or leave empty to use the screens you marked]"
 
 The screen: $ARGUMENTS
 
-If I named none, use the open "redesign" marks (`fitting-room claim list --project .`, kind `redesign`, evidence `screen: <file>`).
+If I named none, use the open "redesign" marks (`fitting-room claim list --project .`, kind `redesign`, evidence `screen: <file>`, or `screen: <file> @ X,Y` for a pin the user dropped on the screenshot: X and Y are percent from the left and top, so look at that spot in the image and treat the note as being about that element).
 
 Run `fitting-room ...` from my project folder. You only write inside `.fitting-room/`; never change my project.
 

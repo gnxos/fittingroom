@@ -78,8 +78,9 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
     </aside>
   </div>
 </main>
-<dialog id="zoom"><img id="zoom-img" alt=""><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="zoom"><p class="mute" style="margin:0 0 6px">Click the screenshot to pin what should change.</p><div id="zoom-wrap" style="position:relative;display:inline-block"><img id="zoom-img" alt="" style="cursor:crosshair;display:block"></div><form method="dialog"><button>Close</button></form></dialog>
 <script>
+let zoomFile = "";
 const TOKEN = "@@TOKEN@@";
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const $ = id => document.getElementById(id);
@@ -139,7 +140,23 @@ function draw() {
     const note = prompt("What should change about this screen? (a few words is enough)", ""); if (note === null) return;
     try { await send("/api/claims", {kind: "redesign", text: note.trim() || "Redesign this screen", evidence: "screen: " + el.dataset.redesign}); loadClaims(); el.textContent = "Marked"; el.disabled = true; } catch (err) { alert(err.message); }
   });
-  box.querySelectorAll("[data-zoom]").forEach(el => el.onclick = () => { $("zoom-img").src = "/screens/" + encodeURIComponent(el.dataset.zoom); $("zoom").showModal(); });
+  box.querySelectorAll("[data-zoom]").forEach(el => el.onclick = () => { zoomFile = el.dataset.zoom; $("zoom-img").src = "/screens/" + encodeURIComponent(zoomFile); drawPins(); $("zoom").showModal(); });
+
+  const pinRe = /^screen: (.+) @ (\d+),(\d+)$/;
+  function drawPins() {
+    document.querySelectorAll("#zoom-wrap .pin").forEach(e => e.remove());
+    (typeof claims === "undefined" ? [] : claims).filter(c => c.kind === "redesign").forEach(c => {
+      const m = pinRe.exec(c.evidence || ""); if (!m || m[1] !== zoomFile) return;
+      const d = document.createElement("span"); d.className = "pin"; d.title = c.text; d.textContent = "!";
+      d.style.cssText = `position:absolute;left:${m[2]}%;top:${m[3]}%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:#d33;color:#fff;font:700 13px/22px sans-serif;text-align:center;pointer-events:none`;
+      $("zoom-wrap").appendChild(d);
+    });
+  }
+  $("zoom-img").onclick = async ev => {
+    const r = ev.target.getBoundingClientRect(), x = Math.round((ev.clientX - r.left) / r.width * 100), y = Math.round((ev.clientY - r.top) / r.height * 100);
+    const note = prompt("What should change here?", ""); if (note === null) return;
+    try { await send("/api/claims", {kind: "redesign", text: note.trim() || "Change this", evidence: `screen: ${zoomFile} @ ${x},${y}`}); claims = (await (await fetch("/api/claims")).json()).claims; loadClaims(); drawPins(); } catch (err) { alert(err.message); }
+  };
 
   const flags = f => {
     const out = [];
