@@ -17,50 +17,52 @@ import (
 )
 
 type page struct {
-	NoFocus          int    `json:"noFocus"`
-	LowContrast      int    `json:"lowContrast"`
-	TinyText         int    `json:"tinyText"`
-	Unlabelled       int    `json:"unlabelled"`
-	HeadingSkips     int    `json:"headingSkips"`
-	SlopGradient     int    `json:"slopGradient"`
-	SlopRounding     int    `json:"slopRounding"`
-	SlopFonts        int    `json:"slopFonts"`
-	TransitionAll    int    `json:"transitionAll"`
-	TrackedCaps      int    `json:"trackedCaps"`
-	MiddleDots       int    `json:"middleDots"`
-	NoClip           int    `json:"noClip"`
-	LiteralColours   int    `json:"literalColours"`
-	LiteralFonts     int    `json:"literalFonts"`
-	GridNoMin        int    `json:"gridNoMin"`
-	NoReducedMotion  int    `json:"noReducedMotion"`
-	ItalicHeading    int    `json:"italicHeading"`
-	CardInCard       int    `json:"cardInCard"`
-	Arrows           int    `json:"arrows"`
-	HiddenAtRest     int    `json:"hiddenAtRest"`
-	FocusTransition  int    `json:"focusTransition"`
-	SvgNoName        int    `json:"svgNoName"`
-	Eyebrows         int    `json:"eyebrows"`
-	CapsTightLeading int    `json:"capsTightLeading"`
-	StickyStack      int    `json:"stickyStack"`
-	Emoji            int    `json:"emoji"`
-	AutoplayVideo    int    `json:"autoplayVideo"`
-	LabelWrap        int    `json:"labelWrap"`
-	TextCovered      int    `json:"textCovered"`
-	InventedMetrics  int    `json:"inventedMetrics"`
-	FoldMiss         int    `json:"foldMiss"`
-	BrowserBar       int    `json:"browserBar"`
-	VhHero           int    `json:"vhHero"`
-	RawSpacing       int    `json:"rawSpacing"`
-	BorderShift      int    `json:"borderShift"`
-	NoContainerCap   int    `json:"noContainerCap"`
-	RadioTabs        int    `json:"radioTabs"`
-	TooltipDelay     int    `json:"tooltipDelay"`
-	AutoRotate       int    `json:"autoRotate"`
-	FakeSend         int    `json:"fakeSend"`
-	WordBudget       int    `json:"wordBudget"`
-	NoStamp          int    `json:"noStamp"`
-	Text             string `json:"text"`
-	OverflowX        int    `json:"overflowX"`
+	// Extra holds every numeric field of the audit by name, so a new check needs only the audit script and a table row.
+	Extra            map[string]float64 `json:"-"`
+	NoFocus          int                `json:"noFocus"`
+	LowContrast      int                `json:"lowContrast"`
+	TinyText         int                `json:"tinyText"`
+	Unlabelled       int                `json:"unlabelled"`
+	HeadingSkips     int                `json:"headingSkips"`
+	SlopGradient     int                `json:"slopGradient"`
+	SlopRounding     int                `json:"slopRounding"`
+	SlopFonts        int                `json:"slopFonts"`
+	TransitionAll    int                `json:"transitionAll"`
+	TrackedCaps      int                `json:"trackedCaps"`
+	MiddleDots       int                `json:"middleDots"`
+	NoClip           int                `json:"noClip"`
+	LiteralColours   int                `json:"literalColours"`
+	LiteralFonts     int                `json:"literalFonts"`
+	GridNoMin        int                `json:"gridNoMin"`
+	NoReducedMotion  int                `json:"noReducedMotion"`
+	ItalicHeading    int                `json:"italicHeading"`
+	CardInCard       int                `json:"cardInCard"`
+	Arrows           int                `json:"arrows"`
+	HiddenAtRest     int                `json:"hiddenAtRest"`
+	FocusTransition  int                `json:"focusTransition"`
+	SvgNoName        int                `json:"svgNoName"`
+	Eyebrows         int                `json:"eyebrows"`
+	CapsTightLeading int                `json:"capsTightLeading"`
+	StickyStack      int                `json:"stickyStack"`
+	Emoji            int                `json:"emoji"`
+	AutoplayVideo    int                `json:"autoplayVideo"`
+	LabelWrap        int                `json:"labelWrap"`
+	TextCovered      int                `json:"textCovered"`
+	InventedMetrics  int                `json:"inventedMetrics"`
+	FoldMiss         int                `json:"foldMiss"`
+	BrowserBar       int                `json:"browserBar"`
+	VhHero           int                `json:"vhHero"`
+	RawSpacing       int                `json:"rawSpacing"`
+	BorderShift      int                `json:"borderShift"`
+	NoContainerCap   int                `json:"noContainerCap"`
+	RadioTabs        int                `json:"radioTabs"`
+	TooltipDelay     int                `json:"tooltipDelay"`
+	AutoRotate       int                `json:"autoRotate"`
+	FakeSend         int                `json:"fakeSend"`
+	WordBudget       int                `json:"wordBudget"`
+	NoStamp          int                `json:"noStamp"`
+	Text             string             `json:"text"`
+	OverflowX        int                `json:"overflowX"`
 	Imgs             []struct {
 		Broken bool `json:"broken"`
 	} `json:"imgs"`
@@ -69,7 +71,7 @@ type page struct {
 }
 
 // pageOnly metrics describe marketing pages. The gate on a mock-up applies them; the recheck of a dense app does not.
-var pageOnly = map[string]bool{"wordBudget": true, "noContainerCap": true, "foldMiss": true}
+var pageOnly = map[string]bool{"wordBudget": true, "noContainerCap": true, "foldMiss": true, "stockDisplayFont": true, "sectionGaps": true, "smallSectionHeads": true, "emptyPicture": true, "countingDevice": true, "photoWall": true, "stockClose": true, "wireframeSlots": true, "controlHeight": true, "accentCoverage": true, "namedLook": true, "cardTells": true, "aiChrome": true, "echoedFact": true, "nextSectionY": true, "deadBand": true, "thinSection": true, "pageInvariants": true, "scrollPatterns": true}
 
 // optIn metrics apply only when asked for: the stamp is Hallmark's provenance mark, not a design property.
 var optIn = map[string]bool{"noStamp": true}
@@ -124,6 +126,69 @@ var metrics = []struct{ name, device, text string }{
 	{"fakeSend", "desktop", "A script prints a success message (for example Thanks, you are on the list) with no request behind it."},
 	{"wordBudget", "desktop", "More than about 80 words fall in one 900px stretch of the page; cut the copy."},
 	{"noStamp", "desktop", "The first line of the CSS is not the Hallmark stamp comment."},
+	{"gradientText", "desktop", "Gradient text: a heading filled with a colour ramp is a stock effect."},
+	{"glow", "desktop", "Glow: a blurred orb or halo sits behind the content."},
+	{"glassOrbs", "desktop", "Glow: a large radial gradient fills a block with nothing in it."},
+	{"stockDisplayFont", "desktop", "The main heading uses a stock face (Inter, Roboto, Open Sans, Poppins, Lato or a system font)."},
+	{"fontFamilies", "desktop", "More than three font families are in use."},
+	{"italicDisplay", "desktop", "Every heading is italic, an italic display system."},
+	{"monoCostume", "desktop", "Monospace is used as costume on small labels and captions that are not code."},
+	{"capsLockup", "desktop", "A single-line capital lockup is set tighter than 1.02 line height."},
+	{"strainedText", "desktop", "Text strains the eye: prose under 12px, small controls under 11px, or tight leading on multi-line prose."},
+	{"proseMeasure", "desktop", "Running prose runs about 88 characters or more per line; keep lines to 45 to 75."},
+	{"iconCoin", "desktop", "An icon sits in a coloured coin or tile."},
+	{"emptyPicture", "desktop", "A picture slot or large gradient block shows nothing but its own background."},
+	{"wireframeSlots", "desktop", "More than five picture slots are empty, so the page reads as a wireframe."},
+	{"tinySlots", "desktop", "A picture slot renders under 40px."},
+	{"countingDevice", "desktop", "Twenty-four or more identical marks stand for a quantity."},
+	{"photoWall", "desktop", "Photographs cover more than a third of the page."},
+	{"stockClose", "desktop", "The page closes on an email sign-up, the stock ending."},
+	{"deviceFrame", "desktop", "A hand-built phone, laptop or device frame stands in for a real screenshot."},
+	{"iconLibraries", "desktop", "Two icon libraries are loaded on one page."},
+	{"crampedBox", "desktop", "Text sits tighter inside a filled or side-bordered box than 8px or half its size."},
+	{"crowdedHead", "desktop", "A heading is nearer the content above it than the content it heads."},
+	{"smallSectionHeads", "desktop", "Section headings are under 40px at 1440 wide."},
+	{"sectionGaps", "desktop", "Sections sit under 64px apart, or every gap between them is the same."},
+	{"transitionSpacing", "desktop", "A control transitions margin or padding, which animates layout."},
+	{"bounceEasing", "desktop", "Bounce or overshoot easing is used on interface state."},
+	{"noActiveState", "desktop", "There is no :active or :disabled styling for the controls."},
+	{"videoNoPoster", "desktop", "A video has no poster image."},
+	{"controlHeight", "desktop", "Controls are outside 44 to 52px tall."},
+	{"footerWrap", "desktop", "A footer link, tab or breadcrumb wraps onto a second line."},
+	{"pureSurface", "desktop", "A colour token resolves to pure black or white; tint it toward the accent."},
+	{"zeroChroma", "desktop", "A neutral colour token has zero chroma, a dead grey next to the accent."},
+	{"offScale", "desktop", "Spacing is off the 4px scale in more than three places."},
+	{"stockSwatch", "desktop", "The palette uses a framework default (such as Tailwind indigo or violet)."},
+	{"straightQuotes", "desktop", "Prose uses straight quotes or apostrophes; use typographic ones."},
+	{"threeDots", "desktop", "Prose uses three periods; use a true ellipsis character."},
+	{"noBalance", "desktop", "A display heading has no text-wrap: balance."},
+	{"buttonRecipes", "desktop", "More than one filled button recipe is in use."},
+	{"figuresNoTabular", "desktop", "Display-size figures have no tabular numerals."},
+	{"avatarHotlinks", "desktop", "Face photos are hotlinked from a placeholder service."},
+	{"lottie", "desktop", "A Lottie animation is used where CSS or SVG would do."},
+	{"browserSurfaces", "desktop", "The page has a palette but no ::selection style."},
+	{"fontWeights", "desktop", "More than three font weights are in use."},
+	{"orphanGrid", "desktop", "A grid leaves one item alone on its last row."},
+	{"justifyNoHyphens", "desktop", "Text is justified without hyphens: auto."},
+	{"docMeta", "desktop", "The document lacks a language, a title or a meta description."},
+	{"hairlineShadow", "desktop", "A hairline border sits under a wide soft shadow on one surface."},
+	{"stubLine", "desktop", "A paragraph or heading leaves a stub on its last line."},
+	{"accentCoverage", "desktop", "Accent colour covers more than 8% of the first screen."},
+	{"accentedWord", "desktop", "One word in a heading is set apart by colour, weight or a highlight."},
+	{"namedLook", "desktop", "The page is the named look: cream paper with a serif display head."},
+	{"cardTells", "desktop", "Three equal tiles with an icon above a heading, the stock feature row."},
+	{"aiChrome", "desktop", "The navigation or footer is the stock one (wordmark, links, button, hairline; or four link columns)."},
+	{"echoedFact", "desktop", "One fact (a price, a time, a count) is printed in four or more sections."},
+	{"sameHover", "desktop", "The same lift or scale is used on hover for several elements."},
+	{"nextSectionY", "desktop", "At 1440 x 900 the next section starts above 760 or below 900."},
+	{"deadBand", "desktop", "More than 160px of nothing sits between the hero and the next section."},
+	{"thinSection", "desktop", "A section below the hero spans under three quarters of the container."},
+	{"scrollPatterns", "desktop", "More than one scroll-choreography pattern is in use."},
+	{"chunkyUnderline", "desktop", "An underline is thicker than 2px or offset more than a quarter em."},
+	{"helperNoReserve", "desktop", "A helper-text slot has no reserved minimum height, so the form jumps."},
+	{"pageInvariants", "desktop", "More than one container width or more than two column gaps on one page."},
+	{"sliverText", "desktop", "A block of text is squeezed into a sliver four or more lines tall."},
+	{"phoneMissing", "desktop", "About 40 words or more show on a desktop and are hidden on a phone, so phone users miss the content."},
 	{"slopCopy", "desktop", "Looks generic: filler or marketing words in the copy (for example \"seamless\" or \"lorem ipsum\")."},
 }
 
@@ -161,6 +226,15 @@ func loadDir(dir string) (data, error) {
 		}
 		var p page
 		if json.Unmarshal(v, &p) == nil {
+			var m map[string]any
+			if json.Unmarshal(v, &m) == nil {
+				p.Extra = map[string]float64{}
+				for name, val := range m {
+					if f, ok := val.(float64); ok {
+						p.Extra[name] = f
+					}
+				}
+			}
 			d.pages[k] = p
 		}
 	}
@@ -297,6 +371,14 @@ func (d data) count(metric, device string) int {
 			n += p.WordBudget
 		case "noStamp":
 			n += p.NoStamp
+		case "phoneMissing":
+			if strings.HasSuffix(k, "-desktop") {
+				if m, ok := d.pages[strings.TrimSuffix(k, "-desktop")+"-mobile"]; ok && missingWords(p.Text, m.Text) >= 40 {
+					n++
+				}
+			}
+		default:
+			n += int(p.Extra[metric])
 		case "slopCopy":
 			low := strings.ToLower(p.Text)
 			for _, w := range fillerWords {
@@ -436,4 +518,137 @@ func Run(project string) ([]string, error) {
 		}
 	}
 	return lines, nil
+}
+
+// GateOf names the Hallmark gate each measured check implements (Floor gates, Reflex gates and F-checks).
+// A dash marks a check of our own that no Hallmark gate describes (for example console errors).
+var GateOf = map[string]string{
+	"accentCoverage":    "23",
+	"accentedWord":      "38iii",
+	"namedLook":         "65",
+	"cardTells":         "3",
+	"aiChrome":          "42",
+	"echoedFact":        "69",
+	"sameHover":         "11",
+	"nextSectionY":      "44c",
+	"deadBand":          "79",
+	"thinSection":       "77",
+	"scrollPatterns":    "F8",
+	"chunkyUnderline":   "F11",
+	"helperNoReserve":   "F14",
+	"pageInvariants":    "F15",
+	"sliverText":        "F17",
+	"phoneMissing":      "F25",
+	"arrows":            "63",
+	"autoRotate":        "18",
+	"autoplayVideo":     "28a",
+	"avatarHotlinks":    "F9",
+	"borderShift":       "39a",
+	"bounceEasing":      "12",
+	"brokenImages":      "76",
+	"browserBar":        "47a",
+	"browserSurfaces":   "F16",
+	"buttonRecipes":     "F4",
+	"capsLockup":        "55b",
+	"capsTightLeading":  "55a",
+	"cardInCard":        "4",
+	"controlHeight":     "39b",
+	"countingDevice":    "82",
+	"crampedBox":        "72",
+	"crowdedHead":       "71",
+	"deviceFrame":       "47b",
+	"docMeta":           "F23",
+	"emoji":             "30a",
+	"emptyPicture":      "81",
+	"errors":            "-",
+	"eyebrows":          "54",
+	"fakeSend":          "70",
+	"figuresNoTabular":  "F6",
+	"focusTransition":   "15",
+	"foldMiss":          "44b",
+	"fontFamilies":      "37",
+	"fontWeights":       "F19",
+	"footerWrap":        "49b",
+	"glassOrbs":         "29",
+	"glow":              "29",
+	"gradientText":      "2b",
+	"gridNoMin":         "50",
+	"hairlineShadow":    "F24",
+	"headingSkips":      "F21",
+	"hiddenAtRest":      "62",
+	"iconCoin":          "F5",
+	"iconLibraries":     "30b",
+	"inventedMetrics":   "46a",
+	"italicDisplay":     "38ii",
+	"italicHeading":     "38i",
+	"justifyNoHyphens":  "F22",
+	"labelWrap":         "49a",
+	"literalColours":    "48,7a",
+	"literalFonts":      "48",
+	"lottie":            "F10",
+	"lowContrast":       "40,41",
+	"middleDots":        "63",
+	"monoCostume":       "64",
+	"noActiveState":     "26b",
+	"noBalance":         "F3",
+	"noClip":            "34",
+	"noContainerCap":    "44d",
+	"noFavicon":         "F23",
+	"noFocus":           "26a",
+	"noReducedMotion":   "27",
+	"noStamp":           "20",
+	"offScale":          "24b",
+	"orphanGrid":        "F20",
+	"overflowX":         "34",
+	"photoWall":         "83",
+	"proseMeasure":      "25",
+	"pureSurface":       "7b",
+	"radioTabs":         "53",
+	"rawSpacing":        "24a",
+	"sectionGaps":       "59",
+	"slopCopy":          "19",
+	"slopFonts":         "1",
+	"slopGradient":      "2a",
+	"slopRounding":      "F7",
+	"smallSectionHeads": "78",
+	"smallTargets":      "39b",
+	"stickyStack":       "56",
+	"stockClose":        "85",
+	"stockDisplayFont":  "1",
+	"stockSwatch":       "74",
+	"straightQuotes":    "F1",
+	"strainedText":      "75",
+	"stubLine":          "F26",
+	"svgNoName":         "33",
+	"textCovered":       "73",
+	"threeDots":         "F2",
+	"tinySlots":         "F18",
+	"tinyText":          "75",
+	"tooltipDelay":      "17",
+	"trackedCaps":       "67",
+	"transitionAll":     "10a",
+	"transitionSpacing": "10b",
+	"unlabelled":        "F21",
+	"vhHero":            "6a",
+	"videoNoPoster":     "28b",
+	"wireframeSlots":    "68",
+	"wordBudget":        "58",
+	"zeroChroma":        "22",
+}
+
+// missingWords counts the distinct words of a desktop page's text that its phone version does not show.
+func missingWords(desktop, mobile string) int {
+	have := map[string]bool{}
+	for _, w := range strings.Fields(strings.ToLower(mobile)) {
+		have[w] = true
+	}
+	seen := map[string]bool{}
+	n := 0
+	for _, w := range strings.Fields(strings.ToLower(desktop)) {
+		if !have[w] && !seen[w] {
+			seen[w] = true
+			n++
+		}
+	}
+	return n
 }

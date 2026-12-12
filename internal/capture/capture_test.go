@@ -355,3 +355,43 @@ func TestAuditReadsStylesheetRules(t *testing.T) {
 		}
 	}
 }
+
+func TestAuditMeasuresReflexAndFinishRules(t *testing.T) {
+	if _, ok := doctor.Chrome(); !ok {
+		t.Skip("Chrome is not installed")
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if r.URL.Path == "/good" {
+			_, _ = w.Write([]byte(`<!doctype html><html lang="en"><head><title>Good</title><meta name="description" content="A good page."><style>:root{--bg:#f6f4ee;--ink:#1c1b19;--accent:#2f5d50;--font:Georgia,serif;caret-color:var(--accent);scrollbar-color:var(--accent) var(--bg)}::selection{background:var(--accent)}body{background:var(--bg);color:var(--ink);font:18px/1.6 var(--font)}h1,h2{text-wrap:balance;font-weight:700}button{background:var(--accent);color:var(--bg);border:0;border-radius:4px;padding:8px 12px}button:active{transform:translateY(1px)}</style></head><body><h1>A clear heading</h1><p>A plain sentence with “quotes” and an ellipsis…</p><button>Go</button></body></html>`))
+			return
+		}
+		_, _ = w.Write([]byte(`<!doctype html><html><head><meta charset="utf-8"><style>:root{--paper:#fff;--grey:oklch(50% 0 0);--a:#6366f1;--b:#8b5cf6}h2{background:linear-gradient(90deg,red,blue);-webkit-background-clip:text;background-clip:text;color:transparent}.glow{filter:blur(40px);width:100px;height:100px}h1,h2{font-style:italic}.mono{font-family:monospace;font-size:12px}.caps{text-transform:uppercase;line-height:.9;font-size:20px}.small{font-size:10px}.coin{width:40px;height:40px;border-radius:50%;background:#ccc;display:inline-block}.b1{background:#222;color:#fff;border:0;padding:8px}.b2{background:#a00;color:#fff;border:0;padding:20px;border-radius:20px}.t{transition:margin .3s cubic-bezier(.2,2,.4,1)}.card{border:1px solid #ccc;box-shadow:0 10px 40px rgba(0,0,0,.2);padding:13px}.w{font-weight:300}.w2{font-weight:500}.w3{font-weight:600}.just{text-align:justify}</style></head><body><h1>Big heading</h1><h2>Gradient words</h2><div class="glow"></div><span class="mono">META LABEL</span><span class="caps">Caps lockup</span><p class="small">tiny prose here</p><span class="coin"><svg width="10" height="10"></svg></span><div data-slot="hero" style="width:200px;height:100px"></div><video src="x.mp4"></video><button class="b1">One</button><button class="b2">Two</button><div class="t">Transition</div><div class="card">Card</div><p class="w">Light</p><p class="w2">Medium</p><p class="w3">Semi</p><p class="just">Justified text that is long enough to wrap onto several lines so that the justify matters here, and keep going on and on.</p><p>He said "hello" and it's fine... really</p></body></html>`))
+	}))
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	defer cancel()
+	out := t.TempDir()
+	if _, err := Run(ctx, Options{BaseURL: srv.URL, Paths: []string{"/bad", "/good"}, Out: out}); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(out, "audit.json"))
+	var all map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &all); err != nil {
+		t.Fatal(err)
+	}
+	num := func(page, key string) float64 {
+		var m map[string]any
+		_ = json.Unmarshal(all[page+"-desktop"], &m)
+		v, _ := m[key].(float64)
+		return v
+	}
+	for _, k := range []string{"gradientText", "glow", "italicDisplay", "monoCostume", "capsLockup", "strainedText", "iconCoin", "emptyPicture", "videoNoPoster", "pureSurface", "zeroChroma", "stockSwatch", "straightQuotes", "threeDots", "noBalance", "buttonRecipes", "fontWeights", "justifyNoHyphens", "docMeta", "hairlineShadow", "bounceEasing", "noActiveState", "browserSurfaces", "transitionSpacing"} {
+		if num("bad", k) < 1 {
+			t.Errorf("bad page: %s not measured", k)
+		}
+		if num("good", k) != 0 {
+			t.Errorf("good page: %s = %v, want 0", k, num("good", k))
+		}
+	}
+}

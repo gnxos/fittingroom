@@ -201,3 +201,39 @@ func TestStampIsOptIn(t *testing.T) {
 		t.Fatalf("with the stamp option it must fail: %v", issues)
 	}
 }
+
+func TestEveryMeasuredCheckNamesItsGate(t *testing.T) {
+	for _, m := range metrics {
+		if GateOf[m.name] == "" {
+			t.Errorf("check %s has no Hallmark gate in GateOf", m.name)
+		}
+	}
+}
+
+func TestEveryMeasuredCheckReachesTheGate(t *testing.T) {
+	skip := map[string]bool{"noFavicon": true, "noFocus": true, "errors": true, "noStamp": true, "phoneMissing": true, "brokenImages": true, "slopCopy": true, "smallTargets": true, "overflowX": true}
+	fields := ""
+	for _, m := range metrics {
+		if !skip[m.name] && m.device != "mobile" {
+			fields += `"` + m.name + `":1,`
+		}
+	}
+	d := t.TempDir()
+	os.WriteFile(filepath.Join(d, "audit.json"), []byte(`{"home-desktop":{`+fields+`"icons":[]}}`), 0o644)
+	issues, err := Gate(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(issues, "\n")
+	for _, m := range metrics {
+		if skip[m.name] || m.device == "mobile" {
+			continue
+		}
+		if m.name == "arrows" || m.name == "middleDots" || m.name == "slopFonts" {
+			continue // these reuse another field or another message
+		}
+		if !strings.Contains(joined, m.text) {
+			t.Errorf("check %s never reaches the gate: %q", m.name, m.text)
+		}
+	}
+}

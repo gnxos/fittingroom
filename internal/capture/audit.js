@@ -43,17 +43,22 @@ async () => { await document.fonts.ready;
   const middleDots = (document.body.innerText.match(/\S [\u00b7\u2022] \S/g) || []).length;
   const noClip = [document.documentElement, document.body].some(e => getComputedStyle(e).overflowX !== 'clip') ? 1 : 0;
   // ---- rules read from the page's own stylesheets ----
+  const stockHex = new Set(['#6366f1', '#8b5cf6', '#7c3aed', '#4f46e5', '#0f172a', '#1e293b', '#3b82f6', '#a855f7', '#ec4899', '#2563eb', 'rgb(99, 102, 241)', 'rgb(139, 92, 246)', 'rgb(124, 58, 237)', 'rgb(79, 70, 229)', 'rgb(15, 23, 42)', 'rgb(30, 41, 59)', 'rgb(59, 130, 246)', 'rgb(168, 85, 247)', 'rgb(236, 72, 153)', 'rgb(37, 99, 235)']);
+  let pureTokens = 0, zeroChromaTokens = 0, offScaleN = 0, allCss = '', anyToken = false, hasSelection = false;
   let radioTabs = 0, tipHover = false, tipFocus = false, pausedRule = false, autoRules = 0, vhHero = 0, rawSpace = 0, spaceTokens = false, borderShift = 0, stickyRules = 0, focusTransition = 0, literalColours = 0, literalFonts = 0, gridNoMin = 0, motionRules = 0, reducedRule = 0;
   const colourRe = /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, tokenBlock = /^(:root|html)\b/;
   const walk = (rules) => { for (const r of rules) {
     if (r.type === 1) { // a style rule
       const isTokens = tokenBlock.test(r.selectorText), sel = r.selectorText;
+      allCss += r.cssText;
+      if (/::selection/.test(sel)) hasSelection = true;
       if (/input\[type=["']?radio["']?\]|\.(radio|tab-input|tab-radio)\b/i.test(sel) && /absolute|fixed/.test(r.style.position) && /^0(px|rem)?$/.test(r.style.top.trim())) radioTabs++;
       if (/tooltip|tip\b/i.test(sel) && /(\d{3,})ms|([1-9][\d.]*)s\b/.test(r.style.transitionDelay || '')) { if (/:hover/.test(sel)) tipHover = true; if (/:focus/.test(sel)) tipFocus = true; }
       if (/:hover|:focus|\[data-loop\]/.test(sel) && /paused/.test(r.style.animationPlayState)) pausedRule = true;
       if (/carousel|marquee|ticker|rotate|slider|scroll|auto/i.test(sel) && r.style.animationIterationCount === 'infinite') autoRules++;
       for (let i = 0; i < r.style.length; i++) { const prop = r.style[i], v = r.style.getPropertyValue(prop);
-        if (prop.startsWith('--')) { if (prop.startsWith('--space')) spaceTokens = true; continue; }
+        if (prop.startsWith('--')) { if (prop.startsWith('--space')) spaceTokens = true; if (isTokens) { anyToken = true; const tv = v.trim().toLowerCase(); if (/^(#fff|#ffffff|#000|#000000|white|black|rgb\(255, ?255, ?255\)|rgb\(0, ?0, ?0\)|oklch\((100|0)%)/.test(tv.replace(/;.*$/, '')) && !/^#[0-9a-f]{4}$|^#[0-9a-f]{8}$/.test(tv)) pureTokens++; if (/^oklch\(\s*[\d.]+%?\s+0(\.0+)?\s/.test(tv)) zeroChromaTokens++; } continue; }
+        if (/^(padding|margin|gap|row-gap|column-gap)/.test(prop) && !v.includes('var(')) for (const m of v.matchAll(/(-?\d+(\.\d+)?)px/g)) { const n = Math.abs(parseFloat(m[1])); if (n > 2 && n % 4 !== 0) offScaleN++; }
         if ((prop === 'height' || prop === 'min-height') && /\b\d+(\.\d+)?vh\b/.test(v)) vhHero++;
         if (!isTokens && /^(padding|margin|gap|row-gap|column-gap)/.test(prop) && /[1-9]\d*(\.\d+)?px/.test(v) && !v.includes('var(')) rawSpace++;
         if (/:focus/.test(r.selectorText) && prop === 'border-top-width') { const w = parseFloat(v); const base = [...rules].find(x => x.type === 1 && x.selectorText === r.selectorText.replace(/:focus(-visible)?/, '')); const bw = base && parseFloat(base.style.getPropertyValue('border-top-width')); if (w >= 0 && bw >= 0 && w !== bw) borderShift++; }
@@ -77,6 +82,94 @@ async () => { await document.fonts.ready;
   }
   const wordBlocks = q('body *').filter(e => hasText(e) && seen(e)).map(e => ({ y: e.getBoundingClientRect().top + scrollY, n: [...e.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent.trim().split(/\s+/).filter(Boolean).length).reduce((a, b) => a + b, 0) }));
   const wordBudget = wordBlocks.some(b => wordBlocks.filter(c => c.y >= b.y && c.y < b.y + 900).reduce((a, c) => a + c.n, 0) > 80) ? 1 : 0;
+  // ---- the remaining checklist gates that code can decide (Hallmark Reflex and Finish tiers) ----
+  const X = {};
+  const textEls = q('body *').filter(e => hasText(e) && seen(e));
+  const csOf = (e) => getComputedStyle(e);
+  const fam0 = (e) => csOf(e).fontFamily.split(',')[0].trim().replace(/['"]/g, '').toLowerCase();
+  const heads = q('h1,h2,h3,h4');
+  // 2b gradient text, 29 glow
+  X.gradientText = q('body *').filter(e => { const c = csOf(e); return (c.webkitBackgroundClip === 'text' || c.backgroundClip === 'text') && /gradient\(/.test(c.backgroundImage); }).length;
+  X.glow = q('body *').filter(e => /blur\((\d+)px\)/.test(csOf(e).filter) && parseFloat((csOf(e).filter.match(/blur\((\d+)px\)/) || [])[1]) >= 30).length;
+  // 1 stock display font, 37 font families, 38ii italic display system, 64 mono as costume
+  const stockDisplay = ['inter', 'roboto', 'open sans', 'poppins', 'lato', 'system-ui', '-apple-system', 'blinkmacsystemfont', 'segoe ui', 'arial', 'helvetica', 'helvetica neue', 'ui-sans-serif'];
+  const h1 = document.querySelector('h1'); X.stockDisplayFont = h1 && stockDisplay.includes(fam0(h1)) ? 1 : 0;
+  X.fontFamilies = Object.keys(fam).length > 3 ? 1 : 0;
+  const hs = heads.filter(seen); X.italicDisplay = hs.length >= 2 && hs.every(h => csOf(h).fontStyle === 'italic') ? 1 : 0;
+  X.monoCostume = textEls.filter(e => /mono|courier|consolas|menlo|monaco/.test(fam0(e)) && parseFloat(csOf(e).fontSize) <= 14 && !/^(CODE|PRE|KBD|SAMP|TEXTAREA|INPUT)$/.test(e.tagName) && !e.closest('code,pre,kbd,samp')).length;
+  // 55b caps lockup, 75 strained text, 25 line length
+  X.capsLockup = textEls.filter(e => { const c = csOf(e), fs = parseFloat(c.fontSize), lh = parseFloat(c.lineHeight); return c.textTransform === 'uppercase' && lh > 0 && lh / fs < 1.02 && e.getBoundingClientRect().height < lh * 1.5; }).length;
+  X.strainedText = textEls.filter(e => { const c = csOf(e), fs = parseFloat(c.fontSize), lh = parseFloat(c.lineHeight); if (e.tagName === 'P' && fs < 12) return true; if (/^(BUTTON|A|LABEL|SPAN)$/.test(e.tagName) && fs < 11) return true; return e.tagName === 'P' && lh > 0 && lh / fs < 1.3 && e.getBoundingClientRect().height > lh * 2; }).length;
+  X.proseMeasure = q('p').filter(e => { const t = (e.innerText || '').trim(); if (t.length < 200 || !seen(e)) return false; const rg = document.createRange(); rg.selectNodeContents(e); const lines = new Set([...rg.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top / 4))).size; return lines > 1 && t.length / lines >= 88; }).length;
+  // 3 card tells, 5 icon in a coin, 81 empty picture, 68 wireframe slots, 18 tiny slots, 82 counting device, 83 photo wall, 85 stock close
+  X.iconCoin = q('svg').filter(v => { const p = v.parentElement; if (!p) return false; const c = csOf(p), r = p.getBoundingClientRect(); const a = rgba(c.backgroundColor); return r.width <= 72 && r.height <= 72 && parseFloat(c.borderTopLeftRadius) >= r.width / 4 && a && a.a > 0.05; }).length;
+  const slots = q('[data-slot]'); X.emptyPicture = slots.filter(e => !e.querySelector('img,video,svg,canvas') && !(e.innerText || '').trim()).length + q('div').filter(e => { const r = e.getBoundingClientRect(); return r.width >= 300 && r.height >= 200 && /gradient\(/.test(csOf(e).backgroundImage) && !e.children.length && !(e.innerText || '').trim(); }).length;
+  X.wireframeSlots = slots.filter(e => !e.querySelector('img,video,svg,canvas')).length > 5 ? 1 : 0;
+  X.tinySlots = slots.filter(e => { const r = e.getBoundingClientRect(); return r.width < 40 || r.height < 40; }).length;
+  X.countingDevice = q('body *').filter(e => { const k = [...e.children]; if (k.length < 24) return false; const key = (x) => { const r = x.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); }; return k.every(x => !(x.innerText || '').trim()) && new Set(k.map(key)).size === 1; }).length;
+  const pageArea = document.documentElement.scrollWidth * document.documentElement.scrollHeight, imgArea = q('img,video').reduce((a, i) => { const r = i.getBoundingClientRect(); return a + r.width * r.height; }, 0);
+  X.photoWall = pageArea > 0 && imgArea / pageArea > 0.33 ? 1 : 0;
+  const lastSection = [...document.querySelectorAll('main > *, body > section')].pop(), foot = document.querySelector('footer');
+  X.stockClose = [lastSection, foot].filter(Boolean).some(e => e.querySelector('input[type=email]') && e.querySelectorAll('input:not([type=hidden])').length <= 2) ? 1 : 0;
+  X.glassOrbs = q('body *').filter(e => /radial-gradient/.test(csOf(e).backgroundImage) && e.getBoundingClientRect().width > 300 && !(e.innerText || '').trim()).length;
+  // 47b device frame, 30b icon libraries
+  X.deviceFrame = q('[class*=phone],[class*=laptop],[class*=device],[class*=iphone],[class*=macbook],[class*=bezel]').filter(e => e.getBoundingClientRect().width > 120).length;
+  X.iconLibraries = new Set(q('link[href],script[src]').map(l => (l.href || l.src || '').match(/(fontawesome|font-awesome|material-icons|material-symbols|feather|phosphor|lucide|heroicons|bootstrap-icons|remixicon|ionicons|tabler)/i)).filter(Boolean).map(m => m[1].toLowerCase())).size > 1 ? 1 : 0;
+  // 72 cramped box, 71 crowded head, 78 small section heads, 59 section gaps
+  X.crampedBox = textEls.filter(e => { const c = csOf(e), r = e.getBoundingClientRect(), a = rgba(c.backgroundColor), fs = parseFloat(c.fontSize); if (r.width < 100 || r.height < 30 || e.tagName === 'BUTTON' || e.tagName === 'A' || e.tagName === 'INPUT') return false; const boxed = (a && a.a > 0.05) || parseFloat(c.borderLeftWidth) >= 2; return boxed && Math.min(parseFloat(c.paddingTop), parseFloat(c.paddingLeft)) < Math.max(8, 0.5 * fs); }).length;
+  X.crowdedHead = heads.filter(h => { if (!seen(h) || h.tagName === 'H1') return false; const r = h.getBoundingClientRect(), prev = h.previousElementSibling, next = h.nextElementSibling; if (!prev || !next) return false; const above = r.top - prev.getBoundingClientRect().bottom, below = next.getBoundingClientRect().top - r.bottom; return above >= 0 && below >= 0 && above < below; }).length;
+  const h2s = q('h2').filter(seen).map(h => parseFloat(csOf(h).fontSize)).sort((a, b) => a - b); X.smallSectionHeads = h2s.length >= 2 && h2s[Math.floor(h2s.length / 2)] < 40 ? 1 : 0;
+  const secs = q('main > section, body > section, section').filter(seen), gaps = secs.slice(1).map((e, i) => e.getBoundingClientRect().top - secs[i].getBoundingClientRect().bottom); X.sectionGaps = secs.length >= 3 && (gaps.some(g => g >= 0 && g < 64) || new Set(gaps.map(g => Math.round(g))).size === 1) ? 1 : 0;
+  // 10b, 12, 26b, 28b, 39b, 49b, 34 extras
+  X.transitionSpacing = q('body *').filter(e => /margin|padding/.test(csOf(e).transitionProperty) && parseFloat(csOf(e).transitionDuration) > 0).length;
+  X.bounceEasing = q('body *').filter(e => { const f = csOf(e).transitionTimingFunction + ' ' + csOf(e).animationTimingFunction; return [...f.matchAll(/cubic-bezier\(([^)]+)\)/g)].some(m => { const v = m[1].split(',').map(Number); return v[1] > 1 || v[1] < 0 || v[3] > 1 || v[3] < 0; }); }).length;
+  let activeRule = false; for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) if (r.type === 1 && /:active|:disabled/.test(r.selectorText)) activeRule = true; } catch (e) { /* unreadable */ } }
+  X.noActiveState = q('button,[role=button],a.btn').length && !activeRule ? 1 : 0;
+  X.videoNoPoster = q('video').filter(v => !v.getAttribute('poster')).length;
+  X.controlHeight = q('button,[role=button],a.btn,input:not([type=hidden]),select').filter(e => { if (!seen(e)) return false; const h = e.getBoundingClientRect().height; return h > 0 && (h < 44 || h > 52); }).length;
+  X.footerWrap = q('footer a, nav a, [role=tab], [aria-label=breadcrumb] a').filter(e => { if (!seen(e) || !(e.innerText || '').trim()) return false; const rg = document.createRange(); rg.selectNodeContents(e); return new Set([...rg.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top / 4))).size > 1; }).length;
+  // 22 zero chroma, 7b pure surface, 74 stock swatch, 24b off-scale spacing
+  X.pureSurface = pureTokens; X.zeroChroma = zeroChromaTokens; X.offScale = offScaleN > 3 ? offScaleN : 0;
+  X.stockSwatch = [...stockHex].filter(h => allCss.toLowerCase().includes(h)).length >= 2 ? 1 : 0;
+  // Finish: F1 quotes, F2 ellipsis, F3 balance, F4 button recipes, F5 coin (above), F6 tabular figures, F9 hotlinked faces, F10 lottie, F16 browser surfaces, F18 (above), F19 weights, F20 orphan, F22 justify, F23 document, F24 shadow, F26 stub line
+  const prose = q('p,li,blockquote').filter(seen).map(e => e.innerText || '').join(' ');
+  X.straightQuotes = (prose.match(/\w'\w|"\w[^"\n]{2,}\w"/g) || []).length;
+  X.threeDots = (prose.match(/\.\.\./g) || []).length;
+  X.noBalance = q('h1,h2').filter(seen).filter(h => !/balance|pretty/.test(csOf(h).textWrap || csOf(h).textWrapStyle || '')).length;
+  const filled = q('button,[role=button],a.btn').filter(e => { const c = csOf(e), a = rgba(c.backgroundColor); return seen(e) && a && a.a > 0.9 && lum(a) < 0.8 && (e.innerText || '').trim(); });
+  X.buttonRecipes = new Set(filled.map(e => { const c = csOf(e); return [c.backgroundColor, c.borderTopLeftRadius, c.paddingTop, c.paddingLeft].join('|'); })).size > 1 ? 1 : 0;
+  X.figuresNoTabular = textEls.filter(e => parseFloat(csOf(e).fontSize) >= 40 && /^[\d][\d,.]*[%kKmM+]?$/.test((e.innerText || '').trim()) && !/tabular/.test(csOf(e).fontVariantNumeric)).length;
+  X.avatarHotlinks = q('img').filter(i => /pravatar|randomuser|uifaces|thispersondoesnotexist|xsgames/i.test(i.src)).length;
+  X.lottie = q('lottie-player,dotlottie-player,[data-lottie]').length;
+  X.browserSurfaces = anyToken && !(hasSelection && /caret-color/.test(allCss) && /scrollbar-color/.test(allCss)) ? 1 : 0;
+  const weights = new Set(textEls.map(e => csOf(e).fontWeight)); X.fontWeights = weights.size > 3 ? 1 : 0;
+  X.orphanGrid = q('body *').filter(e => { if (csOf(e).display !== 'grid') return false; const k = [...e.children].filter(seen); if (k.length < 3) return false; const rows = {}; k.forEach(x => { const t = Math.round(x.getBoundingClientRect().top / 8); rows[t] = (rows[t] || 0) + 1; }); const r = Object.keys(rows).sort((a, b) => a - b).map(t => rows[t]); return r.length > 1 && r[r.length - 1] === 1 && r[r.length - 2] > 1; }).length;
+  X.justifyNoHyphens = textEls.filter(e => csOf(e).textAlign === 'justify' && csOf(e).hyphens !== 'auto').length;
+  X.docMeta = (!document.documentElement.lang || !document.title.trim() || !document.querySelector('meta[name=description]')) ? 1 : 0;
+  X.hairlineShadow = q('body *').filter(e => { const c = csOf(e); const m = c.boxShadow.match(/(-?\d+)px (-?\d+)px (\d+)px/); return m && parseFloat(m[3]) >= 24 && parseFloat(c.borderTopWidth) > 0 && parseFloat(c.borderTopWidth) <= 1; }).length;
+  X.stubLine = q('p,h1,h2,h3').filter(e => { if (!seen(e)) return false; const t = (e.innerText || '').trim(); const words = t.split(/\s+/); if (words.length < 6) return false; const rg = document.createRange(); rg.selectNodeContents(e); const tops = [...rg.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top / 4)); const lines = new Set(tops).size; if (lines < 2) return false; const rects = [...rg.getClientRects()].filter(r => r.width > 0); const lastTop = Math.max(...rects.map(r => r.top)); const lastW = rects.filter(r => Math.abs(r.top - lastTop) < 4).reduce((a, r) => a + r.width, 0); return lastW < e.getBoundingClientRect().width * 0.12; }).length;
+  // ---- the last mechanical Reflex and Finish gates ----
+  const heroEl = h1 && (h1.closest('section, header, [class*=hero]') || h1.parentElement);
+  const topSections = q('main > section, body > section, body > main > div').filter(seen);
+  X.accentCoverage = (() => { const sat = (c) => { const m = Math.max(c.r, c.g, c.b), n = Math.min(c.r, c.g, c.b); return m ? (m - n) / m : 0; }; const area = {}; q('body *').filter(seen).forEach(e => { const c = rgba(csOf(e).backgroundColor); if (!c || c.a < 0.9 || sat(c) < 0.5) return; const r = e.getBoundingClientRect(); const a = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) * Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)); const k = [c.r, c.g, c.b].join(','); area[k] = (area[k] || 0) + a; }); return Object.values(area).some(a => a / (innerWidth * innerHeight) > 0.08) ? 1 : 0; })();
+  X.accentedWord = heads.filter(h => seen(h) && [...h.querySelectorAll('em,i,span,mark,strong,b')].some(x => { const a = csOf(x), b = csOf(h); return (x.innerText || '').trim() && (x.innerText || '').trim() !== (h.innerText || '').trim() && (a.color !== b.color || a.fontWeight !== b.fontWeight || /gradient|rgb/.test(a.backgroundImage + a.backgroundColor.replace('rgba(0, 0, 0, 0)', ''))); })).length;
+  X.namedLook = (() => { const c = rgba(csOf(document.body).backgroundColor) || {r: 255, g: 255, b: 255}; const mx = Math.max(c.r, c.g, c.b) / 255, mn = Math.min(c.r, c.g, c.b) / 255, l = (mx + mn) / 2 * 100; const d = mx - mn; let hue = 0; if (d) { const r = c.r / 255, g = c.g / 255, b = c.b / 255; hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hue = (hue * 60 + 360) % 360; } return l >= 90 && hue >= 55 && hue <= 105 && d > 0.02 && h1 && /serif|georgia|garamond|times|playfair|fraunces|cormorant/.test(csOf(h1).fontFamily.toLowerCase()) ? 1 : 0; })();
+  X.cardTells = q('body *').filter(e => { const k = [...e.children].filter(seen); if (k.length !== 3) return false; const sz = new Set(k.map(x => Math.round(x.getBoundingClientRect().width / 4))); return sz.size === 1 && k.every(x => { const f = x.firstElementChild; return f && (f.tagName === 'svg' || f.tagName === 'IMG' || f.querySelector('svg,img')) && f.getBoundingClientRect().width <= 80 && x.querySelector('h2,h3,h4,strong'); }); }).length;
+  X.aiChrome = (() => { const nav = document.querySelector('header, nav'); let aiNav = 0; if (nav) { const links = nav.querySelectorAll('a').length, btn = nav.querySelector('button, a.btn, [class*=btn], [class*=cta]'); aiNav = links >= 3 && btn && parseFloat(csOf(nav).borderBottomWidth) > 0 ? 1 : 0; } const f = document.querySelector('footer'); const cols = f ? [...f.querySelectorAll('ul,nav,div')].filter(u => u.querySelectorAll('a').length >= 3 && u.parentElement && [...u.parentElement.children].length >= 4).length : 0; return aiNav || cols >= 4 ? 1 : 0; })();
+  X.echoedFact = (() => { const re = /\$\d[\d,.]*|\b\d+ ?(days?|hours?|minutes?|%|x)\b/gi, count = {}; topSections.forEach((sec, i) => { new Set((sec.innerText || '').match(re) || []).forEach(m => { count[m.toLowerCase()] = (count[m.toLowerCase()] || 0) + 1; }); }); return Object.values(count).some(n => n >= 4) ? 1 : 0; })();
+  const hoverVals = []; for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) if (r.type === 1 && /:hover/.test(r.selectorText) && /translate|scale/.test(r.style.transform || '')) hoverVals.push(r.style.transform); } catch (e) { /* unreadable */ } }
+  X.sameHover = hoverVals.length >= 3 && new Set(hoverVals).size < hoverVals.length ? 1 : 0;
+  const heroBottom = heroEl ? Math.max(...[...heroEl.querySelectorAll('*')].filter(seen).map(e => e.getBoundingClientRect().bottom + scrollY), heroEl.getBoundingClientRect().top + scrollY) : 0;
+  const after = heroEl ? topSections.find(e => e.getBoundingClientRect().top + scrollY > heroBottom - 4 && !e.contains(heroEl) && e !== heroEl) : null;
+  X.nextSectionY = after && (after.getBoundingClientRect().top + scrollY < 760 || after.getBoundingClientRect().top + scrollY > 900) ? 1 : 0;
+  X.deadBand = after && after.getBoundingClientRect().top + scrollY - heroBottom > 160 ? 1 : 0;
+  X.thinSection = (() => { const main = document.querySelector('main') || document.body, W = main.getBoundingClientRect().width; return topSections.slice(1).filter(sec => { const k = [...sec.querySelectorAll('*')].filter(seen).map(e => e.getBoundingClientRect()); if (!k.length) return false; const w = Math.max(...k.map(r => r.right)) - Math.min(...k.map(r => r.left)); return W > 600 && w < W * 0.75; }).length; })();
+  const jsAll = [...document.scripts].map(x => x.textContent + ' ' + (x.src || '')).join(' '), scrollPats = [/IntersectionObserver/, /animation-timeline|scroll-timeline/, /addEventListener\(['"]scroll/, /gsap|ScrollTrigger|lenis|locomotive/i].filter(r => r.test(jsAll + allCss));
+  X.scrollPatterns = scrollPats.length > 1 ? 1 : 0;
+  X.chunkyUnderline = q('body *').filter(e => { const c = csOf(e); return /underline/.test(c.textDecorationLine) && (parseFloat(c.textDecorationThickness) > 2 || parseFloat(c.textUnderlineOffset) > 0.25 * parseFloat(c.fontSize)); }).length;
+  X.helperNoReserve = q('[class*=help],[class*=hint],[class*=field-message],[class*=error-text]').filter(e => seen(e) && parseFloat(csOf(e).minHeight) === 0 || false).length;
+  X.pageInvariants = (() => { const widths = new Set(q('[class*=container],[class*=wrap],[class*=inner]').filter(seen).map(e => csOf(e).maxWidth).filter(m => m !== 'none')); const gaps = new Set(q('body *').filter(e => /grid|flex/.test(csOf(e).display) && csOf(e).columnGap !== 'normal' && [...e.children].length > 1).map(e => csOf(e).columnGap)); return widths.size > 1 || gaps.size > 2 ? 1 : 0; })();
+  X.sliverText = textEls.filter(e => { const c = csOf(e), r = e.getBoundingClientRect(); if (r.width <= 0 || !/^(P|H1|H2|H3|DIV|SPAN|LI)$/.test(e.tagName)) return false; const fs = parseFloat(c.fontSize), rg = document.createRange(); rg.selectNodeContents(e); const lines = new Set([...rg.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top / 4))).size; return r.width < fs * 8 && lines >= 4; }).length;
   let stampText = '';
   for (const sh of document.styleSheets) { const n = sh.ownerNode; let t = ''; if (n && n.tagName === 'STYLE') t = n.textContent; else if (sh.href) { try { t = await (await fetch(sh.href)).text(); } catch (e) { /* unreadable */ } } if (t.trim()) { stampText = t; break; } }
   const noStamp = /^\s*(@charset[^;]*;\s*)?\/\*\s*Hallmark\s*\u00b7/.test(stampText) ? 0 : 1;
@@ -108,6 +201,6 @@ async () => { await document.fonts.ready;
   const buttons = q('button, [role=button], a.btn, input[type=submit]').slice(0,60).map(e => ({text: label(e), ...rect(e)}));
   const inputs = q('input, select, textarea').slice(0,40).map(e => ({type: e.type || e.tagName.toLowerCase(), name: e.name || e.id || '', label: (e.labels && e.labels[0] ? e.labels[0].innerText.trim() : (e.getAttribute('aria-label') || e.placeholder || '')).slice(0,80)}));
   return {title: document.title, lang: document.documentElement.lang, text: document.body.innerText.slice(0, 5000), headings, nav, buttons, inputs,
-    fam, sizes, faces, icons, meta, imgs, colours, radii, svgIcons: q('svg').length, emoji, noFocus, lowContrast, tinyText, unlabelled, headingSkips, slopGradient, slopRounding, slopFonts, transitionAll, trackedCaps, middleDots, noClip, literalColours, literalFonts, gridNoMin, noReducedMotion, italicHeading, cardInCard, arrows, hiddenAtRest, focusTransition, svgNoName, eyebrows, capsTightLeading, stickyStack, autoplayVideo, labelWrap, textCovered, inventedMetrics, browserBar, vhHero, rawSpacing, borderShift, radioTabs: radioTabsOut, tooltipDelay, autoRotate, fakeSend, wordBudget, noStamp,
+    fam, sizes, faces, icons, meta, imgs, colours, radii, svgIcons: q('svg').length, emoji, noFocus, lowContrast, tinyText, unlabelled, headingSkips, slopGradient, slopRounding, slopFonts, transitionAll, trackedCaps, middleDots, noClip, literalColours, literalFonts, gridNoMin, noReducedMotion, italicHeading, cardInCard, arrows, hiddenAtRest, focusTransition, svgNoName, eyebrows, capsTightLeading, stickyStack, autoplayVideo, labelWrap, textCovered, inventedMetrics, browserBar, vhHero, rawSpacing, borderShift, radioTabs: radioTabsOut, tooltipDelay, autoRotate, fakeSend, wordBudget, noStamp, ...X,
     overflowX: document.documentElement.scrollWidth - innerWidth, h1: q('h1').length, height: document.documentElement.scrollHeight};
 }
