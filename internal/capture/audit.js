@@ -43,11 +43,15 @@ async () => { await document.fonts.ready;
   const middleDots = (document.body.innerText.match(/\S [\u00b7\u2022] \S/g) || []).length;
   const noClip = [document.documentElement, document.body].some(e => getComputedStyle(e).overflowX !== 'clip') ? 1 : 0;
   // ---- rules read from the page's own stylesheets ----
-  let vhHero = 0, rawSpace = 0, spaceTokens = false, borderShift = 0, stickyRules = 0, focusTransition = 0, literalColours = 0, literalFonts = 0, gridNoMin = 0, motionRules = 0, reducedRule = 0;
+  let radioTabs = 0, tipHover = false, tipFocus = false, pausedRule = false, autoRules = 0, vhHero = 0, rawSpace = 0, spaceTokens = false, borderShift = 0, stickyRules = 0, focusTransition = 0, literalColours = 0, literalFonts = 0, gridNoMin = 0, motionRules = 0, reducedRule = 0;
   const colourRe = /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, tokenBlock = /^(:root|html)\b/;
   const walk = (rules) => { for (const r of rules) {
     if (r.type === 1) { // a style rule
-      const isTokens = tokenBlock.test(r.selectorText);
+      const isTokens = tokenBlock.test(r.selectorText), sel = r.selectorText;
+      if (/input\[type=["']?radio["']?\]|\.(radio|tab-input|tab-radio)\b/i.test(sel) && /absolute|fixed/.test(r.style.position) && /^0(px|rem)?$/.test(r.style.top.trim())) radioTabs++;
+      if (/tooltip|tip\b/i.test(sel) && /(\d{3,})ms|([1-9][\d.]*)s\b/.test(r.style.transitionDelay || '')) { if (/:hover/.test(sel)) tipHover = true; if (/:focus/.test(sel)) tipFocus = true; }
+      if (/:hover|:focus|\[data-loop\]/.test(sel) && /paused/.test(r.style.animationPlayState)) pausedRule = true;
+      if (/carousel|marquee|ticker|rotate|slider|scroll|auto/i.test(sel) && r.style.animationIterationCount === 'infinite') autoRules++;
       for (let i = 0; i < r.style.length; i++) { const prop = r.style[i], v = r.style.getPropertyValue(prop);
         if (prop.startsWith('--')) { if (prop.startsWith('--space')) spaceTokens = true; continue; }
         if ((prop === 'height' || prop === 'min-height') && /\b\d+(\.\d+)?vh\b/.test(v)) vhHero++;
@@ -63,6 +67,16 @@ async () => { await document.fonts.ready;
     else if (r.type === 4) { if (/prefers-reduced-motion/.test(r.conditionText || r.media.mediaText)) reducedRule++; walk(r.cssRules); }
   } };
   for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (e) { /* a stylesheet from another site cannot be read */ } }
+  const noRadioGuard = ![...document.scripts].some(x => /preventScroll/.test(x.textContent));
+  const radioTabsOut = noRadioGuard ? radioTabs : 0, tooltipDelay = tipHover && tipFocus ? 1 : 0, autoRotate = pausedRule ? 0 : autoRules;
+  const inlineJs = [...document.scripts].filter(x => !x.src).map(x => x.textContent).join('\n');
+  let fakeSend = 0;
+  if (document.querySelector('form') && inlineJs && !/\bfetch\s*\(|XMLHttpRequest|sendBeacon|\.submit\s*\(\s*\)|axios|\$\.ajax/.test(inlineJs)) {
+    const SUCCESS = /\b(sent|thanks|thank you|reserved|booked|on the list|subscribed|in touch|received|confirmed|ordered|chosen|on its way|signed up|all set|you're in|you are in|done)\b/i, NEG = /\b(not|nothing|no|never|isn't|wasn't|didn't|cannot|can't|failed|try again|soon)\b/i;
+    for (const m of inlineJs.matchAll(/(["'`])((?:(?!\1)[^\\\n]|\\.){4,140})\1/g)) { const str = m[2], words = str.trim().split(/\s+/); if (words.length >= 2 && SUCCESS.test(words.slice(0, 4).join(' ')) && !NEG.test(str)) { fakeSend = 1; break; } }
+  }
+  const wordBlocks = q('body *').filter(e => hasText(e) && seen(e)).map(e => ({ y: e.getBoundingClientRect().top + scrollY, n: [...e.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent.trim().split(/\s+/).filter(Boolean).length).reduce((a, b) => a + b, 0) }));
+  const wordBudget = wordBlocks.some(b => wordBlocks.filter(c => c.y >= b.y && c.y < b.y + 900).reduce((a, c) => a + c.n, 0) > 80) ? 1 : 0;
   const rawSpacing = spaceTokens ? rawSpace : 0;
   const noReducedMotion = motionRules > 0 && reducedRule === 0 ? 1 : 0;
   const italicHeading = q('h1,h2,h3').filter(h => [...h.querySelectorAll('em,i')].some(x => x.innerText.trim() && x.innerText.trim() !== h.innerText.trim() && getComputedStyle(x).fontStyle === 'italic')).length;
@@ -82,7 +96,6 @@ async () => { await document.fonts.ready;
     const c = rgba(getComputedStyle(top).backgroundColor); return (c && c.a >= 0.9) || /^(IMG|VIDEO|CANVAS)$/.test(top.tagName); }).length;
   const inventedMetrics = ((document.body.innerText.match(/\b\d+(\.\d+)?\s?[x\u00d7]\s?(faster|more|better|less)|\b\d{1,3}(,\d{3})+\+?\s+(teams|customers|users|companies)|\b\d+%\s+(faster|more|increase)/gi)) || []).length;
   const h1 = document.querySelector('h1'), foldMiss = h1 && h1.getBoundingClientRect().top + scrollY >= innerHeight ? 1 : 0;
-  const noContainerCap = q('body *').some(e => { if (!hasText(e) || !seen(e) || e.getBoundingClientRect().width <= 1100) return false; for (let n = e; n && n !== document.body && n !== document.documentElement; n = n.parentElement) if (getComputedStyle(n).maxWidth !== 'none') return false; return true; }) ? 1 : 0;
   const browserBar = q('body *').filter(e => { const kids = [...e.children].filter(k => { const r = k.getBoundingClientRect(), cs = getComputedStyle(k); return r.width >= 6 && r.width <= 16 && Math.abs(r.width - r.height) < 2 && parseFloat(cs.borderTopLeftRadius) >= r.width / 2 - 1; }); return kids.length >= 3; }).length;
   const arrows = q('a, button').filter(e => /[→←↗➜]/.test(e.innerText)).length;
   const hiddenAtRest = q('body *').filter(e => { const r = e.getBoundingClientRect(); return parseFloat(getComputedStyle(e).opacity) === 0 && r.width > 0 && r.height > 0 && (e.innerText || '').trim(); }).length;
@@ -93,6 +106,6 @@ async () => { await document.fonts.ready;
   const buttons = q('button, [role=button], a.btn, input[type=submit]').slice(0,60).map(e => ({text: label(e), ...rect(e)}));
   const inputs = q('input, select, textarea').slice(0,40).map(e => ({type: e.type || e.tagName.toLowerCase(), name: e.name || e.id || '', label: (e.labels && e.labels[0] ? e.labels[0].innerText.trim() : (e.getAttribute('aria-label') || e.placeholder || '')).slice(0,80)}));
   return {title: document.title, lang: document.documentElement.lang, text: document.body.innerText.slice(0, 5000), headings, nav, buttons, inputs,
-    fam, sizes, faces, icons, meta, imgs, colours, radii, svgIcons: q('svg').length, emoji, noFocus, lowContrast, tinyText, unlabelled, headingSkips, slopGradient, slopRounding, slopFonts, transitionAll, trackedCaps, middleDots, noClip, literalColours, literalFonts, gridNoMin, noReducedMotion, italicHeading, cardInCard, arrows, hiddenAtRest, focusTransition, svgNoName, eyebrows, capsTightLeading, stickyStack, autoplayVideo, labelWrap, textCovered, inventedMetrics, foldMiss, noContainerCap, browserBar, vhHero, rawSpacing, borderShift,
+    fam, sizes, faces, icons, meta, imgs, colours, radii, svgIcons: q('svg').length, emoji, noFocus, lowContrast, tinyText, unlabelled, headingSkips, slopGradient, slopRounding, slopFonts, transitionAll, trackedCaps, middleDots, noClip, literalColours, literalFonts, gridNoMin, noReducedMotion, italicHeading, cardInCard, arrows, hiddenAtRest, focusTransition, svgNoName, eyebrows, capsTightLeading, stickyStack, autoplayVideo, labelWrap, textCovered, inventedMetrics, foldMiss, browserBar, vhHero, rawSpacing, borderShift, radioTabs: radioTabsOut, tooltipDelay, autoRotate, fakeSend, wordBudget,
     overflowX: document.documentElement.scrollWidth - innerWidth, h1: q('h1').length, height: document.documentElement.scrollHeight};
 }

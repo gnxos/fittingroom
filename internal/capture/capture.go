@@ -27,6 +27,12 @@ import (
 //go:embed audit.js
 var auditJS string
 
+// wideJS runs at 1920 x 1080 and returns 1 when the page's text has no max-width on any container,
+// or sits closer than 120px to the left edge.
+const wideJS = `(() => { const own = e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); const els = [...document.querySelectorAll('body *')].filter(e => own(e) && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
+  const noCap = els.some(e => { if (e.getBoundingClientRect().width <= 1100) return false; for (let n = e; n && n !== document.body && n !== document.documentElement; n = n.parentElement) if (getComputedStyle(n).maxWidth !== 'none') return false; return true; });
+  const left = els.length ? Math.min(...els.map(e => e.getBoundingClientRect().left)) : 999; return noCap || left < 120 ? 1 : 0; })()`
+
 // Options says what to capture and where the results go.
 type Options struct {
 	BaseURL string   // address of the running app, for example http://localhost:3000
@@ -312,6 +318,14 @@ func captureView(bctx context.Context, o Options, v view, scheme, dir string, au
 			var a any
 			// a real key press first, so scripted focus() shows the keyboard focus ring a keyboard user would see
 			if err := chromedp.Run(tctx, chromedp.KeyEvent(kb.Tab), chromedp.Evaluate("("+auditJS+")()", &a, func(p *runtime.EvaluateParams) *runtime.EvaluateParams { return p.WithAwaitPromise(true) })); err == nil {
+				if m, ok := a.(map[string]any); ok && v.device == "desktop" {
+					// the same page at 1920 x 1080: does the container stop growing, and are the gutters wide enough?
+					var wide int
+					if chromedp.Run(tctx, emulation.SetDeviceMetricsOverride(1920, 1080, 1, false), chromedp.Sleep(300*time.Millisecond), chromedp.Evaluate(wideJS, &wide)) == nil {
+						m["noContainerCap"] = wide
+					}
+					_ = chromedp.Run(tctx, emulation.SetDeviceMetricsOverride(int64(v.w), int64(v.h), 1, v.mobile))
+				}
 				audit[Slug(p)+"-"+v.device] = a
 			}
 		}

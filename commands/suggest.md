@@ -29,7 +29,7 @@ fitting-room claim add --project . --kind redesign --confidence medium --text "S
 - Never put real names or emails in a suggestion.
 
 ## 4. Show it
-For the top three, write a mock-up as described in `fitting-room:redesign-screen` and run the anti-slop gate (`fitting-room antislop --base <board address> /mockups/<name>.html`) until it prints `clean`. Do not show a mock-up that fails.
+For the top three, write a mock-up as described in `fitting-room:redesign-screen` and run the anti-slop gate (`fitting-room antislop --scope app --base <board address> /mockups/<name>.html`) until it prints `clean`. Do not show a mock-up that fails.
 Run `fitting-room start --project .` and tell me the board address. Report in a short list: each suggestion, its goal, and which have a mock-up under "Screen mock-ups". Say which one you would do first and why. On the board I use **Mark redone** or **Remove** on each, and **Redesign this** adds my own.
 
 ## Rules

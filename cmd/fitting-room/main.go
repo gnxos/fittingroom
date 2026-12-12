@@ -368,6 +368,7 @@ func main() {
 	case "antislop":
 		fs := flag.NewFlagSet("antislop", flag.ExitOnError)
 		base := fs.String("base", "", "address that serves the page, for example the board's address for a mock-up")
+		scope := fs.String("scope", "page", "page (a landing page or mock-up) or app (a dense tool screen, exempt from the word budget and container cap)")
 		_ = fs.Parse(os.Args[2:])
 		if *base == "" || fs.NArg() == 0 {
 			fatal(fmt.Errorf("usage: antislop --base URL /path [/path...]  (for a mock-up: --base <board address> /mockups/NAME.html)"))
@@ -380,7 +381,7 @@ func main() {
 		if _, err := capture.Run(context.Background(), capture.Options{BaseURL: *base, Paths: fs.Args(), Out: tmp}); err != nil {
 			fatal(err)
 		}
-		issues, err := recheck.Gate(tmp)
+		issues, err := recheck.GateScoped(tmp, *scope == "app")
 		if err != nil {
 			fatal(err)
 		}
