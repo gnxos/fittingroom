@@ -377,7 +377,7 @@ func main() {
 				}
 				fmt.Printf("%s%-16s %s\n", mark, st.Name, st.Feel)
 			}
-			fmt.Println("(* installed in this project; plain Claude with no style is always available as 'plain')")
+			fmt.Println("(* installed in this project)")
 		case "add":
 			names := fs.Args()
 			if *starter {

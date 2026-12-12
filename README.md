@@ -54,10 +54,10 @@ The reading is documentation, not an exam: Claude does not interrupt with questi
 Fitting Room keeps a small shelf of third-party design skills ("styles"). `fitting-room styles list` shows them; `styles add NAME` installs one into `.fitting-room/styles/` in your project's data folder, pinned to one exact commit (nothing changes in your own project or your Claude settings); `styles rm NAME` removes it.
 - **Use the one you know:** `/fitting-room:redesign-screen home taste-skill` builds the mock-up in that style, installing it first if needed.
 - **No style named:** it uses `hallmark`.
-- **Compare (optional):** say "compare" (or name several) and it builds one mock-up per style. The board shows them side by side, labelled by style, and **Choose this one** records your pick.
+- **Compare (optional):** say "compare" (or name several) and it builds one mock-up per style, all five on the shelf if you name none. The board shows them side by side, labelled by style, and **Choose this one** records your pick.
 - **Apply:** `/fitting-room:apply` puts the chosen mock-up into your project on a branch.
 
-On the shelf: frontend-design (refined, editorial), taste-skill (clean, bold, illustrative), hallmark (graphic, distinctive; the default), ui-ux-pro-max (neo-brutalist), anti-ui-slop (playful) and impeccable (product-like). Their licences are theirs; read each skill's own LICENSE before relying on its output commercially.
+On the shelf: hallmark (graphic, distinctive; the default), frontend-design (refined, editorial), taste-skill (clean, bold, illustrative), ui-ux-pro-max (neo-brutalist) and anti-ui-slop (playful). Their licences are theirs; read each skill's own LICENSE before relying on its output commercially.
 
 ## Design: marks, systems, mock-ups, records
 - **Fix it:** on a fix, **Ask Claude to fix this** queues it; `/fitting-room:fix` repairs the queued fixes and runs the recheck. A fix that still fails stays queued.
