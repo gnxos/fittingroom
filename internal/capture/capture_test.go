@@ -242,3 +242,21 @@ func TestAuditMeasuresContrastLabelsHeadingsAndGenericLook(t *testing.T) {
 		}
 	}
 }
+
+func TestExtraCSSIsInjectedIntoEveryPage(t *testing.T) {
+	if _, ok := doctor.Chrome(); !ok {
+		t.Skip("Chrome is not installed")
+	}
+	srv := pageServer(t, `<h1>Hello</h1>`)
+	out := t.TempDir()
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	css := "h1{font-family:'Previewed Face' !important}"
+	if _, err := Run(ctx, Options{BaseURL: srv.URL, Paths: []string{"/"}, Out: out, ExtraCSS: css}); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(filepath.Join(out, "audit.json"))
+	if !strings.Contains(string(data), "Previewed Face") {
+		t.Fatalf("the audit should see the injected font:\n%s", data)
+	}
+}

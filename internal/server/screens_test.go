@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/gnxos/fittingroom/internal/datadir"
 )
 
 func projectWithCapture(t *testing.T) *Server {
@@ -124,5 +126,21 @@ func TestNextEndpointReportsTheStage(t *testing.T) {
 	}
 	if r.Stage != "read" || !r.ClaudeNext || r.Screens == 0 {
 		t.Errorf("a captured project with no reading should be at read: %+v", r)
+	}
+}
+
+func TestScreenMapSaysHowToReachEachScreen(t *testing.T) {
+	s := &Server{Project: t.TempDir(), Version: "test", port: 8787}
+	dir, _ := datadir.Ensure(s.Project)
+	os.WriteFile(filepath.Join(dir, "flow.json"), []byte(`{"screens":[{"name":"Week","path":"/#week"},{"name":"Create menu","path":"/","actions":["click:#createBtn","wait:300"],"devices":["desktop"]},{"name":"Settings","path":"/","actions":["click:text=Settings"]}]}`), 0o644)
+	os.WriteFile(filepath.Join(dir, "flows.json"), []byte(`{"screens":[{"name":"Settings","device":"mobile","ok":false,"reason":"not visible"}]}`), 0o644)
+	body := get(t, s, "/api/map").Body.String()
+	for _, want := range []string{"Open /#week", "Open /, then click #createBtn", "then click \u201cSettings\u201d", `"skipped":"not visible"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %s in %s", want, body)
+		}
+	}
+	if strings.Contains(body, "wait") {
+		t.Error("a pause is not a step the person takes")
 	}
 }

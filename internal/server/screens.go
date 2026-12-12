@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"github.com/gnxos/fittingroom/internal/capture"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -156,4 +157,64 @@ func (s *Server) screenFile(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "image/png")
 	http.ServeFile(w, r, filepath.Join(s.dataDir(), "screens", name))
+}
+
+var actionText = regexp.MustCompile(`^(click|wait):(?:text=)?(.*)$`)
+
+// MapEntry says in plain words how a person reaches one screen.
+type MapEntry struct {
+	Name    string   `json:"name"`
+	How     string   `json:"how"`
+	Devices []string `json:"devices"`
+	Skipped string   `json:"skipped,omitempty"`
+}
+
+// describe turns a screen's page and actions into a sentence, for example
+// "Open the home page, then click Create".
+func describe(sc capture.Screen) string {
+	path := sc.Path
+	if path == "" {
+		path = "/"
+	}
+	how := "Open " + path
+	for _, a := range sc.Actions {
+		m := actionText.FindStringSubmatch(a)
+		switch {
+		case m == nil:
+		case m[1] == "wait":
+			continue
+		case strings.HasPrefix(a, "click:text="):
+			how += ", then click \u201c" + m[2] + "\u201d"
+		default:
+			how += ", then click " + m[2]
+		}
+	}
+	return how
+}
+
+// screenMap lists each click-through screen from flow.json with how to reach it, and any reason it was skipped.
+func (s *Server) screenMap() []MapEntry {
+	out := []MapEntry{}
+	screens, err := capture.LoadFlow(filepath.Join(s.dataDir(), "flow.json"))
+	if err != nil {
+		return out
+	}
+	skipped := map[string]string{}
+	for _, r := range s.readFlow() {
+		if !r.OK {
+			skipped[r.Name] = r.Reason
+		}
+	}
+	for _, sc := range screens {
+		d := sc.Devices
+		if len(d) == 0 {
+			d = []string{"desktop", "mobile"}
+		}
+		out = append(out, MapEntry{Name: sc.Name, How: describe(sc), Devices: d, Skipped: skipped[sc.Name]})
+	}
+	return out
+}
+
+func (s *Server) screenMapAPI(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"map": s.screenMap()})
 }

@@ -40,6 +40,9 @@ type Options struct {
 	AllowUserData bool
 	// Flow lists extra screens reached by clicking (tabs, menus, panels). Optional.
 	Flow []Screen
+	// ExtraCSS is injected into every page after it loads, to preview another look on the user's
+	// own site. It only changes the browser tab; nothing is written to the project.
+	ExtraCSS string
 }
 
 // Result says what a capture produced.
@@ -127,7 +130,7 @@ func scanPages(ctx context.Context, o Options) ([]PageHits, error) {
 		}
 	}
 	for _, sc := range o.Flow {
-		reason, err := openScreen(bctx, o.BaseURL, sc)
+		reason, err := openScreen(bctx, o.BaseURL, sc, "")
 		if err != nil {
 			return nil, fmt.Errorf("screen %q: %w", sc.Name, explain(o, err))
 		}
@@ -294,6 +297,9 @@ func captureView(bctx context.Context, o Options, v view, scheme, dir string, au
 		if err := chromedp.Run(tctx, chromedp.Navigate(target), chromedp.Sleep(settle)); err != nil {
 			return n, nil, fmt.Errorf("open %s: %w", target, explain(o, err))
 		}
+		if err := injectCSS(tctx, o.ExtraCSS); err != nil {
+			return n, nil, err
+		}
 		shots, err := shoot(tctx, dir, fmt.Sprintf("%s-%s-%s", Slug(p), v.device, scheme), v)
 		n += shots
 		if err != nil {
@@ -311,7 +317,7 @@ func captureView(bctx context.Context, o Options, v view, scheme, dir string, au
 		if !sc.on(v.device) {
 			continue
 		}
-		reason, err := openScreen(tctx, o.BaseURL, sc)
+		reason, err := openScreen(tctx, o.BaseURL, sc, o.ExtraCSS)
 		if err != nil {
 			return n, nil, fmt.Errorf("screen %q: %w", sc.Name, explain(o, err))
 		}

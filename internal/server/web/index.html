@@ -60,6 +60,8 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
       <div id="screens"></div>
       <div id="skipped" hidden><h2>Screens that could not be captured</h2><div class="card" id="skipped-list"></div></div>
       <div id="facts-wrap" hidden><h2>What the audit found</h2><div class="facts" id="facts"></div></div>
+      <details class="about" id="map-box"><summary>How you reach each screen</summary><ul id="map"></ul></details>
+      <details class="about" id="design-box"><summary>Design systems</summary><div id="design"></div></details>
       <details class="about" id="brief-box"><summary>Design brief</summary><p class="mute">Drafted from the points you confirmed and the screens you marked. Ask Claude in chat to change it, or run <code>/fitting-room:brief</code>.</p><pre id="brief" style="white-space:pre-wrap;font:inherit"></pre></details>
       <details class="about"><summary>About this run</summary>
         <div class="card" id="info" hidden></div>
@@ -165,9 +167,25 @@ async function send(path, body) {
   if (!r.ok) throw new Error(j.error || "something went wrong");
   return j;
 }
+let designData = null, designPick = {sys: "", file: ""};
+function loadDesign() { fetch("/api/design").then(r => r.json()).then(d => { designData = d; renderDesign(); }); }
+function renderDesign() {
+  const d = designData, el = $("design"); if (!d) return;
+  const have = Object.keys(d.previews);
+  if (!designPick.sys || !have.includes(designPick.sys)) designPick.sys = have[0] || "";
+  const files = d.previews[designPick.sys] || [];
+  if (!files.includes(designPick.file)) designPick.file = files[0] || "";
+  el.innerHTML = `<p class="mute">${d.chosen ? `Chosen: <b>${esc(d.chosen)}</b>. ` : ""}Ask Claude to run <code>/fitting-room:design</code> to preview one of these on your own site.</p>
+   <ul>${d.systems.map(s => `<li><b>${esc(s.name)}</b>${s.name === d.chosen ? " (chosen)" : ""}${d.previews[s.name] ? "" : " <span class='mute'>(no preview yet)</span>"}: ${esc(s.feel)}</li>`).join("")}</ul>
+   ${have.length ? `<div>System <select id="dsys">${have.map(n => `<option ${n === designPick.sys ? "selected" : ""}>${esc(n)}</option>`).join("")}</select> Screen <select id="dfile">${files.map(f => `<option ${f === designPick.file ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></div>
+   <div class="grid"><figure><img src="/screens/${encodeURIComponent(designPick.file)}" alt="Current: ${esc(designPick.file)}" onerror="this.alt='not captured in the current set'"><figcaption>Now</figcaption></figure>
+   <figure><img src="/previews/${encodeURIComponent(designPick.sys)}/${encodeURIComponent(designPick.file)}" alt="Preview: ${esc(designPick.sys)}"><figcaption>${esc(designPick.sys)} (preview)</figcaption></figure></div>` : ""}`;
+  if ($("dsys")) { $("dsys").onchange = e => { designPick.sys = e.target.value; renderDesign(); }; $("dfile").onchange = e => { designPick.file = e.target.value; renderDesign(); }; }
+}
+function loadMap() { fetch("/api/map").then(r => r.json()).then(d => { $("map").innerHTML = d.map.length ? d.map.map(m => `<li><b>${esc(m.name)}</b> (${esc(m.devices.join(", "))}): ${esc(m.how)}${m.skipped ? ` <span class="tag low">skipped: ${esc(m.skipped)}</span>` : ""}</li>`).join("") : "<li class='mute'>No click-through screens yet. Capture with a flow to see how each screen is reached.</li>"; }); }
 function loadBrief() { fetch("/api/brief").then(r => r.json()).then(d => { const el = $("brief"); if (el.textContent !== d.brief) el.textContent = d.brief; }); }
 function loadClaims() {
-  loadBrief();
+  loadBrief(); loadDesign(); loadMap();
   fetch("/api/claims").then(r => r.json()).then(d => { claims = d.claims; if (!typing()) drawReading(); });
   fetch("/api/next").then(r => r.json()).then(n => {
     const box = $("next");

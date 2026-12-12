@@ -19,6 +19,7 @@ import (
 	"github.com/gnxos/fittingroom/internal/claims"
 	"github.com/gnxos/fittingroom/internal/daemon"
 	"github.com/gnxos/fittingroom/internal/datadir"
+	"github.com/gnxos/fittingroom/internal/design"
 	"github.com/gnxos/fittingroom/internal/detect"
 	"github.com/gnxos/fittingroom/internal/doctor"
 	"github.com/gnxos/fittingroom/internal/recheck"
@@ -38,6 +39,7 @@ const usage = `fitting-room ` + version + `
                                                    finds the app and its pages itself when not given.
                                                    Stops (exit 3) if pages show personal data unless --allow-user-data.
                                                    --flow FILE adds screens reached by clicking (see the capture-app command).
+  design  list | preview NAME --base URL | apply NAME   choose a design system and see it on your own site
   brief   [--project DIR] [--force]                draft the design brief from the confirmed points (kept if already saved)
   antislop --base URL /page ...                    check a proposed page for a generic look and accessibility faults (exit 1 if any)
   recheck [--project DIR]                          add the faults the capture measured as fixes, then test every fix again
@@ -127,6 +129,98 @@ func main() {
 		}
 	case "claim":
 		runClaim(os.Args[2:])
+	case "design":
+		if len(os.Args) < 3 {
+			fatal(fmt.Errorf("usage: design list | design preview NAME --base URL [--flow FILE] | design apply NAME"))
+		}
+		sub := os.Args[2]
+		fs := flag.NewFlagSet("design", flag.ExitOnError)
+		project := fs.String("project", ".", "project directory")
+		base := fs.String("base", "", "address of the running app (preview)")
+		flowFile := fs.String("flow", "", "JSON file listing screens reached by clicking (preview)")
+		userData := fs.Bool("allow-user-data", false, "capture even if pages look like they show personal data")
+		remote := fs.Bool("allow-remote", false, "allow an address outside this machine and network")
+		rest := os.Args[3:]
+		name := ""
+		if len(rest) > 0 && !strings.HasPrefix(rest[0], "-") { // the name may come before the flags
+			name, rest = rest[0], rest[1:]
+		}
+		_ = fs.Parse(rest)
+		if name == "" && fs.NArg() > 0 {
+			name = fs.Arg(0)
+		}
+		abs, err := filepath.Abs(*project)
+		if err != nil {
+			fatal(err)
+		}
+		if sub == "list" {
+			chosen, _ := design.Chosen(abs)
+			for _, s := range design.Systems {
+				mark := ""
+				if s.Name == chosen.System {
+					mark = "  [chosen " + chosen.At + "]"
+				}
+				fmt.Printf("%s%s\n  %s\n  fonts: %s / %s, corners %s\n", s.Name, mark, s.Feel, s.Tokens["font-display"], s.Tokens["font-body"], s.Tokens["radius"])
+			}
+			return
+		}
+		if name == "" {
+			fatal(fmt.Errorf("name a design system: fitting-room design list"))
+		}
+		sys, err := design.Get(name)
+		if err != nil {
+			fatal(err)
+		}
+		tm, err := design.LoadMap(abs)
+		if err != nil {
+			fatal(err)
+		}
+		switch sub {
+		case "preview":
+			if *base == "" {
+				fatal(fmt.Errorf("preview needs --base, the address of the running app"))
+			}
+			var screens []capture.Screen
+			if *flowFile != "" {
+				if screens, err = capture.LoadFlow(*flowFile); err != nil {
+					fatal(err)
+				}
+			}
+			if tm == nil {
+				fmt.Println("note: no .fitting-room/tokenmap.json, so the preview only sets page background, text colour and fonts, not the app's own variables")
+			}
+			out := design.PreviewDir(abs, sys.Name)
+			if _, err := datadir.Ensure(abs); err != nil {
+				fatal(err)
+			}
+			res, err := capture.Run(context.Background(), capture.Options{BaseURL: *base, Out: out, AllowRemote: *remote, AllowUserData: *userData, Flow: screens, ExtraCSS: design.Preview(sys, tm)})
+			var ude *capture.UserDataError
+			if errors.As(err, &ude) {
+				fmt.Fprintln(os.Stderr, "fitting-room: "+ude.Error())
+				os.Exit(3)
+			}
+			if err != nil {
+				fatal(err)
+			}
+			fmt.Printf("Previewed %s: %d screenshots in %s\nFonts show only if installed on this machine; the real change loads them.\n", sys.Name, res.Screens, out)
+		case "apply":
+			c, err := design.Choose(abs, sys.Name)
+			if err != nil {
+				fatal(err)
+			}
+			fmt.Printf("Chosen: %s (%s)\n\n", c.System, c.At)
+			if tm == nil {
+				fmt.Println("There is no .fitting-room/tokenmap.json yet: write it first, mapping each token (bg, surface, text, muted, line, accent, on-accent, radius, border, font-display, font-body) to the app's own CSS variable.")
+				fmt.Println("Tokens for this system:")
+				for k, v := range sys.Tokens {
+					fmt.Printf("  %s: %s\n", k, v)
+				}
+				return
+			}
+			fmt.Print(design.Root(sys, tm))
+		default:
+			fatal(fmt.Errorf("unknown design command %q", sub))
+		}
 	case "brief":
 		fs := flag.NewFlagSet("brief", flag.ExitOnError)
 		project := fs.String("project", ".", "project directory")

@@ -126,10 +126,13 @@ const clickJS = `(sel) => {
 
 // openScreen loads the screen's page and runs its actions. reason is non-empty when the screen
 // cannot be reached (it is skipped, not an error); err is a real failure.
-func openScreen(ctx context.Context, base string, s Screen) (reason string, err error) {
+func openScreen(ctx context.Context, base string, s Screen, css string) (reason string, err error) {
 	// Leaving through a blank page forces a real reload: navigating to the same page with
 	// only a different #hash would keep the previous screen's open dialog or panel.
 	if err := chromedp.Run(ctx, chromedp.Navigate("about:blank"), chromedp.Navigate(strings.TrimRight(base, "/")+s.Path), chromedp.Sleep(settle)); err != nil {
+		return "", err
+	}
+	if err := injectCSS(ctx, css); err != nil {
 		return "", err
 	}
 	for _, a := range s.Actions {
@@ -175,4 +178,14 @@ func dismissDialogs(ctx context.Context) {
 			go func() { _ = chromedp.Run(ctx, page.HandleJavaScriptDialog(false)) }()
 		}
 	})
+}
+
+// injectCSS adds a style element to the open page. An empty string does nothing.
+func injectCSS(ctx context.Context, css string) error {
+	if css == "" {
+		return nil
+	}
+	q, _ := json.Marshal(css)
+	js := "(()=>{const s=document.createElement('style');s.id='fitting-room-preview';s.textContent=" + string(q) + ";document.head.appendChild(s);})()"
+	return chromedp.Run(ctx, chromedp.Evaluate(js, nil))
 }

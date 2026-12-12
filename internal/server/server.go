@@ -76,6 +76,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/claims", s.addClaim)
 	mux.HandleFunc("POST /api/claims/{id}", s.updateClaim)
 	mux.HandleFunc("GET /screens/{file}", s.screenFile)
+	mux.HandleFunc("GET /api/design", s.designInfo)
+	mux.HandleFunc("GET /api/map", s.screenMapAPI)
+	mux.HandleFunc("GET /previews/{system}/{file}", s.previewFile)
 	return s.guard(mux)
 }
 

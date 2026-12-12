@@ -182,11 +182,11 @@ func TestEachScreenStartsFromAFreshLoad(t *testing.T) {
 	ctx, cancelT := context.WithTimeout(ctx, 60*time.Second)
 	defer cancelT()
 
-	if why, err := openScreen(ctx, srv.URL, Screen{Name: "open", Path: "/", Actions: []string{"click:#open"}}); err != nil || why != "" {
+	if why, err := openScreen(ctx, srv.URL, Screen{Name: "open", Path: "/", Actions: []string{"click:#open"}}, ""); err != nil || why != "" {
 		t.Fatalf("opening the dialog: %q, %v", why, err)
 	}
 	// Same page, only the hash differs: without a real reload the dialog would stay open.
-	if why, err := openScreen(ctx, srv.URL, Screen{Name: "next", Path: "/#week"}); err != nil || why != "" {
+	if why, err := openScreen(ctx, srv.URL, Screen{Name: "next", Path: "/#week"}, ""); err != nil || why != "" {
 		t.Fatalf("next screen: %q, %v", why, err)
 	}
 	var shown string
