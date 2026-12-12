@@ -34,6 +34,8 @@ type Report struct {
 	Wrong         int    `json:"wrong"`
 	Unsure        int    `json:"unsure"`
 	OpenQuestions int    `json:"openQuestions"`
+	Fixes         int    `json:"fixes"`
+	OpenFixes     int    `json:"openFixes"`
 }
 
 func plural(n int, one, many string) string {
@@ -66,6 +68,16 @@ func Compute(project string) Report {
 	}
 	if cs, err := claims.Open(project); err == nil {
 		for _, c := range cs.List() {
+			if c.Kind == "fix" {
+				r.Fixes++
+				if c.Status == "open" {
+					r.OpenFixes++
+				}
+				continue
+			}
+			if c.Status == "struck" {
+				continue // struck off by the user: on record, not waiting for anything
+			}
 			r.Claims++
 			switch {
 			case c.Confirmed():

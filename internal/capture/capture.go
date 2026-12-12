@@ -21,6 +21,7 @@ import (
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/kb"
 )
 
 //go:embed audit.js
@@ -300,7 +301,8 @@ func captureView(bctx context.Context, o Options, v view, scheme, dir string, au
 		}
 		if scheme == "light" {
 			var a any
-			if err := chromedp.Run(tctx, chromedp.Evaluate("("+auditJS+")()", &a, func(p *runtime.EvaluateParams) *runtime.EvaluateParams { return p.WithAwaitPromise(true) })); err == nil {
+			// a real key press first, so scripted focus() shows the keyboard focus ring a keyboard user would see
+			if err := chromedp.Run(tctx, chromedp.KeyEvent(kb.Tab), chromedp.Evaluate("("+auditJS+")()", &a, func(p *runtime.EvaluateParams) *runtime.EvaluateParams { return p.WithAwaitPromise(true) })); err == nil {
 				audit[Slug(p)+"-"+v.device] = a
 			}
 		}

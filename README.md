@@ -44,3 +44,8 @@ The server listens on 127.0.0.1 only and refuses any request whose Host or Origi
     bin/fitting-room doctor
     bin/fitting-room start --project .   # shows or starts the board
     bin/fitting-room stop --project .
+
+## Fixes
+The board's Reading panel starts with **Fixes needed**. `fitting-room recheck` adds a fix for every fault the capture measured (a screen that could not be reached, console errors, sideways scrolling on a phone, buttons under 44px on a phone, missing focus outlines, no favicon, broken images) and Claude adds faults it saw itself. After you repair them, run `/fitting-room:recheck`: it captures again, marks the fixes that now pass as fixed, and reopens any that came back.
+
+The reading is documentation, not an exam: Claude does not interrupt with questions. It writes its best guesses as low-confidence assumptions, and you **Strike off** (or Edit) the ones that turn out wrong, whenever you know more.

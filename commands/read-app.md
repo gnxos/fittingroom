@@ -25,11 +25,11 @@ fitting-room claim add --project . --kind users --text "Two parents share one da
 - `--kind design`: only what a non-technical person can judge: the overall feel and tone of the app and its words, what already works well, what looks generic, confusing or off, and anything that must stay or must be avoided. Do **not** write claims about fonts, colours, corner radius, spacing, icon sets or other style details, and do not ask me about them: they are easy to change later, and the board already lists them under "What the audit found".
 - `--evidence` is required: quote real page text, a control, or a measured value from `audit.json`. No evidence, no claim.
 - `--confidence` is honest: `high` only for what you measured or read directly; `low` for guesses. Low-confidence guesses are what I most need to see.
-- If you cannot tell, ask instead: `--question "Who else uses it besides the parents?"` with no `--text`, or with your best guess as `--text`. Ask at most 3 questions, the least certain first, each answerable in a few words and never about style details.
+- Do not interrupt me with questions. When you cannot tell, write your best guess as a normal claim with `--confidence low`, and say in the text that it is an assumption ("Probably only the two parents log"). I will strike it off later, in chat or on the board (`claim add --id ID --status struck` keeps it on record as no longer true), once I know more. Things change, so a wrong guess costs nothing and a missing point costs more.
 - Never put real people's names, email addresses or phone numbers in a claim. Say "a child", "the two parents", "an admin".
 
 ## 3. Interview
-Do not guess. Write only questions, 4 to 6, each as `claim add --kind ... --question "..." --confidence low`: who uses it, the one thing they must be able to do, what a good day looks like, device and situation, the tone in three words, anything the design must avoid. Cover both kinds, and leave style details (fonts, colours, spacing) out.
+The app is too thin to read, so write 3 to 5 short low-confidence assumptions per kind from the README and the project's code (who it is probably for, the one job it must do, the situation, the tone), each marked as an assumption. Still no questions: I will correct them later.
 
 ## 4. Rework
 Run `fitting-room claim list --project .` and read my verdicts:
@@ -37,8 +37,15 @@ Run `fitting-room claim list --project .` and read my verdicts:
 - `wrong`: add a corrected replacement as a new claim, then delete the wrong one with `fitting-room claim rm --project . ID`. If the point has no sensible replacement, just delete it. (Leaving it would keep the project in rework forever.)
 - `unsure`, or any claim with "user's answer": rewrite it using my answer: `claim add --id ID --text "..." --status unreviewed --question ""`.
 - An open question with my answer is already turned into a claim by the board; do not ask it again.
-- Ask new questions only where something is still unclear, at most 3 in total.
+- Do not ask new questions; write assumptions instead.
 - If my corrections change who the users are, re-check every claim that depended on it.
+
+## 3b. Fixes
+The reading is documentation; the fixes are the work. Run `fitting-room recheck --project .`: it adds a fix for every fault the capture measured (screens that could not be reached, console errors, sideways scrolling on a phone, buttons under 44px on a phone, missing focus outlines, no favicon, broken images) and tests each one again. Then add the faults you saw yourself that the tool cannot measure, one command each:
+```
+fitting-room claim add --project . --kind fix --text "The Month view cuts entry names off" --evidence "month screenshot: 'Night stay: took care of t...'"
+```
+Add `--check screen:<name>:<device>` or `--check audit:<metric>:<device>` only when one of those can really test it (metrics: noFocus, overflowX, brokenImages, smallTargets, noFavicon, errors). Without a check I mark it fixed by hand on the board. Keep each fix to one plain sentence about what is wrong, never a long design opinion.
 
 ## 4b. Refresh
 The app changes over time, and so may who uses it and how it should feel. A confirmed point stays mine: never edit or delete it, and never ask me to confirm it again unless the app clearly contradicts it. Look only at the claims the board flags as changed since (their `commit` differs from `git rev-parse --short HEAD`) and at what changed in the app (`git log` since that commit, the new screens). Then:
@@ -48,7 +55,7 @@ The app changes over time, and so may who uses it and how it should feel. A conf
 - Write at most 3 new points in a refresh.
 
 ## 5. Finish
-Run `fitting-room start --project .` and give me the board address. Tell me: how many claims you wrote, how many are low confidence, and the two or three I should check first. Tell me the reading is in the Reading panel on the right of the board, where each section can be folded, and to use Keep, Edit, Wrong or Not sure on each point; only points I keep or edit count as facts. Do not design or change anything.
+Run `fitting-room start --project .` and give me the board address. Tell me: how many fixes there are and which two or three matter most, how many claims you wrote, how many are low confidence, and the two or three I should check first. Tell me the reading is in the Reading panel on the right of the board, where each section can be folded, and to use Keep, Edit, Wrong or Not sure on each point; only points I keep or edit count as facts. Do not design or change anything.
 
 ## Rules
 - Do not touch my project's files, its git, or its app or data. You only write claims.

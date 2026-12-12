@@ -21,7 +21,7 @@ import (
 // Claim is one point: a statement, the evidence behind it, and the user's verdict.
 type Claim struct {
 	ID         string `json:"id"`
-	Kind       string `json:"kind"`               // "users" or "design"
+	Kind       string `json:"kind"`               // "users", "design" or "fix" (a fault to repair)
 	Text       string `json:"text"`               // empty while only a question is open
 	Evidence   string `json:"evidence,omitempty"` // what on the page or in the code it comes from
 	Confidence string `json:"confidence"`         // "high", "medium" or "low"
@@ -29,16 +29,19 @@ type Claim struct {
 	Answer     string `json:"answer,omitempty"`   // the user's answer
 	Status     string `json:"status"`             // see Statuses
 	Original   string `json:"original,omitempty"` // Claude's wording, kept when the user edits
+	Check      string `json:"check,omitempty"`    // for a fix: how recheck can tell it is repaired, e.g. "screen:Tasks panel:mobile" or "audit:noFocus:desktop"
 	Commit     string `json:"commit,omitempty"`   // the project's git commit when the user confirmed it, so the board can say the app has changed since
 	At         int64  `json:"at"`
 }
 
 var (
-	Kinds       = []string{"users", "design"}
+	Kinds       = []string{"fix", "users", "design"}
 	Confidences = []string{"high", "medium", "low"}
 	// unreviewed: nobody has looked. kept/edited: the user confirmed it (facts).
 	// wrong: the user rejected it. unsure: the user cannot tell; needs rework.
-	Statuses = []string{"unreviewed", "kept", "edited", "wrong", "unsure"}
+	// struck: the user struck it off later; it stays on record but is no longer a fact.
+	// For a fix: open (still to do) or fixed.
+	Statuses = []string{"unreviewed", "kept", "edited", "wrong", "unsure", "struck", "open", "fixed"}
 )
 
 const (
@@ -51,7 +54,7 @@ func (c Claim) Confirmed() bool { return c.Status == "kept" || c.Status == "edit
 
 // Patch lists the fields to change; nil means leave it alone.
 type Patch struct {
-	Text, Evidence, Confidence, Question, Answer, Status *string
+	Text, Evidence, Confidence, Question, Answer, Status, Check *string
 }
 
 // Store is the claims file of one project.
@@ -122,14 +125,14 @@ func (s *Store) List() []Claim {
 func validate(c Claim) error {
 	switch {
 	case !in(Kinds, c.Kind):
-		return fmt.Errorf("kind must be users or design, not %q", c.Kind)
+		return fmt.Errorf("kind must be fix, users or design, not %q", c.Kind)
 	case !in(Confidences, c.Confidence):
 		return fmt.Errorf("confidence must be high, medium or low, not %q", c.Confidence)
 	case !in(Statuses, c.Status):
 		return fmt.Errorf("status must be one of %v, not %q", Statuses, c.Status)
 	case c.Text == "" && c.Question == "":
 		return errors.New("a claim needs a text or a question")
-	case len(c.Text) > maxText || len(c.Evidence) > maxText || len(c.Answer) > maxText || len(c.Original) > maxText:
+	case len(c.Text) > maxText || len(c.Check) > maxText || len(c.Evidence) > maxText || len(c.Answer) > maxText || len(c.Original) > maxText:
 		return fmt.Errorf("text, evidence and answer are limited to %d characters", maxText)
 	case len(c.Question) > maxQuestion:
 		return fmt.Errorf("a question is limited to %d characters", maxQuestion)
@@ -153,6 +156,9 @@ func (s *Store) Add(c Claim) (Claim, error) {
 	}
 	if c.Status == "" {
 		c.Status = "unreviewed"
+		if c.Kind == "fix" {
+			c.Status = "open"
+		}
 	}
 	if err := validate(c); err != nil {
 		return Claim{}, err
@@ -194,6 +200,7 @@ func (s *Store) Update(id string, p Patch) (Claim, error) {
 		set(&c.Confidence, p.Confidence)
 		set(&c.Question, p.Question)
 		set(&c.Status, p.Status)
+		set(&c.Check, p.Check)
 		if p.Answer != nil {
 			c.Answer = *p.Answer
 			if *p.Answer != "" && p.Status == nil {

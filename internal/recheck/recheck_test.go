@@ -1,0 +1,68 @@
+package recheck
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/gnxos/fittingroom/internal/claims"
+	"github.com/gnxos/fittingroom/internal/datadir"
+)
+
+func write(t *testing.T, project, audit, flows string) {
+	t.Helper()
+	dir, err := datadir.Ensure(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(dir, "audit.json"), []byte(audit), 0o644)
+	os.WriteFile(filepath.Join(dir, "flows.json"), []byte(flows), 0o644)
+}
+
+func TestFixesAreFoundThenCheckedAgain(t *testing.T) {
+	p := t.TempDir()
+	bad := `{"home-mobile":{"noFocus":3,"overflowX":0,"icons":[],"buttons":[{"W":30,"H":30}]},"errors-mobile-light":[]}`
+	skipped := `{"screens":[{"name":"Tasks panel","device":"mobile","ok":false,"reason":"not visible"}]}`
+	write(t, p, bad, skipped)
+	lines, err := Run(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(lines, "\n")
+	for _, want := range []string{"Tasks panel", "focus outline", "smaller than 44px"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("missing a fix about %q in:\n%s", want, joined)
+		}
+	}
+	// running again must not add the same fixes twice
+	cs, _ := claims.Open(p)
+	n := len(cs.List())
+	if _, err := Run(p); err != nil || len(cs.List()) != n {
+		t.Fatalf("a second run added fixes: %d -> %d (%v)", n, len(cs.List()), err)
+	}
+	// after the repairs are captured, every fix is marked fixed
+	good := `{"home-mobile":{"noFocus":0,"overflowX":0,"icons":[{}],"buttons":[{"W":50,"H":50}]},"errors-mobile-light":[]}`
+	ok := `{"screens":[{"name":"Tasks panel","device":"mobile","ok":true}]}`
+	write(t, p, good, ok)
+	if _, err := Run(p); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cs.List() {
+		if c.Kind == "fix" && c.Status != "fixed" {
+			t.Errorf("%q should be fixed, is %s", c.Text, c.Status)
+		}
+	}
+	// a fix that breaks again is reopened
+	write(t, p, bad, skipped)
+	Run(p)
+	reopened := 0
+	for _, c := range cs.List() {
+		if c.Kind == "fix" && c.Status == "open" {
+			reopened++
+		}
+	}
+	if reopened == 0 {
+		t.Error("a fault that came back should reopen its fix")
+	}
+}

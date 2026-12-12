@@ -20,6 +20,7 @@ import (
 	"github.com/gnxos/fittingroom/internal/datadir"
 	"github.com/gnxos/fittingroom/internal/detect"
 	"github.com/gnxos/fittingroom/internal/doctor"
+	"github.com/gnxos/fittingroom/internal/recheck"
 	"github.com/gnxos/fittingroom/internal/server"
 	"github.com/gnxos/fittingroom/internal/status"
 )
@@ -36,6 +37,7 @@ const usage = `fitting-room ` + version + `
                                                    finds the app and its pages itself when not given.
                                                    Stops (exit 3) if pages show personal data unless --allow-user-data.
                                                    --flow FILE adds screens reached by clicking (see the capture-app command).
+  recheck [--project DIR]                          add the faults the capture measured as fixes, then test every fix again
   claim   add|list|rm [--project DIR] ...          what Claude believes about the app's users and design
                                                    add --kind users|design --text T [--evidence E] [--confidence high|medium|low]
                                                        [--question Q] [--status S]; with --id ID it updates only the flags given
@@ -121,6 +123,26 @@ func main() {
 		}
 	case "claim":
 		runClaim(os.Args[2:])
+	case "recheck":
+		fs := flag.NewFlagSet("recheck", flag.ExitOnError)
+		project := fs.String("project", ".", "project directory")
+		_ = fs.Parse(os.Args[2:])
+		abs, err := filepath.Abs(*project)
+		if err != nil {
+			fatal(err)
+		}
+		lines, err := recheck.Run(abs)
+		if err != nil {
+			fatal(err)
+		}
+		open := 0
+		for _, l := range lines {
+			fmt.Println(l)
+			if strings.HasPrefix(l, "STILL OPEN") || strings.HasPrefix(l, "NEW") {
+				open++
+			}
+		}
+		fmt.Printf("%d fixes checked, %d still open\n", len(lines), open)
 	case "capture":
 		fs := flag.NewFlagSet("capture", flag.ExitOnError)
 		project := fs.String("project", ".", "project directory")
@@ -257,12 +279,13 @@ func runClaim(args []string) {
 	fs := flag.NewFlagSet("claim "+sub, flag.ExitOnError)
 	project := fs.String("project", ".", "project directory")
 	id := fs.String("id", "", "update this claim instead of adding one")
-	kind := fs.String("kind", "", "users or design")
+	kind := fs.String("kind", "", "fix, users or design")
 	text := fs.String("text", "", "the point")
 	evidence := fs.String("evidence", "", "what it comes from")
 	confidence := fs.String("confidence", "", "high, medium or low")
 	question := fs.String("question", "", "ask the user")
-	status := fs.String("status", "", "unreviewed, kept, edited, wrong or unsure")
+	status := fs.String("status", "", "unreviewed, kept, edited, wrong, unsure, struck, open or fixed")
+	check := fs.String("check", "", "for a fix: screen:NAME:DEVICE or audit:METRIC:DEVICE, so recheck can test it")
 	_ = fs.Parse(args[1:])
 	abs, err := filepath.Abs(*project)
 	if err != nil {
@@ -279,6 +302,9 @@ func runClaim(args []string) {
 			fmt.Printf("%s  [%s] %s, %s confidence\n  %s\n", c.ID, c.Kind, c.Status, c.Confidence, orNone(c.Text))
 			if c.Evidence != "" {
 				fmt.Printf("  evidence: %s\n", c.Evidence)
+			}
+			if c.Check != "" {
+				fmt.Printf("  check: %s\n", c.Check)
 			}
 			if c.Question != "" {
 				fmt.Printf("  question: %s\n", c.Question)
@@ -315,14 +341,14 @@ func runClaim(args []string) {
 		}
 		if *id != "" {
 			c, err := cs.Update(*id, claims.Patch{Text: opt("text", *text), Evidence: opt("evidence", *evidence),
-				Confidence: opt("confidence", *confidence), Question: opt("question", *question), Status: opt("status", *status)})
+				Confidence: opt("confidence", *confidence), Question: opt("question", *question), Status: opt("status", *status), Check: opt("check", *check)})
 			if err != nil {
 				fatal(err)
 			}
 			fmt.Println(c.ID)
 			return
 		}
-		c, err := cs.Add(claims.Claim{Kind: *kind, Text: *text, Evidence: *evidence, Confidence: *confidence, Question: *question, Status: *status})
+		c, err := cs.Add(claims.Claim{Kind: *kind, Text: *text, Evidence: *evidence, Confidence: *confidence, Question: *question, Status: *status, Check: *check})
 		if err != nil {
 			fatal(err)
 		}
