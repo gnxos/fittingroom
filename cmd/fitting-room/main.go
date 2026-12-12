@@ -368,6 +368,7 @@ func main() {
 	case "antislop":
 		fs := flag.NewFlagSet("antislop", flag.ExitOnError)
 		base := fs.String("base", "", "address that serves the page, for example the board's address for a mock-up")
+		stamp := fs.Bool("stamp", false, "also require the Hallmark stamp as the first line of the CSS (for pages built with Hallmark)")
 		scope := fs.String("scope", "page", "page (a landing page or mock-up) or app (a dense tool screen, exempt from the word budget and container cap)")
 		_ = fs.Parse(os.Args[2:])
 		if *base == "" || fs.NArg() == 0 {
@@ -381,7 +382,7 @@ func main() {
 		if _, err := capture.Run(context.Background(), capture.Options{BaseURL: *base, Paths: fs.Args(), Out: tmp}); err != nil {
 			fatal(err)
 		}
-		issues, err := recheck.GateScoped(tmp, *scope == "app")
+		issues, err := recheck.GateWith(tmp, recheck.GateOptions{App: *scope == "app", Stamp: *stamp})
 		if err != nil {
 			fatal(err)
 		}

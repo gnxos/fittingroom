@@ -189,3 +189,15 @@ func TestAppScopeSkipsPageOnlyRules(t *testing.T) {
 		t.Fatalf("a page must fail both: %v", issues)
 	}
 }
+
+func TestStampIsOptIn(t *testing.T) {
+	d := t.TempDir()
+	os.WriteFile(filepath.Join(d, "audit.json"), []byte(`{"home-desktop":{"icons":[],"noStamp":1}}`), 0o644)
+	if issues, _ := Gate(d); len(issues) != 0 {
+		t.Fatalf("the stamp must not be required unless asked for: %v", issues)
+	}
+	issues, _ := GateWith(d, GateOptions{Stamp: true})
+	if len(issues) != 1 || !strings.Contains(issues[0], "Hallmark stamp") {
+		t.Fatalf("with the stamp option it must fail: %v", issues)
+	}
+}

@@ -29,6 +29,9 @@ var auditJS string
 
 // wideJS runs at 1920 x 1080 and returns 1 when the page's text has no max-width on any container,
 // or sits closer than 120px to the left edge.
+// foldJS runs at 1280 x 800: 1 when the main heading, the paragraph after it or the first link or button after it ends below the first screen.
+const foldJS = `(() => { const h = document.querySelector('h1'); if (!h) return 0; const after = e => h.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING; const lede = [...document.querySelectorAll('p')].find(after), act = [...document.querySelectorAll('a[href], button')].find(after); const bottom = e => e ? e.getBoundingClientRect().bottom + scrollY : 0; return Math.max(bottom(h), bottom(lede), bottom(act)) > innerHeight ? 1 : 0; })()`
+
 const wideJS = `(() => { const own = e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); const els = [...document.querySelectorAll('body *')].filter(e => own(e) && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
   const noCap = els.some(e => { if (e.getBoundingClientRect().width <= 1100) return false; for (let n = e; n && n !== document.body && n !== document.documentElement; n = n.parentElement) if (getComputedStyle(n).maxWidth !== 'none') return false; return true; });
   const left = els.length ? Math.min(...els.map(e => e.getBoundingClientRect().left)) : 999; return noCap || left < 120 ? 1 : 0; })()`
@@ -323,6 +326,10 @@ func captureView(bctx context.Context, o Options, v view, scheme, dir string, au
 					var wide int
 					if chromedp.Run(tctx, emulation.SetDeviceMetricsOverride(1920, 1080, 1, false), chromedp.Sleep(300*time.Millisecond), chromedp.Evaluate(wideJS, &wide)) == nil {
 						m["noContainerCap"] = wide
+					}
+					var fold int
+					if chromedp.Run(tctx, emulation.SetDeviceMetricsOverride(1280, 800, 1, false), chromedp.Sleep(300*time.Millisecond), chromedp.Evaluate(foldJS, &fold)) == nil {
+						m["foldMiss"] = fold
 					}
 					_ = chromedp.Run(tctx, emulation.SetDeviceMetricsOverride(int64(v.w), int64(v.h), 1, v.mobile))
 				}

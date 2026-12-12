@@ -58,6 +58,7 @@ type page struct {
 	AutoRotate       int    `json:"autoRotate"`
 	FakeSend         int    `json:"fakeSend"`
 	WordBudget       int    `json:"wordBudget"`
+	NoStamp          int    `json:"noStamp"`
 	Text             string `json:"text"`
 	OverflowX        int    `json:"overflowX"`
 	Imgs             []struct {
@@ -68,7 +69,10 @@ type page struct {
 }
 
 // pageOnly metrics describe marketing pages. The gate on a mock-up applies them; the recheck of a dense app does not.
-var pageOnly = map[string]bool{"wordBudget": true, "noContainerCap": true}
+var pageOnly = map[string]bool{"wordBudget": true, "noContainerCap": true, "foldMiss": true}
+
+// optIn metrics apply only when asked for: the stamp is Hallmark's provenance mark, not a design property.
+var optIn = map[string]bool{"noStamp": true}
 
 // metrics are the measured faults. Small tap targets only count on a phone, where fingers are used.
 var metrics = []struct{ name, device, text string }{
@@ -108,7 +112,7 @@ var metrics = []struct{ name, device, text string }{
 	{"labelWrap", "desktop", "A button or navigation label wraps onto more than one line."},
 	{"textCovered", "desktop", "Text is painted under another box or picture, so part of it cannot be read."},
 	{"inventedMetrics", "desktop", "The copy states a number or claim (for example 10x faster or 50,000+ teams); make sure it is real and supplied by the owner."},
-	{"foldMiss", "desktop", "The main heading starts below the first screen, so the page opens on empty space."},
+	{"foldMiss", "desktop", "At 1280 x 800 the main heading, the paragraph after it or the first action falls below the first screen."},
 	{"browserBar", "desktop", "A hand-drawn browser bar (three small circles in a row) stands in for a real screenshot."},
 	{"vhHero", "desktop", "A block is sized in vh, which jumps on phones as the address bar moves; use dvh or a min-height."},
 	{"rawSpacing", "desktop", "Spacing is written as raw lengths although the page defines --space tokens; use the tokens."},
@@ -119,6 +123,7 @@ var metrics = []struct{ name, device, text string }{
 	{"autoRotate", "desktop", "Content moves on its own (an infinite animation) with no pause on hover and focus."},
 	{"fakeSend", "desktop", "A script prints a success message (for example Thanks, you are on the list) with no request behind it."},
 	{"wordBudget", "desktop", "More than about 80 words fall in one 900px stretch of the page; cut the copy."},
+	{"noStamp", "desktop", "The first line of the CSS is not the Hallmark stamp comment."},
 	{"slopCopy", "desktop", "Looks generic: filler or marketing words in the copy (for example \"seamless\" or \"lorem ipsum\")."},
 }
 
@@ -290,6 +295,8 @@ func (d data) count(metric, device string) int {
 			n += p.FakeSend
 		case "wordBudget":
 			n += p.WordBudget
+		case "noStamp":
+			n += p.NoStamp
 		case "slopCopy":
 			low := strings.ToLower(p.Text)
 			for _, w := range fillerWords {
@@ -325,11 +332,17 @@ func (d data) Evaluate(check string) (pass bool, detail string, known bool) {
 
 // Gate lists what is wrong with a page that was just captured into dir (a proposed design, say):
 // the generic-look signs and the accessibility faults, on every device. An empty list means clean.
-func Gate(dir string) ([]string, error) { return GateScoped(dir, false) }
+func Gate(dir string) ([]string, error) { return GateWith(dir, GateOptions{}) }
 
-// GateScoped is Gate for a page (app false) or an app screen (app true). An app screen is exempt from the
-// page-only rules, as Hallmark exempts it with --scope app: the word budget and the container cap.
-func GateScoped(dir string, app bool) ([]string, error) {
+// GateOptions say what kind of page is checked and which opt-in rules apply.
+type GateOptions struct{ App, Stamp bool }
+
+// GateScoped is Gate for a page (app false) or an app screen (app true).
+func GateScoped(dir string, app bool) ([]string, error) { return GateWith(dir, GateOptions{App: app}) }
+
+// GateWith checks a capture. An app screen is exempt from the page-only rules, as Hallmark exempts it with
+// --scope app: the word budget, the container cap and the fold. The stamp applies only with Stamp.
+func GateWith(dir string, o GateOptions) ([]string, error) {
 	d, err := loadDir(dir)
 	if err != nil {
 		return nil, err
@@ -339,7 +352,7 @@ func GateScoped(dir string, app bool) ([]string, error) {
 		if m.name == "noFavicon" || m.name == "noFocus" || m.name == "errors" {
 			continue // a mock-up has no icon, and these say nothing about the look
 		}
-		if app && pageOnly[m.name] {
+		if (o.App && pageOnly[m.name]) || (optIn[m.name] && !o.Stamp) {
 			continue
 		}
 		dev := ""
@@ -382,7 +395,7 @@ func Run(project string) ([]string, error) {
 		add(fmt.Sprintf("The screen %q could not be reached on %s.", s.name, s.device), "capture skipped it: "+s.reason, "screen:"+s.name+":"+s.device)
 	}
 	for _, m := range metrics {
-		if pageOnly[m.name] {
+		if pageOnly[m.name] || optIn[m.name] {
 			continue
 		}
 		devs := []string{m.device}

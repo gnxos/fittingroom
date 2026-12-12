@@ -77,6 +77,9 @@ async () => { await document.fonts.ready;
   }
   const wordBlocks = q('body *').filter(e => hasText(e) && seen(e)).map(e => ({ y: e.getBoundingClientRect().top + scrollY, n: [...e.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent.trim().split(/\s+/).filter(Boolean).length).reduce((a, b) => a + b, 0) }));
   const wordBudget = wordBlocks.some(b => wordBlocks.filter(c => c.y >= b.y && c.y < b.y + 900).reduce((a, c) => a + c.n, 0) > 80) ? 1 : 0;
+  let stampText = '';
+  for (const sh of document.styleSheets) { const n = sh.ownerNode; let t = ''; if (n && n.tagName === 'STYLE') t = n.textContent; else if (sh.href) { try { t = await (await fetch(sh.href)).text(); } catch (e) { /* unreadable */ } } if (t.trim()) { stampText = t; break; } }
+  const noStamp = /^\s*(@charset[^;]*;\s*)?\/\*\s*Hallmark\s*\u00b7/.test(stampText) ? 0 : 1;
   const rawSpacing = spaceTokens ? rawSpace : 0;
   const noReducedMotion = motionRules > 0 && reducedRule === 0 ? 1 : 0;
   const italicHeading = q('h1,h2,h3').filter(h => [...h.querySelectorAll('em,i')].some(x => x.innerText.trim() && x.innerText.trim() !== h.innerText.trim() && getComputedStyle(x).fontStyle === 'italic')).length;
@@ -95,7 +98,6 @@ async () => { await document.fonts.ready;
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!top || top === e || e.contains(top) || top.contains(e)) return false;
     const c = rgba(getComputedStyle(top).backgroundColor); return (c && c.a >= 0.9) || /^(IMG|VIDEO|CANVAS)$/.test(top.tagName); }).length;
   const inventedMetrics = ((document.body.innerText.match(/\b\d+(\.\d+)?\s?[x\u00d7]\s?(faster|more|better|less)|\b\d{1,3}(,\d{3})+\+?\s+(teams|customers|users|companies)|\b\d+%\s+(faster|more|increase)/gi)) || []).length;
-  const h1 = document.querySelector('h1'), foldMiss = h1 && h1.getBoundingClientRect().top + scrollY >= innerHeight ? 1 : 0;
   const browserBar = q('body *').filter(e => { const kids = [...e.children].filter(k => { const r = k.getBoundingClientRect(), cs = getComputedStyle(k); return r.width >= 6 && r.width <= 16 && Math.abs(r.width - r.height) < 2 && parseFloat(cs.borderTopLeftRadius) >= r.width / 2 - 1; }); return kids.length >= 3; }).length;
   const arrows = q('a, button').filter(e => /[→←↗➜]/.test(e.innerText)).length;
   const hiddenAtRest = q('body *').filter(e => { const r = e.getBoundingClientRect(); return parseFloat(getComputedStyle(e).opacity) === 0 && r.width > 0 && r.height > 0 && (e.innerText || '').trim(); }).length;
@@ -106,6 +108,6 @@ async () => { await document.fonts.ready;
   const buttons = q('button, [role=button], a.btn, input[type=submit]').slice(0,60).map(e => ({text: label(e), ...rect(e)}));
   const inputs = q('input, select, textarea').slice(0,40).map(e => ({type: e.type || e.tagName.toLowerCase(), name: e.name || e.id || '', label: (e.labels && e.labels[0] ? e.labels[0].innerText.trim() : (e.getAttribute('aria-label') || e.placeholder || '')).slice(0,80)}));
   return {title: document.title, lang: document.documentElement.lang, text: document.body.innerText.slice(0, 5000), headings, nav, buttons, inputs,
-    fam, sizes, faces, icons, meta, imgs, colours, radii, svgIcons: q('svg').length, emoji, noFocus, lowContrast, tinyText, unlabelled, headingSkips, slopGradient, slopRounding, slopFonts, transitionAll, trackedCaps, middleDots, noClip, literalColours, literalFonts, gridNoMin, noReducedMotion, italicHeading, cardInCard, arrows, hiddenAtRest, focusTransition, svgNoName, eyebrows, capsTightLeading, stickyStack, autoplayVideo, labelWrap, textCovered, inventedMetrics, foldMiss, browserBar, vhHero, rawSpacing, borderShift, radioTabs: radioTabsOut, tooltipDelay, autoRotate, fakeSend, wordBudget,
+    fam, sizes, faces, icons, meta, imgs, colours, radii, svgIcons: q('svg').length, emoji, noFocus, lowContrast, tinyText, unlabelled, headingSkips, slopGradient, slopRounding, slopFonts, transitionAll, trackedCaps, middleDots, noClip, literalColours, literalFonts, gridNoMin, noReducedMotion, italicHeading, cardInCard, arrows, hiddenAtRest, focusTransition, svgNoName, eyebrows, capsTightLeading, stickyStack, autoplayVideo, labelWrap, textCovered, inventedMetrics, browserBar, vhHero, rawSpacing, borderShift, radioTabs: radioTabsOut, tooltipDelay, autoRotate, fakeSend, wordBudget, noStamp,
     overflowX: document.documentElement.scrollWidth - innerWidth, h1: q('h1').length, height: document.documentElement.scrollHeight};
 }
