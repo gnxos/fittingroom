@@ -1,0 +1,22 @@
+/* The board's Printout look: dotted paper, 2px ink boxes, hard shadows, square corners. */
+@font-face{font-family:"VT323";font-weight:400;font-display:swap;src:url(./vt323-400.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:#fafaf5;--panel:#f3f1e8;--ink:#1a1a1a;--accent:#3553ff;--dots:#1a1a1a14;--font:Literata,"Iowan Old Style",Georgia,serif;--head:"VT323",ui-monospace,Menlo,monospace;--mono:ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0d1a;--panel:#131830;--ink:#e8e6dc;--accent:#6b8eff;--dots:#e8e6dc14}}
+*{box-sizing:border-box}
+:root{caret-color:var(--accent);scrollbar-color:var(--ink) var(--bg)}
+::selection{background:var(--accent);color:var(--bg)}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--bg) radial-gradient(var(--dots) 1px,transparent 1px) 0 0/16px 16px;color:var(--ink);font:18px/1.6 var(--font)}
+main{max-width:40rem;margin:0 auto;padding:48px 16px 96px}
+h1,h2{font-family:var(--head);font-weight:400;text-transform:uppercase;line-height:1.1;text-wrap:balance}
+h1{font-size:72px;margin:0 0 16px}
+h2{font-size:40px;margin:96px 0 16px}
+p,li{text-wrap:pretty}
+a{color:var(--accent)}
+a:focus-visible,pre:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.button{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;background:var(--panel);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);color:var(--ink);text-decoration:none}
+.button:active{transform:translate(2px,2px);box-shadow:none}
+pre,code{font-family:var(--mono);font-size:16px}
+pre{background:var(--panel);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:16px;overflow-x:auto}
+ul{padding-left:24px}
+li{margin:8px 0}
