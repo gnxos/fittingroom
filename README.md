@@ -13,6 +13,8 @@ Needs Go 1.24 or newer (the wrapper `bin/fitting-room` builds the binary on firs
 
 ## Use
 
+Every command, option and board button: [COMMANDS.md](COMMANDS.md).
+
 Run one command in your project's folder, with your app running on test data:
 
     /fitting-room:fitting-room
