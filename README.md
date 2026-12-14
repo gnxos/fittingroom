@@ -1,6 +1,6 @@
 # Fitting Room
 
-A Claude Code plugin that starts a local board for reviewing and redesigning a web app. This release (0.0.1) is the plugin foundation: it installs, starts a server on your machine, and shows its status. The review features come next.
+A Claude Code plugin that starts a local board for reviewing and redesigning a web app.
 
 ## Install
 
@@ -19,18 +19,19 @@ Run one command in your project's folder, with your app running on test data:
 
     /fitting-room:fitting-room
 
-It works out where the project is and does the next step: capture the app (pages plus the screens reached by clicking), write the reading of its users and design, and tell you what to check on the board. Run it again after you have checked the Reading, and it continues (reworking what you marked wrong or not sure). The board shows a **Next** banner with the same answer, so you never need to remember the order. It stops, and tells you why, if the app is not running, if several apps are running, or if the pages show personal data.
+It works out where the project is and does the next step: capture the app (pages plus the screens reached by clicking), write the reading of its users and design, and tell you what to check on the board. Run it again after you have checked the points, and it continues (reworking what you marked wrong or not sure). The board shows a **Next** banner with the same answer, so you never need to remember the order. It stops, and tells you why, if the app is not running, if several apps are running, or if the pages show personal data.
 
 The steps are also available one at a time: `/fitting-room:capture-app`, `/fitting-room:start-server` and `/fitting-room:stop-server`.
 
 ### Work from the board
-After the first command, the board is where you work, with no typing in the terminal. It has five steps:
+After the first command, the board is where you work. It has four steps and a side panel:
 
-1. **Understand.** **Scan the whole app** captures it, reads it and writes the report. **Explain what this app does** makes Claude read your code (read only) and screens and write down the purpose, who uses it, its features, the flows between screens, and what it could not tell. **Download the report** saves it all as Markdown.
+1. **Understand.** **Scan the whole app** captures it, reads it and writes the report. **Explain what this app does** makes Claude read your code (read only) and screens and write down the purpose, who uses it, its features, the flows between screens, and what it could not tell. **Design Report** shows it all and downloads it as Markdown.
 2. **Review screens.** Go through the screens one by one: the picture, what the screen is for, what was already found there, looks built for it, and your note. Click the picture to draw on it (pin, pen, box, arrow) and say what you mean; Claude receives the drawing as a picture. **Mark reviewed** moves you on.
-3. **Tell Claude.** One box for your own words about the whole app.
-4. **Looks.** Build looks (the style you pick, or compare all), see them side by side, choose one, or ask for more like it. Before building, Claude writes what it understood, shown on the Review step.
-5. **Apply.** Claude applies the look you chose on a new git branch, continuing on the same branch for the next screen. **Keep these changes** merges the branch; **Undo all of it** deletes it. Nothing is ever pushed.
+3. **Looks.** Build looks (the style you pick, or compare all), see them side by side, choose one, or ask for more like it.
+4. **Confirm.** Check the points about your users and design. **Apply to my project** puts the look you chose on a new git branch, continuing on the same branch for the next screen. **Keep these changes** merges the branch; **Undo all of it** deletes it. Nothing is ever pushed.
+
+The **Aside** side panel is where you say what you want in your own words, queue edits, and keep or undo each change.
 
 When you click a button that needs Claude, the board starts Claude Code on your machine with your own login, shows what it is doing and what the run cost, and has a **Cancel** button. One job runs at a time. A job may write only inside `.fitting-room/`, and may run only the `fitting-room` command; applying a look is the one job that may edit your project, and it needs your confirmation first. Set `FITTING_ROOM_CLAUDE` to use a different `claude` command.
 
@@ -46,7 +47,7 @@ Before taking any screenshot, capture checks each page for real-looking personal
 
 ### Read the app
 
-`/fitting-room:capture-app` also writes the reading: Claude writes down who it thinks uses your app and what its design is, as claims with the evidence and a confidence level, and never interrupts you with questions: where it cannot tell, it writes its best guess as a low-confidence assumption (a thin app gets a few short assumptions from the README and code). The board's Reading panel (on the right, with a Hide button; screenshots stay on top) shows each point, grouped in sections you can fold, with **Keep**, **Edit**, **Wrong**, **Not sure** and **Strike off** (keeps it on record as no longer true). Design points are about feel and what works, never fonts or colours (the audit lists those, and they are easy to change). Only points you keep or edit count as facts for later stages, and each remembers the git commit it was confirmed at: when the app changes, the board says so and you press **Still true** on the ones that hold. Run the command again after correcting and Claude reworks only the points you marked wrong or unsure.
+`/fitting-room:capture-app` also writes the reading: Claude writes down who it thinks uses your app and what its design is, as claims with the evidence and a confidence level, and never interrupts you with questions: where it cannot tell, it writes its best guess as a low-confidence assumption (a thin app gets a few short assumptions from the README and code). The board's **Confirm** step shows each point, grouped in sections you can fold, with **Keep**, **Edit**, **Wrong**, **Not sure** and **Strike off** (keeps it on record as no longer true). Design points are about feel and what works, never fonts or colours (the audit lists those, and they are easy to change). Only points you keep or edit count as facts for later stages, and each remembers the git commit it was confirmed at: when the app changes, the board says so and you press **Still true** on the ones that hold. Run the command again after correcting and Claude reworks only the points you marked wrong or unsure.
 
 ## Safety
 The server listens on 127.0.0.1 only and refuses any request whose Host or Origin is not its own address. It sends nothing off your machine.
@@ -59,7 +60,7 @@ The server listens on 127.0.0.1 only and refuses any request whose Host or Origi
     bin/fitting-room stop --project .
 
 ## Fixes
-The board's Reading panel starts with **Fixes needed**. `fitting-room recheck` adds a fix for every fault the capture measured (a screen that could not be reached, console errors, sideways scrolling or buttons under 44px on a phone, missing focus outlines, no favicon, broken images, text with too little contrast, controls with no accessible name, text under 11px, skipped heading levels, a control that animates every property, spaced-out capital labels, middle-dot text strings, a page that does not clip sideways overflow, colours and fonts written straight into rules instead of tokens, grids without `minmax(0, 1fr)`, motion with no reduced-motion rule, one italic word in a heading, a card inside a card, text with no container cap, a hero sized in `vh`, wrapping button labels, text painted under another box, and many more rules from Hallmark's checklist (every check names its Hallmark gate in `recheck.GateOf`), and signs of a generic look such as only stock fonts, a purple-to-blue gradient, uniform rounding or filler copy) and Claude adds faults it saw itself. After you repair them, run `/fitting-room:recheck`: it captures again, marks the fixes that now pass as fixed, and reopens any that came back.
+`fitting-room recheck` and Claude list the faults to fix. When the Aside panel is running, the board moves open fixes into its queue; otherwise the **Confirm** step lists them under **Fixes needed**. `fitting-room recheck` adds a fix for every fault the capture measured (a screen that could not be reached, console errors, sideways scrolling or buttons under 44px on a phone, missing focus outlines, no favicon, broken images, text with too little contrast, controls with no accessible name, text under 11px, skipped heading levels, a control that animates every property, spaced-out capital labels, middle-dot text strings, a page that does not clip sideways overflow, colours and fonts written straight into rules instead of tokens, grids without `minmax(0, 1fr)`, motion with no reduced-motion rule, one italic word in a heading, a card inside a card, text with no container cap, a hero sized in `vh`, wrapping button labels, text painted under another box, and many more rules from Hallmark's checklist (every check names its Hallmark gate in `recheck.GateOf`), and signs of a generic look such as only stock fonts, a purple-to-blue gradient, uniform rounding or filler copy) and Claude adds faults it saw itself. After you repair them, run `/fitting-room:capture-app`: it captures again, marks the fixes that now pass as fixed, and reopens any that came back.
 
 The reading is documentation, not an exam: Claude does not interrupt with questions. It writes its best guesses as low-confidence assumptions, and you **Strike off** (or Edit) the ones that turn out wrong, whenever you know more.
 
@@ -68,7 +69,7 @@ Fitting Room keeps a small shelf of third-party design skills ("styles"). `fitti
 - **Use the one you know:** `/fitting-room:design screen home taste-skill` builds the mock-up in that style, installing it first if needed.
 - **No style named:** it uses `hallmark`.
 - **Compare (optional):** say "compare" (or name several) and it builds one mock-up per style, all five on the shelf if you name none. The board shows them side by side, labelled by style, and **Choose this one** records your pick.
-- **Side by side:** the board's **Screen mock-ups** panel shows every look at true desktop size, scaled down, in a grid; switch it to Phone to see the 390px layout, or open any look full size.
+- **Side by side:** the board's **Looks** step shows every look at true desktop size, scaled down, in a grid; switch it to Phone to see the 390px layout, or open any look full size.
 - **More:** **More like this** queues a request; run `/fitting-room:design screen` again and it builds two new variations of that style (`home--taste-skill-v2`, `-v3`).
 - **Apply:** `/fitting-room:apply` puts the chosen mock-up into your project on a branch.
 
