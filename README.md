@@ -47,7 +47,7 @@ Before taking any screenshot, capture checks each page for real-looking personal
 
 ### Read the app
 
-`/fitting-room:capture-app` also writes the reading: Claude writes down who it thinks uses your app and what its design is, as claims with the evidence and a confidence level, and never interrupts you with questions: where it cannot tell, it writes its best guess as a low-confidence assumption (a thin app gets a few short assumptions from the README and code). The board's **Confirm** step shows each point, grouped in sections you can fold, with **Keep**, **Edit**, **Wrong**, **Not sure** and **Strike off** (keeps it on record as no longer true). Design points are about feel and what works, never fonts or colours (the audit lists those, and they are easy to change). Only points you keep or edit count as facts for later stages, and each remembers the git commit it was confirmed at: when the app changes, the board says so and you press **Still true** on the ones that hold. Run the command again after correcting and Claude reworks only the points you marked wrong or unsure.
+`/fitting-room:capture-app` also writes the reading: Claude writes down who it thinks uses your app and what its design is, as claims with the evidence and a confidence level, and never interrupts you with questions: where it cannot tell, it writes its best guess as a low-confidence assumption (a thin app gets a few short assumptions from the README and code). The board's **Confirm** step shows each point in its Reading panel (on the right, with a Hide button; screenshots stay on top), grouped in sections you can fold, with **Keep**, **Edit**, **Wrong**, **Not sure** and **Strike off** (keeps it on record as no longer true). Design points are about feel and what works, never fonts or colours (the audit lists those, and they are easy to change). Only points you keep or edit count as facts for later stages, and each remembers the git commit it was confirmed at: when the app changes, the board says so and you press **Still true** on the ones that hold. Run the command again after correcting and Claude reworks only the points you marked wrong or unsure.
 
 ## Safety
 The server listens on 127.0.0.1 only and refuses any request whose Host or Origin is not its own address. It sends nothing off your machine.
@@ -69,7 +69,7 @@ Fitting Room keeps a small shelf of third-party design skills ("styles"). `fitti
 - **Use the one you know:** `/fitting-room:design screen home taste-skill` builds the mock-up in that style, installing it first if needed.
 - **No style named:** it uses `hallmark`.
 - **Compare (optional):** say "compare" (or name several) and it builds one mock-up per style, all five on the shelf if you name none. The board shows them side by side, labelled by style, and **Choose this one** records your pick.
-- **Side by side:** the board's **Looks** step shows every look at true desktop size, scaled down, in a grid; switch it to Phone to see the 390px layout, or open any look full size.
+- **Side by side:** the board's **Looks** step's **Screen mock-ups** panel shows every look at true desktop size, scaled down, in a grid; switch it to Phone to see the 390px layout, or open any look full size.
 - **More:** **More like this** queues a request; run `/fitting-room:design screen` again and it builds two new variations of that style (`home--taste-skill-v2`, `-v3`).
 - **Apply:** `/fitting-room:apply` puts the chosen mock-up into your project on a branch.
 
