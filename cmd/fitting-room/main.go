@@ -556,9 +556,10 @@ func main() {
 		project := fs.String("project", ".", "project directory")
 		port := fs.Int("port", 8890, "first port to try")
 		open := fs.Bool("open", false, "open the board in the browser")
-		allow := fs.String("allow", "**/*.css,**/*.html,**/*.js,**/*.jsx,**/*.tsx,**/*.svg,**/*.go,**/*.py,**/*.rb,**/*.php,**/*.java,**/*.kt,**/*.rs,**/*.ts,**/*.mjs,**/*.cjs,**/*.cs,**/*.swift,**/*.ex,**/*.exs,**/*.scala", "files the side panel's agent may change, as comma-separated globs")
+		allow := fs.String("allow", "**/*.css,**/*.html,**/*.js,**/*.jsx,**/*.tsx,**/*.svg,**/*.go,**/*.py,**/*.rb,**/*.php,**/*.java,**/*.kt,**/*.rs,**/*.ts,**/*.mjs,**/*.cjs,**/*.cs,**/*.swift,**/*.ex,**/*.exs,**/*.scala,**/*.md,**/*.mdx,**/*.sql,**/*.json,**/*.yaml,**/*.yml,**/*.toml", "files the side panel's agent may change, as comma-separated globs")
+		askf := fs.String("ask", "**/*.go,**/*.py,**/*.rb,**/*.php,**/*.java,**/*.kt,**/*.rs,**/*.ts,**/*.mjs,**/*.cjs,**/*.cs,**/*.swift,**/*.ex,**/*.exs,**/*.scala,**/*.md,**/*.mdx,**/*.sql,**/*.json,**/*.yaml,**/*.yml,**/*.toml", "files inside --allow that need your yes in the side panel before Claude edits them (backend code, Markdown, settings)")
 		_ = fs.Parse(os.Args[2:])
-		if err := serve(*project, *port, *open, *allow); err != nil {
+		if err := serve(*project, *port, *open, *allow, *askf); err != nil {
 			fatal(err)
 		}
 	default:
@@ -585,7 +586,7 @@ func runDoctor() int {
 	return code
 }
 
-func serve(project string, port int, open bool, allow string) error {
+func serve(project string, port int, open bool, allow, ask string) error {
 	abs, err := filepath.Abs(project)
 	if err != nil {
 		return err
@@ -599,7 +600,7 @@ func serve(project string, port int, open bool, allow string) error {
 	// The side panel: ask, queue, review and approve edits. The board works without it, so a failure here is only said.
 	var panel *asidequeue.Manager
 	globs := splitList(allow)
-	panel, err = asidequeue.New(asidequeue.Config{Root: abs, Dir: filepath.Join(datadir.Path(abs), "aside"), Allow: globs,
+	panel, err = asidequeue.New(asidequeue.Config{Root: abs, Dir: filepath.Join(datadir.Path(abs), "aside"), Allow: globs, Ask: splitList(ask),
 		GuardCommand: "'" + strings.ReplaceAll(exe, "'", `'\''`) + "' guard"})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "side panel not started:", err)
