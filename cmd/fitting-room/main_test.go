@@ -23,3 +23,16 @@ func TestAsideFilesFlagBeatsTheProjectFileBeatsTheBuiltIn(t *testing.T) {
 		t.Fatalf("the flag wins: %q", a)
 	}
 }
+
+func TestReviewIsOnUnlessTheProjectTurnsItOff(t *testing.T) {
+	p := t.TempDir()
+	if r := readAsideSettings(p); r.Review != nil {
+		t.Fatal("unset means the default, which is on")
+	}
+	d := datadir.Path(p)
+	os.MkdirAll(d, 0o755)
+	os.WriteFile(filepath.Join(d, "aside.json"), []byte(`{"review":false,"check":"go test ./..."}`), 0o644)
+	if r := readAsideSettings(p); r.Review == nil || *r.Review || r.Check != "go test ./..." {
+		t.Fatalf("%+v", r)
+	}
+}

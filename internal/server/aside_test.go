@@ -84,3 +84,13 @@ func TestReportEndsWithTheUsageLine(t *testing.T) {
 		t.Fatal(rec.Body.String())
 	}
 }
+
+func TestAChosenMockupIsNamedInTheNote(t *testing.T) {
+	got := noteText(claims.Claim{Text: "Chosen: usage-footer (c-big-figures style)", Evidence: "mockup: usage-footer--c-big-figures"})
+	if !strings.Contains(got, ".fitting-room/mockups/usage-footer--c-big-figures.html") || !strings.Contains(got, "match the mock-up") {
+		t.Fatal(got)
+	}
+	if noteText(claims.Claim{Text: "x", Evidence: "mockup: ../../etc/passwd"}) != "x (mockup: ../../etc/passwd)" {
+		t.Fatal("a path that is not a plain mock-up name must not be used")
+	}
+}
