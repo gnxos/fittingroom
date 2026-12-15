@@ -43,6 +43,8 @@ p,li{text-wrap:pretty}
 .rvsplit{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.rvsplit>div{flex:1 1 360px;min-width:0}
 .work[hidden]{display:none}
 .doit{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.rvtabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}.rvtabs .stepbtn{min-height:44px}
+#rv-looks[hidden],#rv-all[hidden],#rv-main[hidden]{display:none}
 .rvhead{flex-direction:column;align-items:flex-end;gap:4px}.rvhead .mute{text-align:right}
 @media(max-width:700px){.rvhead{align-items:stretch}.rvhead .b{width:100%}}
 .field{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -59,8 +61,8 @@ main{max-width:1700px;margin:0 auto;padding:24px 16px 48px}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:20px;align-items:start}.layout.noreading{grid-template-columns:minmax(0,1fr)}
 #panel{padding:4px 0 16px}.noreading #panel{display:none}
-#panel .phead{color:var(--ink);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg);padding-top:8px;z-index:1}#panel h2{margin:8px 0}
-.sec{margin:12px 0}.sec>summary{cursor:pointer;padding:8px 0;position:sticky;top:0;background:var(--bg);z-index:1}.sec>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#panel h2{margin:8px 0}
+.sec{margin:12px 0}.sec>summary{cursor:pointer;padding:8px 0}.sec>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .about summary{cursor:pointer;margin:20px 0 8px}
 @media(max-width:1000px){.layout{grid-template-columns:minmax(0,1fr)}#panel{position:static;max-height:none}}
 h1{font-size:24px;margin:0 0 4px}
@@ -83,13 +85,16 @@ dialog{border:0;padding:0;max-width:96vw;max-height:96vh;background:var(--panel)
 dialog::backdrop{background:var(--scrim)}
 dialog img{display:block;max-width:92vw;max-height:88vh}
 dialog form{padding:8px;text-align:right}
-#zoom[open]{display:flex;flex-direction:column;width:96vw;height:96vh}
+#zoom[open]{display:flex;flex-direction:column;width:96vw;height:96dvh}
+#hist[open]{display:flex}
+#hist .zmid{flex:1;min-height:0;overflow:auto;padding:8px}
+#hist .zbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--line)}
 #zoom .zbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--line)}
 #zoom-wrap{position:relative;display:block;width:100%;margin:0 auto}
 #zoom-img{width:100%;max-width:none;max-height:none;cursor:crosshair}
 #zoom.actual #zoom-wrap{width:fit-content;min-width:100%}
 #zoom.actual #zoom-img{width:auto;min-width:100%}
-#zoom .zbar b{margin-right:auto;min-width:0;overflow-wrap:anywhere}
+#ask{width:min(440px,96vw)}#ask form{padding:16px;text-align:left}#ask p{margin:8px 0 16px}
 #zoom .zmid{flex:1;min-height:0;overflow:auto;padding:8px}
 #zoom .zfoot{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border-top:1px solid var(--line);background:var(--panel)}
 #zoom .zfoot label{position:absolute;width:1px;height:1px;overflow:hidden}
@@ -101,7 +106,7 @@ dialog button{font:inherit;padding:4px 12px;border-radius:6px;border:1px solid v
 button:active,.b:active{transform:translateY(1px)}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;margin:12px 0}.cols>div{display:grid;gap:12px;min-width:0}.cols h3,.cols h4{margin:0}
 @media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
-.lnk{font:inherit;background:none;border:0;padding:4px 8px;color:var(--accent);text-decoration:underline;cursor:pointer;box-shadow:none}.b.small{min-height:28px;padding:2px 8px}
+.lnk{font:inherit;background:none;border:0;padding:4px 8px;color:var(--accent);text-decoration:underline;cursor:pointer;box-shadow:none}.b.small{min-height:28px;padding:4px 8px}
 .b:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .claim{margin-bottom:12px}.claim .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13px;color:var(--mute)}
 .tag{border:1px solid var(--line);border-radius:999px;padding:0 8px}.tag.low{color:var(--no);border-color:var(--no)}.tag.high{color:var(--ok);border-color:var(--ok)}.tag.kept,.tag.edited{color:var(--ok);border-color:var(--ok)}.tag.wrong{color:var(--no);border-color:var(--no)}
@@ -109,65 +114,65 @@ button:active,.b:active{transform:translateY(1px)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.acts input[type=text]{flex:1 1 220px;min-width:0}.acts select{max-width:100%}.claim{overflow-wrap:anywhere}
 textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--field);border-radius:6px;padding:8px}textarea{width:100%;min-height:64px}
 .empty{padding:32px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:8px}
-@media(max-width:700px){button,.b,select,input,dialog button,summary{min-height:44px}}
+@media(max-width:700px){button,.b,.b.small,select,input,dialog button,summary{min-height:44px}}
 /* Printout look (web-design-systems/designs/printout): dotted paper, 2px ink boxes, hard shadows, square corners. System fonts only: the board allows no outside requests. */
 :root{--bg:#fafaf5;--panel:#f3f1e8;--paper:#fafaf5;--ink:#1a1a1a;--mute:#62625f;--line:#1a1a1a;--field:#1a1a1a;--accent:#3553ff;--dots:#1a1a1a14;--font:Literata,"Iowan Old Style",Georgia,serif;--head:"VT323",ui-monospace,"SF Mono",Menlo,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#0a0d1a;--panel:#131830;--paper:#0a0d1a;--ink:#e8e6dc;--mute:#9a9894;--line:#e8e6dc;--field:#e8e6dc;--accent:#6b8eff;--dots:#e8e6dc14}}
 body{background-image:radial-gradient(var(--dots) 1px,transparent 1px);background-size:16px 16px}
-h1,h2,h3{font-family:var(--head);text-transform:uppercase;letter-spacing:.02em}
+h1,h2,h3{font-family:var(--head)}
 .card,figure,dialog,select,.work,.warn,.empty,.stepbtn,.b,dialog button,textarea,input[type=text],.chip,.tag,.flag{border-radius:0}
 .card,figure,select,textarea,input[type=text],dialog button,.b{border:2px solid var(--ink)}
 .card,figure,dialog{box-shadow:3px 3px 0 0 var(--ink)}
 .b,dialog button{box-shadow:2px 2px 0 0 var(--ink)}
 button:active,.b:active{transform:translate(2px,2px);box-shadow:none}
 .stepbtn[aria-current=true]{border:2px solid var(--ink);box-shadow:2px 2px 0 0 var(--ink)}
-#panel{padding-right:6px}
-select{appearance:none;padding-right:32px;font-family:var(--head);background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,transparent 50%,var(--ink) 50%);background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat}
-.dd{position:absolute;z-index:50;list-style:none;margin:0;padding:4px;max-height:60vh;overflow:auto;background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:3px 3px 0 0 var(--ink);font:14px/1.4 var(--head)}
+#panel{padding-right:8px}
+select{appearance:none;padding-right:32px;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,transparent 50%,var(--ink) 50%);background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.dd{position:absolute;z-index:50;list-style:none;margin:0;padding:4px;max-height:60vh;overflow:auto;background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:3px 3px 0 0 var(--ink);font:14px/1.4 var(--font)}
 .dd:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.dd li{padding:6px 12px 6px 4px;cursor:pointer;white-space:nowrap}
+.dd li{padding:8px 12px 8px 4px;cursor:pointer;white-space:nowrap}
 .dd li::before{content:"";display:inline-block;width:1.6em;text-align:center}
 .dd li[aria-selected=true]{background:color-mix(in srgb,var(--accent) 18%,transparent);font-weight:700}
 .dd li[aria-selected=true]::before{content:"\2713"}
 .dd li:hover,.dd li.cur{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 @font-face{font-family:"VT323";font-weight:400;font-display:swap;src:url(/fonts/vt323-400.woff2) format("woff2")}
-h1{font-size:40px;line-height:1.1;letter-spacing:.03em}
-#asideN{font:700 12px/1 var(--font);display:inline-block;min-width:18px;padding:3px 5px;background:var(--bg);color:var(--ink)}
+h1{font-size:40px;line-height:1.1}
+#asideN{font:700 12px/1 var(--font);display:inline-block;min-width:18px;padding:4px;background:var(--bg);color:var(--ink)}
 #dock{position:fixed;right:0;top:0;bottom:0;z-index:30;display:flex;flex-direction:column;width:min(var(--dockw,460px),100vw);background:var(--bg);border-left:2px solid var(--ink)}
 #dock-grip{position:absolute;left:-6px;top:0;bottom:0;width:12px;cursor:col-resize;touch-action:none}
 #dock-grip:hover,#dock-grip:focus-visible,.resizing #dock-grip{background:var(--accent)}
 .resizing{cursor:col-resize;user-select:none}.resizing iframe{pointer-events:none}
 @media(min-width:900px){body.docked{padding-right:var(--dockw,460px)}}
 #dock[hidden]{display:none}
-.dockhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-bottom:2px solid var(--ink);background:var(--panel)}
-.pane{flex:1;min-height:0;overflow:auto}.pane.inner{padding:8px 12px 16px}.dockhead [role=tablist]{display:flex;gap:2px;flex-wrap:wrap}.pane[hidden]{display:none}
+.dockhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;border-bottom:2px solid var(--ink);background:var(--panel)}
+.pane{flex:1;min-height:0;overflow:auto}.pane.inner{padding:8px 12px 16px}.dockhead [role=tablist]{display:flex;gap:4px;flex-wrap:wrap}.pane[hidden]{display:none}
 #dock #panel{position:static;max-height:none;overflow:visible;padding:8px 12px 16px}
 #dock iframe{display:block;width:100%;height:100%;border:0}
 .layout{display:block}
 dialog,#notices{color:var(--ink)}
 a,a:visited{color:var(--accent)}
 .bellwrap{position:relative;display:inline-block}
-#bell{display:inline-flex;align-items:center;gap:6px;padding:4px 10px}
-#bellN{font:700 12px/1 var(--font);min-width:18px;padding:3px 5px;text-align:center;background:var(--accent);color:var(--bg)}
+#bell{display:inline-flex;align-items:center;gap:8px;padding:4px 12px}
+#bellN{font:700 12px/1 var(--font);min-width:18px;padding:4px;text-align:center;background:var(--accent);color:var(--bg)}
 #notices{display:none;position:absolute;right:0;top:100%;z-index:40;min-width:min(420px,90vw);padding:12px;background:var(--panel);border:2px solid var(--ink);box-shadow:3px 3px 0 0 var(--ink)}
 .bellwrap:hover #notices,.bellwrap:focus-within #notices{display:block}
 .nrow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:4px 0}
-body{padding-bottom:40px}body.footopen{padding-bottom:36vh}
-#foot{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:2px solid var(--ink)}
-@media(min-width:900px){body.docked #foot{right:var(--dockw,460px)}}
-#foot-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:32px;padding:2px 16px;border:0;box-shadow:none;background:var(--panel);text-align:left;overflow-x:auto;white-space:nowrap}
+#foot{background:var(--bg);border-top:2px solid var(--ink)}
+#foot-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 16px;background:var(--panel);text-align:left;overflow-x:auto;white-space:nowrap}
 #foot-line{display:flex;gap:8px;align-items:center}
 .chip{border:1px solid var(--ink);padding:0 8px;background:var(--bg)}.chip.cost{background:var(--accent);color:var(--paper);border-color:var(--accent);font-weight:700}
 #foot-arrow{margin-left:auto;color:var(--mute)}
+@media(max-width:700px){#foot-btn{min-height:44px}}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 @media(max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tile{padding:8px 12px;background:var(--bg)}.tile b{display:block;font-size:24px;line-height:1.2}.tile span{color:var(--mute);font-size:14px}.tile.cost b{color:var(--accent)}
 #foot-body details{margin-top:12px}#foot-body summary{cursor:pointer;font-weight:700}
-#foot-body{max-height:33vh;overflow:auto;padding:0 16px 16px}
+#foot-body{max-height:33dvh;overflow:auto;padding:0 16px 16px}
 #foot-body[hidden]{display:none}
-#foot-body table{border-collapse:collapse;width:100%}#foot-body th,#foot-body td{text-align:left;padding:2px 12px 2px 0;font-size:14px;white-space:nowrap}
+#foot-body table{border-collapse:collapse;width:100%}#foot-body th,#foot-body td{text-align:left;padding:4px 12px 4px 0;font-size:14px;white-space:nowrap}
 #foot-kinds,#foot-last{overflow-x:auto}
 .was{font-size:13px;color:var(--mute);margin-top:4px}
+#banners>summary{cursor:pointer}#banners .warn{border:0;padding:8px 0;margin:0}.errline{margin-left:8px}
 </style>
 </head>
 <body>
@@ -177,12 +182,15 @@ body{padding-bottom:40px}body.footopen{padding-bottom:36vh}
     <div class="doit" style="margin:0 0 0 auto"><button class="b" id="readpage">Design Report</button><span class="bellwrap"><button class="b" id="bell" aria-haspopup="true" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6M4 17h16M10 21h4"/></svg><span id="bellN" hidden></span></button><div id="notices" role="region" aria-label="Notifications"><ul class="plain" id="nlist"></ul></div></span><button class="b main" id="toggle" aria-expanded="false" aria-controls="dock" hidden>Aside <span id="asideN" hidden></span></button></div></div>
   <nav class="steps" aria-label="Design steps"><button class="stepbtn" data-go="understand">1 Understand</button><button class="stepbtn" data-go="review">2 Screens</button></nav>
   <div class="work" id="work" role="status" aria-live="polite" hidden></div>
-  <div class="warn" id="stale" hidden></div>
   <div class="layout" id="layout">
     <div>
       <div class="stepbox" data-step="understand">
-      <div class="warn" id="next" hidden></div>
-      <div class="warn" id="editedBanner" hidden></div>
+      <p id="where"><b>Step 1 of 2, Understand.</b> <span id="where-next"></span></p>
+      <details class="warn" id="banners" hidden><summary id="banners-sum"></summary>
+        <div class="warn" id="stale" hidden></div>
+        <div class="warn" id="next" hidden></div>
+        <div class="warn" id="editedBanner" hidden></div>
+      </details>
       <div class="doit"><button class="b main" data-job="recheck">Capture the app</button><span class="mute" id="capline"></span></div>
         <h2>Points to check</h2>
         <div id="panel">
@@ -194,13 +202,15 @@ body{padding-bottom:40px}body.footopen{padding-bottom:36vh}
       <div class="stepbox" data-step="review" hidden>
         <h2>Screens</h2>
         <div class="doit rvhead"><button class="b main" data-job="suggest">Suggest improvements for all screens</button><span class="mute" id="rv-progress"></span></div>
-        <div class="rvgrid"><nav id="rv-list" aria-label="Screens to review"></nav><div><div id="rv-main"></div>
+        <div class="rvgrid"><nav id="rv-list" aria-label="Screens to review"></nav><div><div class="rvtabs" id="rv-tabs" role="group" aria-label="Views of this screen"></div><div id="rv-main"></div>
+          <div id="rv-looks" hidden>
           <h3>Looks for this screen</h3>
           <div class="card" id="build">
             <div class="field"><label for="b-style">Style</label><select id="b-style"></select><button class="b main" id="b-go">Build looks</button></div>
             <p class="mute" id="b-note">Claude builds the looks from your words and drawings. A style that is not installed yet is installed the first time you use it. When you apply a look, Claude edits your files on a new git branch, and you decide whether to merge it.</p>
           </div>
-          <div id="mockups"></div></div></div>
+          <div id="mockups"></div></div>
+          <div id="rv-all" hidden></div></div></div>
         <details class="about" id="apply-box" hidden open><summary>Changes on a branch</summary><div id="applied"></div></details>
         <details class="about" id="feat-box" open><summary>Flow reviews</summary><div id="features"></div></details>
         <details class="about" id="design-box"><summary>Design systems</summary><div id="design"></div></details>
@@ -229,8 +239,10 @@ body{padding-bottom:40px}body.footopen{padding-bottom:36vh}
   <div class="dockhead"><b>Aside</b><button class="b" id="dock-close" aria-label="Close Aside">&#x2715;</button></div>
   <iframe id="aside-frame" onload="this.dataset.loaded=1" title="Aside: queue edits, ask questions, review and approve them"></iframe>
 </section>
-<dialog id="zoom"><div class="zbar"><b id="z-title"></b><div class="doit" role="toolbar" aria-label="Drawing tools and zoom" style="margin:0"><button class="b" data-tool="pin" aria-pressed="true">Pin</button><button class="b" data-tool="pen" aria-pressed="false">Draw</button><button class="b" data-tool="box" aria-pressed="false">Box</button><button class="b" data-tool="arrow" aria-pressed="false">Arrow</button><button class="b" id="z-undo">Undo</button><button class="b" id="z-clear">Clear</button><button class="b" data-zoom="fit" aria-pressed="true">Fit width</button><button class="b" data-zoom="actual" aria-pressed="false">100%</button></div><button class="b main" id="z-save" hidden>Save drawing</button><button class="b" id="z-close" aria-label="Close">&#x2715;</button></div>
-<div class="zmid"><p class="mute" style="margin:0 0 6px" id="zoom-help">Pin: click the screenshot to pin what should change. Or draw on it with the tools.</p>
+<dialog id="ask" aria-labelledby="ask-title"><form method="dialog"><b id="ask-title"></b><p id="ask-text"></p><div class="doit" style="margin:0"><button class="b main" id="ask-ok" value="ok"></button><button class="b" id="ask-cancel" value="cancel">Cancel</button></div></form></dialog>
+<dialog id="hist" aria-label="Earlier look" style="width:96vw;height:96dvh;max-width:96vw;max-height:96dvh;padding:0;flex-direction:column"><div class="zbar"><button class="b" id="hist-prev">Previous</button><button class="b" id="hist-next">Next</button><span id="hist-date" role="status"></span><button class="b" id="hist-close" aria-label="Close" style="margin-left:auto" onclick="$('hist').close()">&#x2715;</button></div><div class="zmid"><img id="hist-img" alt="" style="width:100%"></div></dialog>
+<dialog id="zoom" aria-label="Screenshot"><div class="zbar"><div class="doit" role="toolbar" aria-label="Drawing tools" style="margin:0"><button class="b" data-tool="pin" aria-pressed="true">Pin</button><button class="b" data-tool="pen" aria-pressed="false">Draw</button><button class="b" data-tool="box" aria-pressed="false">Box</button><button class="b" data-tool="arrow" aria-pressed="false">Arrow</button><button class="b" id="z-undo">Undo</button><button class="b" id="z-clear">Clear</button></div><div class="doit" role="toolbar" aria-label="Zoom and close" style="margin:0 0 0 auto"><button class="b" data-zoom="fit" aria-pressed="true">Fit width</button><button class="b" data-zoom="actual" aria-pressed="false">100%</button><button class="b main" id="z-save" hidden>Save drawing</button><button class="b" id="z-close" aria-label="Close">&#x2715;</button></div></div>
+<div class="zmid"><p class="mute" style="margin:0 0 8px" id="zoom-help">Pin: click the screenshot to pin what should change. Or draw on it with the tools.</p>
 <div id="zoom-wrap"><img id="zoom-img" alt="Enlarged screenshot" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="><canvas id="zoom-canvas" style="position:absolute;left:0;top:0;pointer-events:none;touch-action:none"></canvas></div>
 </div>
 <div class="zfoot"><label for="z-note">What I mean</label><input type="text" id="z-note" size="40" placeholder="What I mean: for example, make this the main button"><button class="b main" id="z-queue">Add to the queue</button><button class="b" id="z-chat">Discuss in Aside</button><span class="mute" id="z-status" role="status"></span></div></dialog>
@@ -239,6 +251,20 @@ let zoomFile = "";
 const TOKEN = "@@TOKEN@@";
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const $ = id => document.getElementById(id);
+// ask: the in-page question that replaces confirm(); resolves true on the main button, false on Cancel or Esc. Focus starts on Cancel.
+function ask(title, text, ok) {
+  return new Promise(res => {
+    const d = $("ask"); $("ask-title").textContent = title; $("ask-text").textContent = text; $("ask-ok").textContent = ok;
+    d.returnValue = ""; d.onclose = () => res(d.returnValue === "ok");
+    d.showModal(); $("ask-cancel").focus();
+  });
+}
+// showErr: a muted line next to the button that caused the error, in place of alert().
+function showErr(near, msg) {
+  const n = near || $("work");
+  let e = n.nextElementSibling; if (!e || !e.classList.contains("errline")) { e = document.createElement("span"); e.className = "errline mute"; e.setAttribute("role", "alert"); n.after(e); }
+  e.textContent = msg;
+}
 // The side panel (aside) is a separate small server; the board only frames it, and hands it the fixes.
 let asideUrl = "", asidePage = "", asideWaiting = 0; // asidePage: the screen Aside is about, from the Screens step
 // The Aside panel shows only what is about the page you are on (?screen=); it follows the Screens step.
@@ -251,10 +277,11 @@ let asideShots = "";
 const shotPath = f => asideShots + "/" + f;
 // toAside opens the panel and fills its chat (to "chat") or its queue note (to "queue") with text and screenshots; you press Ask or Add.
 function toAside(to, text, images) {
-  if (!asideUrl) return alert("Aside is not running.");
+  if (!asideUrl) return false;
   showDock(true);
   const f = $("aside-frame"), msg = {type: "aside", to, text, images: images || []}, go = () => f.contentWindow.postMessage(msg, new URL(asideUrl).origin);
   f.dataset.loaded ? go() : f.addEventListener("load", go, {once: true});
+  return true;
 }
 function showDock(on) {
   if (on) syncAside();
@@ -298,6 +325,8 @@ function drawBell() {
   }).join("") : '<li class="mute">Nothing to show.</li>';
   $("nlist").querySelectorAll("[data-n]").forEach(b => { b.onclick = () => { const i = b.dataset.n; isHushed(i) ? undismiss(i) : dismiss(i); }; });
   $("bell").title = shown ? `${shown} new` : "No new notifications";
+  const nb = ids.filter(i => live[i].box && !isHushed(i)).length; // banners still showing: one line with a count, opened on demand
+  $("banners").hidden = !nb; $("banners-sum").textContent = `${nb} notice${nb === 1 ? "" : "s"} about your app and these points`;
 }
 function dismiss(id) { hushed[id] = live[id].html; localStorage.frDismissed = JSON.stringify(hushed); if (live[id].box) live[id].box.hidden = true; drawBell(); }
 function undismiss(id) { delete hushed[id]; localStorage.frDismissed = JSON.stringify(hushed); const b = live[id].box; if (b) { b.hidden = false; b.scrollIntoView({block: "nearest"}); } drawBell(); }
@@ -357,7 +386,7 @@ function draw() {
     if (draw2.tool !== "pin") return;
     const r = ev.target.getBoundingClientRect(), x = Math.round((ev.clientX - r.left) / r.width * 100), y = Math.round((ev.clientY - r.top) / r.height * 100);
     const note = prompt("What should change here?", ""); if (note === null) return;
-    try { await send("/api/claims", {kind: "redesign", text: note.trim() || "Change this", evidence: `screen: ${zoomFile} @ ${x},${y}`}); claims = (await (await fetch("/api/claims")).json()).claims; loadClaims(); drawPins(); } catch (err) { alert(err.message); }
+    try { await send("/api/claims", {kind: "redesign", text: note.trim() || "Change this", evidence: `screen: ${zoomFile} @ ${x},${y}`}); claims = (await (await fetch("/api/claims")).json()).claims; loadClaims(); drawPins(); } catch (err) { $("z-status").textContent = err.message; }
   };
 
   const flags = f => {
@@ -416,7 +445,7 @@ window.onresize = fitViews;
 function drawIdeas() {
     if (!ideas) return;
     const {features, d, units} = ideas;
-    const label = n => { const [screen, style] = n.split("--"); return style ? `${screen} (${style.replace(/-v(\d+)$/, " variation $1")} style)` : screen; };
+    const label = lookLabel;
     const chosen = new Set(claims.filter(c => c.kind === "redesign" && /^mockup: /.test(c.evidence || "")).map(c => c.evidence.slice(8)));
     const phone = $("mockups").dataset.view === "phone";
     const view = (n, title) => `<div class="view" data-w="${phone ? 390 : 1440}" data-h="${phone ? 844 : 900}"><iframe src="/mockups/${encodeURIComponent(n)}.html" sandbox tabindex="-1" title="${esc(title)}" width="${phone ? 390 : 1440}" height="${phone ? 844 : 900}"></iframe></div>`;
@@ -428,7 +457,7 @@ function drawIdeas() {
     }).join("") : "<p class='mute'>None yet. Ask Claude to run <code>/fitting-room:design feature</code> for a feature you mark.</p>";
     if ($("features").flows !== flows) { // redraw only on a change, so an opened note stays open
       $("features").innerHTML = $("features").flows = flows;
-      $("features").querySelectorAll("[data-flow]").forEach(b => { b.onclick = () => { if (confirm("Claude will edit your project's files on your open Fitting Room branch (or a new one) to make this change. Nothing is merged or pushed. Continue?")) runJob("apply", {confirm: true, screen: b.dataset.flow}); }; });
+      $("features").querySelectorAll("[data-flow]").forEach(b => { b.onclick = async () => { if (await ask("Make this change?", "Claude will edit your project's files on your open Fitting Room branch (or a new one) to make this change. Nothing is merged or pushed.", "Make this change")) runJob("apply", {confirm: true, screen: b.dataset.flow}, b); }; });
     }
     const looks = d.mockups.filter(n => !/--step-\d+$/.test(n));
     const u = units.find(x => x.key === rv.key);
@@ -444,18 +473,34 @@ function drawIdeas() {
     if (box.html !== html) { // redraw only on a change, so the previews do not reload
       box.innerHTML = box.html = html;
       const sel = $("mockview"); if (sel) sel.onchange = () => { box.dataset.view = sel.value; drawIdeas(); };
-      box.querySelectorAll("[data-choose]").forEach(el => el.onclick = async () => { const n = el.dataset.choose; try { await send("/api/claims", {kind: "redesign", text: "Chosen: " + label(n), evidence: "mockup: " + n}); loadClaims(); } catch (err) { alert(err.message); } });
-      box.querySelectorAll("[data-apply]").forEach(el => el.onclick = () => { if (confirm("Claude will edit your project's files on your open Fitting Room branch (or a new one) to apply this look. Nothing is merged or pushed. Continue?")) runJob("apply", {confirm: true, screen: el.dataset.apply}); });
-      box.querySelectorAll("[data-more]").forEach(el => el.onclick = async () => { const n = el.dataset.more; try { await send("/api/claims", {kind: "redesign", text: "More like: " + label(n), evidence: "more: " + n}); loadClaims(); el.textContent = "Asked. Run /fitting-room:design screen"; el.disabled = true; } catch (err) { alert(err.message); } });
+      box.querySelectorAll("[data-choose]").forEach(el => el.onclick = async () => { const n = el.dataset.choose; try { await send("/api/claims", {kind: "redesign", text: "Chosen: " + label(n), evidence: "mockup: " + n}); loadClaims(); } catch (err) { showErr(el, err.message); } });
+      box.querySelectorAll("[data-apply]").forEach(el => el.onclick = async () => { if (await ask("Apply this look?", "Claude will edit your project's files on your open Fitting Room branch (or a new one) to apply this look. Nothing is merged or pushed.", "Apply to my project")) runJob("apply", {confirm: true, screen: el.dataset.apply}, el); });
+      box.querySelectorAll("[data-more]").forEach(el => el.onclick = async () => { const n = el.dataset.more; try { await send("/api/claims", {kind: "redesign", text: "More like: " + label(n), evidence: "more: " + n}); loadClaims(); el.textContent = "Asked. Run /fitting-room:design screen"; el.disabled = true; } catch (err) { showErr(el, err.message); } });
     }
-    fitViews();
+    drawTabs();
+}
+function lookLabel(n) { const [screen, style] = n.split("--"); return style ? `${screen} (${style.replace(/-v(\d+)$/, " variation $1")} style)` : screen; }
+// Two tabs per screen (Review, Looks with its count) and an All looks view across screens.
+function drawTabs() {
+  const tabs = $("rv-tabs"); if (!tabs) return;
+  const units = ideas ? ideas.units : [], looks = ideas ? ideas.d.mockups.filter(n => !/--step-\d+$/.test(n)) : [];
+  const u = units.find(x => x.key === rv.key), mine = u ? looks.filter(n => u.mockups.includes(n)).length : 0;
+  tabs.innerHTML = [["review", "Review"], ["looks", `Looks (${mine})`], ["all", `All looks (${looks.length})`]].map(([k, t]) => `<button class="stepbtn" data-tab="${k}" aria-current="${rv.tab === k}">${t}</button>`).join("");
+  tabs.querySelectorAll("button").forEach(b => { b.onclick = () => { rv.tab = b.dataset.tab; drawTabs(); }; });
+  $("rv-main").hidden = rv.tab !== "review"; $("rv-looks").hidden = rv.tab !== "looks"; $("rv-all").hidden = rv.tab !== "all";
+  if (rv.tab === "all" && ideas) {
+    const status = n => { const c = claims.find(k => k.kind === "redesign" && k.evidence === "mockup: " + n); return c ? (c.status === "done" ? "Applied" : "Chosen") : "Not chosen"; };
+    $("rv-all").innerHTML = looks.length ? `<ul class="plain">${looks.map(n => { const o = units.find(x => x.mockups.includes(n)); return `<li class="doit"><b>${esc(lookLabel(n))}</b><span class="tag">${status(n)}</span>${o ? `<button class="b" data-goto="${esc(o.key)}">Open on its screen</button>` : ""}</li>`; }).join("")}</ul>` : `<p class="mute">No looks yet. Open a screen, then Looks, then Build looks.</p>`;
+    $("rv-all").querySelectorAll("[data-goto]").forEach(b => { b.onclick = () => { rv.key = b.dataset.goto; rv.tab = "looks"; drawReview(); }; });
+  }
+  fitViews();
 }
 function loadApplied() { fetch("/api/applied").then(r => r.json()).then(d => {
   $("apply-box").hidden = !d.open; if (!d.open) return;
   $("apply-box").open = true;
   $("applied").innerHTML = `<p>Branch <code>${esc(d.branch)}</code>, started from <code>${esc(d.base)}</code>. Your <code>${esc(d.base)}</code> branch is untouched. To keep it: <code>git switch ${esc(d.base)} &amp;&amp; git merge ${esc(d.branch)}</code>. To drop it: <code>fitting-room apply undo</code>.</p><pre style="white-space:pre-wrap;overflow:auto;max-height:420px">${esc(d.diff || "No changes committed on the branch yet.")}</pre><div class="doit"><button class="b main" id="ap-keep">Keep these changes</button><button class="b" id="ap-undo">Undo all of it</button></div>`;
-  $("ap-keep").onclick = async () => { if (!confirm(`Merge ${d.branch} into ${d.base}? This changes your ${d.base} branch. Nothing is pushed.`)) return; try { await send("/api/applied/merge", {}); loadApplied(); refreshAll(); } catch (e) { alert(e.message); } };
-  $("ap-undo").onclick = async () => { if (!confirm(`Delete ${d.branch} and everything on it? Your ${d.base} branch stays as it is.`)) return; try { await send("/api/applied/undo", {}); loadApplied(); refreshAll(); } catch (e) { alert(e.message); } };
+  $("ap-keep").onclick = async () => { if (!await ask(`Merge ${d.branch} into ${d.base}?`, `This changes your ${d.base} branch. Nothing is pushed.`, "Merge")) return; try { await send("/api/applied/merge", {}); loadApplied(); refreshAll(); } catch (e) { showErr($("ap-keep"), e.message); } };
+  $("ap-undo").onclick = async () => { if (!await ask("Delete this branch?", `Delete ${d.branch} and everything on it? Your ${d.base} branch stays as it is.`, "Delete branch")) return; try { await send("/api/applied/undo", {}); loadApplied(); refreshAll(); } catch (e) { showErr($("ap-undo"), e.message); } };
 }); }
 // One line of counts beside Capture the app: how much was captured, and what changed since the capture before.
 function loadChanged() { Promise.all(["/api/changed", "/api/screens", "/api/fresh"].map(u => fetch(u).then(r => r.json()))).then(([{diff: d}, sc, fr]) => {
@@ -535,8 +580,9 @@ function drawReading() {
     : '<div class="empty">No reading yet. Run <code>/fitting-room:capture-app</code> in Claude Code.</div>')
     + (points.length ? (left.length ? '<p>Keep what is right, Edit what is nearly right, press Wrong on what is not. Claude never changes a confirmed point.</p>'
       : '<div class="acts"><b>All points confirmed</b><button class="b main" data-act="gotoscreens">Go to Screens</button></div>')
-      + `<div class="cols" data-sec="users"><div><h3>To check <span class="mute">${left.length}</span></h3>${side(left, "Nothing left to check.")}</div><div><h3>Confirmed <span class="mute">${right.length}</span></h3>${side(right, "Nothing confirmed yet.")}</div></div>` : "")
+      + `<div class="cols" data-sec="users"><div><h3>To check ${left.length}</h3>${side(left, "Nothing left to check.")}</div><div><h3>Confirmed ${right.length}</h3>${side(right, "Nothing confirmed yet.")}</div></div>` : "")
     + `<details class="sec" data-sec="add" ${minimised.has("add") ? "" : "open"}><summary><b>Add a point yourself</b></summary><div class="acts"><select id="new-kind"><option value="users">Users and what they need</option><option value="design">Design</option></select><input type="text" id="new-text" aria-label="Add a point yourself" size="30" placeholder="Something Claude missed or got wrong"><button class="b" data-act="add">Add</button></div><div class="no" id="read-err" role="alert"></div></details>`;
+  $("where-next").textContent = !points.length ? "Next: capture the app." : left.length ? `Next: check ${left.length} point${left.length === 1 ? "" : "s"}.` : "Next: go to Screens.";
   foldOverview();
   if (refocus && $("edit-text")) { $("edit-text").focus(); $("edit-text").setSelectionRange(sel, sel); }
   const edited = claims.some(c => c.kind === "users" && c.original && c.original !== c.text);
@@ -622,16 +668,16 @@ async function pollJobs() {
   if (!j || (j.status !== "running" && dismissed === j.id)) { box.hidden = true; return; }
   box.hidden = false;
   const secs = Math.max(0, Math.round(Date.now() / 1000 - j.started));
-  const again = j.status === "done" && j.title === "Capture the app" && (j.summary || "").includes("skipped");
+  const again = j.status === "done" && j.title === "Capture the app" && j.skipped === true;
   const cost = j.costUsd ? `, about $${j.costUsd.toFixed(2)}` : "";
   if (j.status === "running") box.innerHTML = `<b>Claude is working: ${esc(j.title)}</b><span class="mute">${esc(j.activity || "")}, ${secs}s</span><button class="b" id="cancel-job">Cancel</button>`;
   else box.innerHTML = `<b>${j.status === "done" ? "Done" : j.status === "cancelled" ? "Stopped" : "That did not work"}: ${esc(j.title)}</b><span class="mute">${esc(j.status === "failed" ? j.error : (j.summary || "").replace(/[*`]/g, "").slice(0, 240))}${cost}</span>${again ? '<button class="b main" data-job="recapture">Capture anyway</button>' : ""}<button class="b" id="dismiss-job">Dismiss</button>${again ? '<span class="mute">Nothing in the project changed, so no new screenshots were taken.</span>' : ""}`;
-  box.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => runJob(b.dataset.job, {}); });
-  const c = $("cancel-job"); if (c) c.onclick = async () => { try { await send("/api/jobs/" + j.id + "/cancel", {}); pollJobs(); } catch (e) { alert(e.message); } };
-  const x = $("dismiss-job"); if (x) x.onclick = () => { dismissed = j.id; box.hidden = true; };
+  box.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => runJob(b.dataset.job, {}, b); });
+  const c =$("cancel-job"); if (c) c.onclick = async () => { try { await send("/api/jobs/" + j.id + "/cancel", {}); pollJobs(); } catch (e) { showErr(c, e.message); } };
+  const x =$("dismiss-job"); if (x) x.onclick = () => { dismissed = j.id; box.hidden = true; };
 }
-async function runJob(kind, extra) { try { await send("/api/jobs", {kind, ...extra}); pollJobs(); } catch (e) { alert(e.message); } }
-document.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => runJob(b.dataset.job, {}); });
+async function runJob(kind, extra, near) { try { await send("/api/jobs", {kind, ...extra}); pollJobs(); } catch (e) { showErr(near, e.message); } }
+document.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => runJob(b.dataset.job, {}, b); });
 setInterval(pollJobs, 2500); pollJobs();
 
 // Tell Claude: the words are saved where Claude reads them.
@@ -644,7 +690,7 @@ function loadStyles() {
     $("b-style").value = cur;
   });
 }
-$("b-go").onclick = () => runJob("redesign", {screen: rv.key, style: $("b-style").value});
+$("b-go").onclick = () => runJob("redesign", {screen: rv.key, style: $("b-style").value}, $("b-go"));
 loadStyles();
 
 // What this app does: Claude's written overview, shown as purpose, features, flows and what it could not tell.
@@ -679,8 +725,8 @@ function loadOverview() {
 loadOverview();
 
 // Review the screens one by one: the picture, what it is for, what was found, your note, and looks for just this screen.
-const rv = {units: [], key: "", view: "desktop", theme: "light", asks: {}}; // asks: unsent words per screen, kept across redraws
-function openZoom(file) { zoomFile = file; $("z-title").textContent = file;$("zoom-img").src = "/screens/" + encodeURIComponent(file); if (window.drawPinsHook) window.drawPinsHook(); $("zoom").showModal(); }
+const rv = {tab: "review", units: [], key: "", view: "desktop", theme: "light", asks: {}, sent: {}, showSent: {}}; // asks: unsent words per screen, kept across redraws; sent: screens whose note just went to Aside
+function openZoom(file) { zoomFile = file; $("zoom-img").src = "/screens/" + encodeURIComponent(file); if (window.drawPinsHook) window.drawPinsHook(); $("zoom").showModal(); }
 async function saveReview(u, status, note) { await send("/api/review", {key: u.key, status, note}); }
 function loadReview() {
   fetch("/api/review").then(r => r.json()).then(d => {
@@ -695,7 +741,7 @@ function drawReview() {
   drawIdeas(); // the looks under the screen follow the one you are on
   if (!rv.units.length) { list.innerHTML = "";main.innerHTML = `<p class="mute">No screens yet. <b>Capture the app</b> on step 1 takes them.</p>`; return; }
   list.innerHTML = rv.units.map(u => `<button class="b" data-key="${esc(u.key)}" title="${esc(u.name)}" aria-current="${u.key === rv.key}"><span>${esc(u.name)}</span><span class="mute">${u.status === "done" ? "reviewed" : u.status === "changed" ? "changed" : u.issues.length ? u.issues.length + " found" : ""}</span></button>`).join("");
-  list.querySelectorAll("button").forEach(b => { b.onclick = async () => { rv.key = b.dataset.key; drawReview(); }; });
+  list.querySelectorAll("button").forEach(b => { b.onclick = async () => { rv.key = b.dataset.key; if (rv.tab === "all") rv.tab = "review"; drawReview(); }; });
   const i = rv.units.findIndex(u => u.key === rv.key), u = rv.units[i], file = rv.view === "phone" && u.phone ? u.phone : u.desktop || u.phone;
   asidePage = u.key; if (!$("dock").hidden) syncAside();
   // every part of this screen for the chosen device and theme; the best single picture when there is none
@@ -706,18 +752,32 @@ function drawReview() {
     <div class="rvsplit"><div><div class="doit"><button class="b" id="rv-prev"${i === 0 ? "disabled" : ""}>Previous</button><span class="mute">Screen ${i + 1} of ${rv.units.length} · ${shots.length} picture${shots.length === 1 ? "" : "s"}</span><button class="b" id="rv-next" ${i === rv.units.length - 1 ? "disabled" : ""}>Next</button><label for="rv-view" class="mute">View</label><select id="rv-view"><option value="desktop"${rv.view === "desktop" ? " selected" : ""}>Desktop</option><option value="phone"${rv.view === "phone" ? " selected" : ""}>Phone</option><option value="all"${rv.view === "all" ? " selected" : ""}>All</option></select><label for="rv-theme" class="mute">Theme</label><select id="rv-theme"><option value="light"${rv.theme === "light" ? " selected" : ""}>Light</option><option value="dark"${rv.theme === "dark" ? " selected" : ""}>Dark</option><option value="all"${rv.theme === "all" ? " selected" : ""}>All</option></select></div>
     ${shots.length ? shots.map(f => `<p class="mute" style="margin:8px 0 4px;font-size:13px">${esc(shotLabel(f))}</p><button class="shot" data-shot="${esc(f)}" aria-label="Open ${esc(f)} to draw on it and pin what should change"><img src="/screens/${encodeURIComponent(f)}" alt="Screenshot of ${esc(u.name)}" loading="lazy"></button>`).join("") + `<p class="mute">Click a picture to pin what should change.</p><div id="rv-history" hidden></div>` : `<p class="mute">No picture of this screen.</p>`}</div><div>
     ${u.purpose ? `<div class="card"><b>What this screen is for</b><p>${esc(u.purpose)}</p>${(u.actions || []).length ? `<ul>${u.actions.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}</div>` : ""}
-    <h3>Suggestions and faults here</h3>${u.issues.length ? u.issues.map(x => { const c = claims.find(k => k.id === x.id) || x; return `<div class="card claim" data-id="${x.id}"><div>${esc(x.text)}</div>${c.status === "queued" ? `<div class="meta"><span class="tag">${noteLabel(c)}</span></div>` : ""}${changeButtons(c)}</div>`; }).join("") : `<p class="mute">Nothing found on this screen yet.</p>`}
+    <h3>Suggestions and faults here</h3>${u.issues.length ? (() => {
+      const card = x => { const c = claims.find(k => k.id === x.id) || x; return `<div class="card claim" data-id="${x.id}"><div>${esc(x.text)}</div>${c.status === "queued" ? `<div class="meta"><span class="tag">${noteLabel(c)}</span></div>` : ""}${changeButtons(c)}</div>`; };
+      const isSent = x => { const s = (claims.find(k => k.id === x.id) || x).status; return s === "queued" || s === "done"; };
+      const open = u.issues.filter(x => !isSent(x)), sentList = u.issues.filter(isSent), shown = rv.showSent[u.key];
+      return open.map(card).join("") + (sentList.length ? `<details id="rv-showsent"${shown ? " open" : ""}><summary>Sent to Aside (${sentList.length})</summary>${sentList.map(card).join("")}</details>` : "");
+    })() : `<p class="mute">Nothing found on this screen yet.</p>`}
     ${u.understood ? `<div class="card"><b>What Claude understood</b>${u.understood.split(/\n+/).filter(Boolean).map(l => `<p>${esc(l.replace(/\*\*/g, ""))}</p>`).join("")}</div>` : ""}
-    <div class="card"><label for="rv-ask"><b>Ask for a change</b></label><p class="mute">The screenshot goes with it. Press Add in Aside to queue it.</p><textarea id="rv-ask">${esc(rv.asks[u.key])}</textarea><div class="doit"><button class="b main" id="rv-send">Send to Aside</button></div></div>
+    <div class="card"><label for="rv-ask"><b>Ask for a change</b></label><p class="mute">The screenshot goes with it.</p><textarea id="rv-ask">${esc(rv.asks[u.key])}</textarea><div class="doit"><button class="b main" id="rv-send">Send to Aside</button>${rv.sent[u.key] ? '<span class="mute" id="rv-sent" role="status">Sent to the Aside queue.</span>' : ""}</div></div>
     <div class="doit"><button class="b" id="rv-done">${u.status === "done" ? "Reviewed (undo)" : "Mark reviewed"}</button></div></div></div>`;
   if (shots.length) fetch("/api/history?file=" + encodeURIComponent(shots[0])).then(r => r.json()).then(h => {
     const box = $("rv-history"), vs = h.versions || [];
     if (!box || vs.length < 2 || rv.key !== u.key) return;
     box.hidden = false;
-    box.innerHTML = `<h4>History</h4><ul class="plain" style="display:flex;flex-wrap:wrap;gap:12px;margin:0;padding:0">${vs.map(v => { const src = v.snapshot ? `/snapshots/${encodeURIComponent(v.snapshot)}/${encodeURIComponent(shots[0])}` : `/screens/${encodeURIComponent(shots[0])}`; return `<li style="list-style:none;margin:0;width:96px"><a href="${src}" target="_blank" rel="noopener" aria-label="Open the look from ${esc(v.label)} large"><img src="${src}" alt="" loading="lazy" style="display:block;width:100%;max-height:120px;object-fit:cover;object-position:top;border:1px solid var(--line)"></a><span class="mute" style="font-size:12px">${esc(v.label)}${v.now ? " · now" : ""}</span></li>`; }).join("")}</ul>`;
+    const srcOf = v => v.snapshot ? `/snapshots/${encodeURIComponent(v.snapshot)}/${encodeURIComponent(v.file)}` : `/screens/${encodeURIComponent(v.file)}`;
+    box.innerHTML = `<details><summary><b>History (${vs.length})</b></summary><ul class="plain" style="display:flex;gap:12px;margin:0;padding:8px 0;overflow-x:auto;max-width:960px;scroll-snap-type:x mandatory">${vs.map((v, k) => `<li style="list-style:none;margin:0;flex:0 0 150px;scroll-snap-align:start"><button type="button" data-k="${k}" class="shot" aria-label="Open the look from ${esc(v.label)} large"><img src="${srcOf(v)}" alt="" loading="lazy" style="display:block;width:150px;height:191px;object-fit:cover;object-position:top"></button><span class="mute" style="font-size:13px">${esc(v.label)}${v.now ? " · now" : ""}</span></li>`).join("")}</ul></details>`;
+    box.firstElementChild.ontoggle = e => { const ul = e.target.querySelector("ul"); if (e.target.open) ul.scrollLeft = ul.scrollWidth; }; // the latest look is last; scroll back one by one
+    let at = 0;
+    const show = k => { at = k; const v = vs[k]; $("hist-img").src = srcOf(v); $("hist-img").alt = "Look from " + v.label; $("hist-date").textContent = `${v.label}${v.now ? " · now" : ""} (${k + 1} of ${vs.length})`; $("hist-prev").disabled = k === 0; $("hist-next").disabled = k === vs.length - 1; };
+    box.querySelectorAll("[data-k]").forEach(b => { b.onclick = () => { show(+b.dataset.k); $("hist").showModal(); }; });
+    $("hist-prev").onclick = () => { if (at > 0) show(at - 1); };
+    $("hist-next").onclick = () => { if (at < vs.length - 1) show(at + 1); };
+    $("hist").onkeydown = e => { if (e.key === "ArrowLeft") { e.preventDefault(); $("hist-prev").click(); } else if (e.key === "ArrowRight") { e.preventDefault(); $("hist-next").click(); } };
   });
   $("rv-prev").onclick = async () => { rv.key = rv.units[i - 1].key; drawReview(); };
   $("rv-next").onclick = async () => { rv.key = rv.units[i + 1].key; drawReview(); };
+  if ($("rv-showsent")) $("rv-showsent").ontoggle = e => { rv.showSent[u.key] = e.target.open; };
   $("rv-view").onchange = e => { rv.view = e.target.value; drawReview(); };
   main.querySelectorAll("[data-id] [data-act]").forEach(b => { b.onclick = async () => {
     const id = b.closest("[data-id]").dataset.id, act = b.dataset.act;
@@ -726,12 +786,16 @@ function drawReview() {
       if (act === "make") await makeChange(id);
       else await send("/api/claims/" + id, act === "dismiss" ? {delete: true} : {status: act});
       await loadClaims(); loadReview();
-    } catch (err) { alert(err.message); }
+    } catch (err) { showErr(b, err.message); }
   }; });
   $("rv-theme").onchange = e => { rv.theme = e.target.value; drawReview(); };
   main.querySelectorAll("[data-shot]").forEach(b => { b.onclick = () => openZoom(b.dataset.shot); });
-  $("rv-ask").oninput = e => { rv.asks[u.key] = e.target.value; };
-  $("rv-send").onclick = () => { const v = $("rv-ask").value.trim(); if (!v) return $("rv-ask").focus(); toAside("queue", v, file && [shotPath(file)]); };
+  $("rv-ask").oninput = e => { rv.asks[u.key] = e.target.value; rv.sent[u.key] = false; const s = $("rv-sent"); if (s) s.remove(); };
+  $("rv-send").onclick = () => {
+    const v = $("rv-ask").value.trim(); if (!v) return $("rv-ask").focus();
+    if (!toAside("queue", v, file && [shotPath(file)])) return showErr($("rv-send"), "Aside is not running.");
+    rv.asks[u.key] = ""; rv.sent[u.key] = true; $("rv-ask").value = ""; $("rv-send").after(Object.assign(document.createElement("span"), {id: "rv-sent", className: "mute", textContent: "Sent to the Aside queue."}));
+  };
   $("rv-done").onclick = async () => { await saveReview(u, u.status === "done" ? "todo" : "done", u.note || ""); const nxt = rv.units[i + 1]; if (u.status !== "done" && nxt) rv.key = nxt.key; loadReview(); };
 }
 loadReview();
@@ -775,7 +839,7 @@ const at = ev => { const r = $("zoom-canvas").getBoundingClientRect(); return [M
 $("zoom-canvas").onpointerdown = ev => { $("zoom-canvas").setPointerCapture(ev.pointerId); const p = at(ev); draw2.cur = draw2.tool === "pen" ? {t: "pen", p: [p]} : {t: draw2.tool, a: p, b: p}; };
 $("zoom-canvas").onpointermove = ev => { if (!draw2.cur) return; const p = at(ev); if (draw2.cur.t === "pen") draw2.cur.p.push(p); else draw2.cur.b = p; repaint(); };
 $("zoom-canvas").onpointerup = () => { if (draw2.cur) { draw2.shapes.push(draw2.cur); draw2.cur = null; repaint(); } };
-const closeZoom = () => { if (!draw2.shapes.length || confirm("Discard your drawing?")) $("zoom").close(); };
+const closeZoom = async () => { if (!draw2.shapes.length || await ask("Discard your drawing?", "What you drew on this screenshot will be lost.", "Discard")) $("zoom").close(); };
 $("z-close").onclick = closeZoom;
 $("zoom").addEventListener("cancel", ev => { ev.preventDefault(); closeZoom(); }); // Esc
 $("zoom").addEventListener("close", () => { draw2.shapes = []; draw2.cur = null; $("z-save").hidden = true; setTool("pin"); setZoom("fit"); $("z-note").value = ""; $("z-status").textContent = ""; });
@@ -795,6 +859,7 @@ async function zoomToAside(to) {
   try {
     const images = [shotPath(zoomFile)];
     if (draw2.shapes.length) images[0] = (await send("/api/annotations", {file: zoomFile, note, png: drawn(), attach: true})).path;
+    if (!asideUrl) { $("z-status").textContent = "Aside is not running."; return; }
     $("zoom").close(); toAside(to, note, images);
   } catch (e) { $("z-status").textContent = e.message; }
 }
@@ -815,7 +880,7 @@ function loadFresh() {
     if (!d.changed) { notice("stale", box, null); return; }
     const names = d.files.slice(0, 4).join(", ") + (d.total > 4 ? ` and ${d.total - 4} more` : "");
     notice("stale", box, `<b>Your app changed since the last capture</b> <span class="mute">(${d.total} file${d.total === 1 ? "" : "s"}: ${esc(names)}). The screenshots, readings and overview may be out of date.</span><div class="doit"><button class="b main" data-job="recheck">Capture again</button></div>`, "The app changed since the last capture");
-    box.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => { dismiss("stale"); runJob(b.dataset.job, {}); }; });
+    box.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => { dismiss("stale"); runJob(b.dataset.job, {}, b); }; });
   });
 }
 loadFresh(); setInterval(loadFresh, 20000); window.addEventListener("focus", loadFresh);
