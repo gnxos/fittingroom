@@ -81,6 +81,14 @@ dialog{border:0;padding:0;max-width:96vw;max-height:96vh;background:var(--panel)
 dialog::backdrop{background:var(--scrim)}
 dialog img{display:block;max-width:92vw;max-height:88vh}
 dialog form{padding:8px;text-align:right}
+#zoom[open]{display:flex;flex-direction:column;width:96vw;height:96vh}
+#zoom .zbar{display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--line)}
+#zoom .zbar b{margin-right:auto;min-width:0;overflow-wrap:anywhere}
+#zoom .zmid{flex:1;min-height:0;overflow:auto;padding:8px}
+#zoom .zfoot{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border-top:1px solid var(--line);background:var(--panel)}
+#zoom .zfoot label{position:absolute;width:1px;height:1px;overflow:hidden}
+#zoom .zfoot input{flex:1 1 240px;min-width:0}
+@media(max-width:700px){#zoom .zfoot input{flex-basis:100%}}
 dialog button{font:inherit;padding:4px 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .b{min-height:32px;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer}
 .b.keep{color:var(--ok)}.b.wrong{color:var(--no)}.b.main{background:var(--accent);color:var(--bg);border-color:var(--accent)}.b:disabled{background:var(--bg);color:var(--mute);border-color:var(--line);cursor:not-allowed}
@@ -135,13 +143,22 @@ a,a:visited{color:var(--accent)}
 #notices{display:none;position:absolute;right:0;top:100%;z-index:40;min-width:min(420px,90vw);padding:12px;background:var(--panel);border:2px solid var(--ink);box-shadow:3px 3px 0 0 var(--ink)}
 .bellwrap:hover #notices,.bellwrap:focus-within #notices{display:block}
 .nrow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:4px 0}
+body{padding-bottom:40px}body.footopen{padding-bottom:36vh}
+#foot{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:2px solid var(--ink)}
+@media(min-width:900px){body.docked #foot{right:var(--dockw,460px)}}
+#foot-btn{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:32px;padding:2px 16px;border:0;box-shadow:none;background:var(--panel);text-align:left}
+#foot-body{max-height:33vh;overflow:auto;padding:0 16px 16px}
+#foot-body[hidden]{display:none}
+#foot-body table{border-collapse:collapse;width:100%}#foot-body th,#foot-body td{text-align:left;padding:2px 12px 2px 0;font-size:14px;white-space:nowrap}
+#foot-kinds,#foot-last{overflow-x:auto}
+.was{font-size:13px;color:var(--mute);margin-top:4px}
 </style>
 </head>
 <body>
 <noscript><p style="padding:16px">The board needs JavaScript to show your project.</p></noscript>
 <main>
   <div class="top"><div><h1>Fitting Room</h1><p class="mute" id="line">Connecting…</p></div>
-    <div class="doit" style="margin:0 0 0 auto"><button class="b main" id="toggle" aria-expanded="false" aria-controls="dock" hidden>Aside <span id="asideN" hidden></span></button><button class="b" id="readpage">Design Report</button><span class="bellwrap"><button class="b" id="bell" aria-haspopup="true" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6M4 17h16M10 21h4"/></svg><span id="bellN" hidden></span></button><div id="notices" role="region" aria-label="Notifications"><ul class="plain" id="nlist"></ul></div></span></div></div>
+    <div class="doit" style="margin:0 0 0 auto"><button class="b" id="readpage">Design Report</button><span class="bellwrap"><button class="b" id="bell" aria-haspopup="true" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6M4 17h16M10 21h4"/></svg><span id="bellN" hidden></span></button><div id="notices" role="region" aria-label="Notifications"><ul class="plain" id="nlist"></ul></div></span><button class="b main" id="toggle" aria-expanded="false" aria-controls="dock" hidden>Aside <span id="asideN" hidden></span></button></div></div>
   <nav class="steps" aria-label="Design steps"><button class="stepbtn" data-go="understand">1 Understand</button><button class="stepbtn" data-go="review">2 Screens</button></nav>
   <div class="work" id="work" role="status" aria-live="polite" hidden></div>
   <div class="warn" id="stale" hidden></div>
@@ -149,17 +166,14 @@ a,a:visited{color:var(--accent)}
     <div>
       <div class="stepbox" data-step="understand">
       <div class="warn" id="next" hidden></div>
-      <div class="warn" id="chgBanner" hidden></div>
-      <div class="doit"><button class="b main" data-job="recheck">Capture the app</button></div>
-      <div id="overview"></div>
+      <div class="warn" id="editedBanner" hidden></div>
+      <div class="doit"><button class="b main" data-job="recheck">Capture the app</button><span class="mute" id="capline"></span></div>
         <h2>Points to check</h2>
         <div id="panel">
           <div id="reading"></div>
         </div>
+        <div id="overview"></div>
         <details class="about" id="brief-box"><summary>Design brief</summary><p class="mute">Drafted from the points you confirmed and the screens you marked. Ask Claude in chat to change it, or run <code>/fitting-room:brief</code>.</p><pre id="brief" style="white-space:pre-wrap;font:inherit"></pre></details>
-        <details class="about"><summary>About this run</summary>
-        <div class="card" id="info" hidden></div>
-        <div class="card" id="checks" hidden style="margin-top:12px"></div></details>
       </div>
       <div class="stepbox" data-step="review" hidden>
         <h2>Screens</h2>
@@ -176,22 +190,34 @@ a,a:visited{color:var(--accent)}
         <details class="about" id="design-box"><summary>Design systems</summary><div id="design"></div></details>
         <div id="skipped" hidden><h2>Screens that could not be captured</h2><div class="card" id="skipped-list"></div></div>
         <details class="about" id="facts-wrap" hidden><summary>What the audit found</summary><div class="facts" id="facts"></div></details>
-        <details class="about" id="chg-box"><summary>What changed since the last capture</summary><div id="changed"></div></details>
         <details class="about" id="log-box"><summary>What was read on each screen</summary><div id="readlog"></div></details>
         <details class="about" id="map-box"><summary>How you reach each screen</summary><ul id="map"></ul></details>
       </div>
     </div>
   </div>
 </main>
+<footer id="foot">
+  <button class="b" id="foot-btn" aria-expanded="false" aria-controls="foot-body"><span id="foot-line">Usage: none yet</span><span aria-hidden="true" id="foot-arrow">&#x25B2;</span></button>
+  <div id="foot-body" hidden>
+    <h3>About this run</h3>
+    <div class="card" id="info" hidden></div>
+    <div class="card" id="checks" hidden style="margin-top:12px"></div>
+    <h3>Usage by kind</h3>
+    <div id="foot-kinds"></div>
+    <h3>Last ten calls</h3>
+    <div id="foot-last"></div>
+  </div>
+</footer>
 <section id="dock" aria-label="Aside" hidden>
   <div id="dock-grip" role="separator" aria-orientation="vertical" aria-label="Resize Aside" tabindex="0"></div>
   <div class="dockhead"><b>Aside</b><button class="b" id="dock-close" aria-label="Close Aside">&#x2715;</button></div>
   <iframe id="aside-frame" onload="this.dataset.loaded=1" title="Aside: queue edits, ask questions, review and approve them"></iframe>
 </section>
-<dialog id="zoom"><p class="mute" style="margin:0 0 6px" id="zoom-help">Pin: click the screenshot to pin what should change. Or draw on it with the tools.</p>
+<dialog id="zoom"><div class="zbar"><b id="z-title"></b><button class="b main" id="z-save" hidden>Save drawing</button><button class="b" id="z-close" aria-label="Close">&#x2715;</button></div>
+<div class="zmid"><p class="mute" style="margin:0 0 6px" id="zoom-help">Pin: click the screenshot to pin what should change. Or draw on it with the tools.</p>
 <div class="doit" role="toolbar" aria-label="Drawing tools"><button class="b" data-tool="pin" aria-pressed="true">Pin</button><button class="b" data-tool="pen" aria-pressed="false">Draw</button><button class="b" data-tool="box" aria-pressed="false">Box</button><button class="b" data-tool="arrow" aria-pressed="false">Arrow</button><button class="b" id="z-undo">Undo</button><button class="b" id="z-clear">Clear</button></div><div id="zoom-wrap" style="position:relative;display:inline-block"><img id="zoom-img" alt="Enlarged screenshot" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=" style="cursor:crosshair;display:block"><canvas id="zoom-canvas" style="position:absolute;left:0;top:0;pointer-events:none;touch-action:none"></canvas></div>
-<div class="field" style="margin-top:8px"><label for="z-note">What I mean</label><input type="text" id="z-note" size="40" placeholder="For example: make this the main button"><button class="b" id="z-save">Save drawing</button><button class="b main" id="z-chat">Discuss in Aside</button><button class="b" id="z-queue">Add to the queue</button><span class="mute" id="z-status"></span></div>
-<form method="dialog"><button>Close</button></form></dialog>
+</div>
+<div class="zfoot"><label for="z-note">What I mean</label><input type="text" id="z-note" size="40" placeholder="What I mean: for example, make this the main button"><button class="b main" id="z-queue">Add to the queue</button><button class="b" id="z-chat">Discuss in Aside</button><span class="mute" id="z-status" role="status"></span></div></dialog>
 <script>
 let zoomFile = "";
 const TOKEN = "@@TOKEN@@";
@@ -341,7 +367,7 @@ function draw() {
 load();
 
 /* ---- Reading: what Claude believes about the users and the design, for the user to check ---- */
-let claims = [], editing = null;
+let claims = [], editing = null, draft = ""; // draft: what is typed in the open edit box, so a redraw cannot lose it
 const typing = () => /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || "");
 async function send(path, body, method = "POST") {
   const r = await fetch(path, {method, headers: {"Content-Type": "application/json", "X-FR-Token": TOKEN}, body: JSON.stringify(body)});
@@ -415,17 +441,13 @@ function loadApplied() { fetch("/api/applied").then(r => r.json()).then(d => {
   $("ap-keep").onclick = async () => { if (!confirm(`Merge ${d.branch} into ${d.base}? This changes your ${d.base} branch. Nothing is pushed.`)) return; try { await send("/api/applied/merge", {}); loadApplied(); refreshAll(); } catch (e) { alert(e.message); } };
   $("ap-undo").onclick = async () => { if (!confirm(`Delete ${d.branch} and everything on it? Your ${d.base} branch stays as it is.`)) return; try { await send("/api/applied/undo", {}); loadApplied(); refreshAll(); } catch (e) { alert(e.message); } };
 }); }
-function loadChanged() { fetch("/api/changed").then(r => r.json()).then(({diff: d, label}) => {
-  const el = $("changed"), n = d.changed.length + d.new.length + d.removed.length;
-  $("chg-box").querySelector("summary").textContent = d.snapshot ? `What changed since the last capture (${n})` : "What changed since the last capture";
-  const bn = $("chgBanner");
-  notice("changes", bn, n ? `<b>The app changed since the last capture:</b> ${d.changed.length} screen${d.changed.length === 1 ? "" : "s"} changed, ${d.new.length} new, ${d.removed.length} gone. <a href="#chg-box" id="chgLink">See before and after</a>` : null, "Screens changed since the last capture");
-  if (n) $("chgLink").onclick = () => { $("chg-box").open = true; };
-  if (!d.snapshot) { el.innerHTML = "<p class='mute'>No earlier capture to compare with yet. After the app changes, capture again and the differences show here.</p>"; return; }
-  if (!n) { el.innerHTML = `<p class="mute">Nothing changed on any screen since ${esc(label)}.</p>`; return; }
-  el.innerHTML = `<p class="mute">Compared with the capture of ${esc(label)}. Screens that show the time or live data can differ without a real change.</p>` +
-    d.changed.map(f => `<figure><figcaption>${esc(f)}</figcaption><div class="grid"><figure><img src="/snapshots/${encodeURIComponent(d.snapshot)}/${encodeURIComponent(f)}" alt="Before: ${esc(f)}" loading="lazy"><figcaption>Before</figcaption></figure><figure><img src="/screens/${encodeURIComponent(f)}" alt="After: ${esc(f)}" loading="lazy"><figcaption>After</figcaption></figure></div></figure>`).join("") +
-    (d.new.length ? `<p><b>New screens:</b> ${d.new.map(esc).join(", ")}</p>` : "") + (d.removed.length ? `<p><b>Gone:</b> ${d.removed.map(esc).join(", ")}</p>` : "");
+// One line of counts beside Capture the app: how much was captured, and what changed since the capture before.
+function loadChanged() { Promise.all(["/api/changed", "/api/screens", "/api/fresh"].map(u => fetch(u).then(r => r.json()))).then(([{diff: d}, sc, fr]) => {
+  const pics = sc.screens.length, screens = new Set(sc.screens.map(s => s.page)).size;
+  if (!pics) { $("capline").textContent = ""; return; }
+  const t = fr.capturedAt ? new Date(fr.capturedAt * 1000) : null, p = n => String(n).padStart(2, "0");
+  const when = t ? `, captured ${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}` : "";
+  $("capline").textContent = `${screens} screen${screens === 1 ? "" : "s"}, ${pics} picture${pics === 1 ? "" : "s"}${when}.` + (d.snapshot ? ` Since the previous capture: ${d.new.length} new, ${d.changed.length} changed, ${d.removed.length} gone.` : "");
 }); }
 function loadLog() { fetch("/api/readlog").then(r => r.json()).then(d => { $("readlog").innerHTML = (d.pending.length ? `<p class="mute">${d.pending.length} screen${d.pending.length === 1 ? "" : "s"} not read yet, or changed since: the next reading looks at only these.</p>` : `<p class="mute">Every screen has been read.</p>`) + (d.log.length ? `<ul>${d.log.map(e => `<li><b>${esc(e.screen)}</b> (${esc(e.at)}): ${esc(e.note)}</li>`).join("")}</ul>` : ""); }); }
 function loadBrief() { fetch("/api/brief").then(r => r.json()).then(d => { const el = $("brief"); if (el.textContent !== d.brief) el.textContent = d.brief; }); }
@@ -438,6 +460,19 @@ function loadClaims() {
   });
   fetch("/api/next").then(r => r.json()).then(n => {
     notice("next", $("next"), `<b>Next:</b> ${esc(n.next)} ${n.claudeNext ? 'In Claude Code run <code>/fitting-room:fitting-room</code>.' : ""}`, "What to do next");
+    const row = $("next").querySelector(".doit");
+    if (n.stage === "review" && row && !row.querySelector("[data-points]")) {
+      const go = document.createElement("button");
+      go.className = "b main"; go.dataset.points = "1"; go.textContent = "Go to the points";
+      go.onclick = () => {
+        showStep("understand");
+        ["users", "design"].forEach(k => minimised.delete(k));
+        const secs = ["users", "design"].map(k => document.querySelector(`#reading [data-sec=${k}]`)).filter(Boolean);
+        secs.forEach(s => { s.open = true; });
+        if (secs[0]) secs[0].scrollIntoView({block: "start"});
+      };
+      row.prepend(go);
+    }
   });
   return loaded;
 }
@@ -450,11 +485,12 @@ function changeButtons(c) {
   return '<div class="acts"><button class="b main" data-act="make">Make this change</button><button class="b" data-act="dismiss">Not wanted</button></div>';
 }
 function claimCard(c) {
-  if (editing === c.id) return `<div class="card claim" data-id="${c.id}"><textarea id="edit-text">${esc(c.text)}</textarea>
+  if (editing === c.id) return `<div class="card claim" data-id="${c.id}"><textarea id="edit-text">${esc(draft)}</textarea>
     <div class="acts"><button class="b main" data-act="save">Save</button><button class="b" data-act="cancel">Cancel</button></div></div>`;
   const done = c.status === "kept" || c.status === "edited", stale = done && c.commit && head && c.commit !== head;
   return `<div class="card claim" data-id="${c.id}">
     <div ${c.status === "struck" ? 'style="text-decoration:line-through;opacity:.65"' : ""}>${c.text ? esc(c.text) : '<i class="mute">(no answer yet)</i>'}</div>
+    ${c.original && c.original !== c.text ? `<div class="was">Claude wrote: ${esc(c.original)}</div>` : ""}
     <div class="meta"><span class="tag ${esc(c.confidence)}">${esc(c.confidence)} confidence</span><span class="tag ${esc(c.status)}">${esc(c.status)}</span>${stale ? `<span class="tag low" title="Confirmed at ${esc(c.commit)}; the project is now at ${esc(head)}">app changed since</span>` : ""}${c.evidence ? `<span>evidence: ${esc(c.evidence)}</span>` : ""}</div>
     ${c.question ? `<div class="meta"><b>Claude asks:</b> ${esc(c.question)}</div><div class="acts"><input type="text" size="40" data-answer value="${esc(c.answer)}" placeholder="Your answer"><button class="b" data-act="answer">Send answer</button></div>` : ""}
     <div class="acts"><button class="b keep" data-act="kept" ${done && !stale ? "disabled" : ""}>${stale ? "Still true" : "Keep"}</button><button class="b" data-act="edit">Edit</button><button class="b wrong" data-act="wrong">Wrong</button><button class="b" data-act="unsure">Not sure</button><button class="b" data-act="struck" title="Keep it on record, but it is no longer true">Strike off</button>${c.kind === "design" ? '<button class="b" data-act="redesign">Redesign this</button>' : ""}</div></div>`;
@@ -463,7 +499,8 @@ function claimCard(c) {
 const pageOf = c => { const s = data.screens.find(x => (c.evidence + " " + c.text).includes(x.file)); return s ? s.page : "App"; };
 const minimised = new Set(); // sections the user folded, kept across the 3-second refresh
 function drawReading() {
-  const box = $("reading");
+  const box = $("reading"), refocus = editing && document.activeElement === $("edit-text");
+  const sel = refocus ? $("edit-text").selectionStart : 0;
   const group = (kind, title) => {
     const l = claims.filter(c => c.kind === kind); if (!l.length) return "";
     const ok = l.filter(c => c.status === "kept" || c.status === "edited").length;
@@ -478,15 +515,20 @@ function drawReading() {
     : '<div class="empty">No reading yet. Run <code>/fitting-room:capture-app</code> in Claude Code.</div>')
     + group("users","Who uses this and what they need") + group("design", "How it feels and where it falls short")
     + `<details class="sec" data-sec="add" ${minimised.has("add") ? "" : "open"}><summary><b>Add a point yourself</b></summary><div class="acts"><select id="new-kind"><option value="users">Users and what they need</option><option value="design">Design</option></select><input type="text" id="new-text" aria-label="Add a point yourself" size="30" placeholder="Something Claude missed or got wrong"><button class="b" data-act="add">Add</button></div><div class="no" id="read-err" role="alert"></div></details>`;
+  foldOverview();
+  if (refocus && $("edit-text")) { $("edit-text").focus(); $("edit-text").setSelectionRange(sel, sel); }
+  const edited = claims.some(c => c.kind === "users" && c.original && c.original !== c.text);
+  notice("usersedited", $("editedBanner"), edited && claims.some(c => c.kind === "fix" || c.kind === "redesign") ? `<b>You changed who uses the app.</b> Suggestions were written for the earlier reading. In Claude Code run <code>/fitting-room:capture-app</code> to re-check them.` : null, "Suggestions may be out of date");
 }
+$("reading").addEventListener("input", e => { if (e.target.id === "edit-text") draft = e.target.value; });
 $("reading").addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.sec; if (k) e.target.open ? minimised.delete(k) : minimised.add(k); }, true);
 $("reading").addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act, card = b.closest("[data-id]"), id = card && card.dataset.id;
   try {
-    if (act === "edit") { editing = id; drawReading(); $("edit-text").focus(); return; }
-    if (act === "cancel") { editing = null; drawReading(); return; }
-    if (act === "save") { await send("/api/claims/" + id, {text: $("edit-text").value.trim(), status: "edited"}); editing = null; }
+    if (act === "edit") { editing = id; draft = claims.find(x => x.id === id).text; drawReading(); $("edit-text").focus(); return; }
+    if (act === "cancel") { editing = null; draft = ""; drawReading(); return; }
+    if (act === "save") { await send("/api/claims/" + id, {text: $("edit-text").value.trim(), status: "edited"}); editing = null; draft = ""; }
     else if (act === "redesign") { const c = claims.find(x => x.id === id); await send("/api/claims", {kind: "redesign", text: "Redesign: " + c.text.slice(0, 300), evidence: "point: " + c.id}); }
     else if (act === "dismiss") await send("/api/claims/" + id, {delete: true});
     else if (act === "answer") { const v = card.querySelector("[data-answer]").value.trim(); if (!v) return; await send("/api/claims/" + id, {answer: v}); }
@@ -519,8 +561,29 @@ document.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => showStep
 showStep(location.hash.slice(1));
 window.addEventListener("hashchange", () => showStep(location.hash.slice(1)));
 
+// Footer: one slim usage line on every step; open it for the run details, usage by kind and the last ten calls.
+function setFoot(on) {
+  $("foot-body").hidden = !on; $("foot-btn").setAttribute("aria-expanded", String(on)); $("foot-arrow").innerHTML = on ? "&#x25BC;" : "&#x25B2;";
+  document.body.classList.toggle("footopen", on); localStorage.frFoot = on ? "1" : "";
+}
+$("foot-btn").onclick = () => setFoot($("foot-body").hidden);
+setFoot(!!localStorage.frFoot);
+const fmtTime = ms => ms >= 60000 ? Math.round(ms / 60000) + "m" : Math.round(ms / 1000) + "s";
+const fmtTok = n => n >= 1000 ? Math.round(n / 1000) + "k" : String(n);
+function loadUsage() {
+  fetch("/api/usage").then(r => r.json()).then(({runs}) => {
+    const sum = (l, f) => l.reduce((t, r) => t + (+r[f] || 0), 0);
+    const line = l => `${l.length} call${l.length === 1 ? "" : "s"}, ${sum(l, "turns")} turns, ${fmtTime(sum(l, "ms"))} agent time, ${fmtTok(sum(l, "in") + sum(l, "out"))} tokens, $${sum(l, "cost").toFixed(2)}`;
+    $("foot-line").textContent = runs.length ? "Usage: " + line(runs) : "Usage: none yet";
+    const kinds = [...new Set(runs.map(r => r.kind))];
+    $("foot-kinds").innerHTML = kinds.length ? `<table><tr><th>Kind</th><th>Calls</th><th>Turns</th><th>Agent time</th><th>Tokens</th><th>Cost</th><th>Failed</th></tr>${kinds.map(k => { const l = runs.filter(r => r.kind === k); return `<tr><td>${esc(k)}</td><td>${l.length}</td><td>${sum(l, "turns")}</td><td>${fmtTime(sum(l, "ms"))}</td><td>${fmtTok(sum(l, "in") + sum(l, "out"))}</td><td>$${sum(l, "cost").toFixed(2)}</td><td>${l.filter(r => !r.ok).length}</td></tr>`; }).join("")}</table>` : '<p class="mute">No calls yet.</p>';
+    $("foot-last").innerHTML = runs.length ? `<table><tr><th>When</th><th>Kind</th><th>Turns</th><th>Agent time</th><th>Tokens</th><th>Cost</th><th>Result</th></tr>${runs.slice(-10).reverse().map(r => `<tr><td>${esc(new Date(r.at < 1e12 ? r.at * 1000 : r.at).toLocaleString())}</td><td>${esc(r.kind)}</td><td>${+r.turns || 0}</td><td>${fmtTime(+r.ms || 0)}</td><td>${fmtTok((+r.in || 0) + (+r.out || 0))}</td><td>$${(+r.cost || 0).toFixed(2)}</td><td class="${r.ok ? "ok" : "no"}">${r.ok ? "ok" : "failed"}</td></tr>`).join("")}</table>` : "";
+  }).catch(() => {});
+}
+loadUsage(); setInterval(loadUsage, 10000);
+
 let lastJob = null, dismissed = "";
-function refreshAll() { loadStatus(); load(); loadClaims(); loadStyles(); loadOverview(); loadReview(); loadApplied(); loadFresh(); }
+function refreshAll() { loadUsage(); loadStatus(); load(); loadClaims(); loadStyles(); loadOverview(); loadReview(); loadApplied(); loadFresh(); }
 async function pollJobs() {
   let d; try { d = await (await fetch("/api/jobs")).json(); } catch (e) { return; }
   const j = d.current, box = $("work");
@@ -553,6 +616,14 @@ $("b-go").onclick = () => runJob("redesign", {screen: rv.key, style: $("b-style"
 loadStyles();
 
 // What this app does: Claude's written overview, shown as purpose, features, flows and what it could not tell.
+// The section starts closed while points wait to be checked and open when none do; what the user chose is remembered.
+let settingFold = false;
+function foldOverview() {
+  const el = $("ov-fold"); if (!el) return;
+  const saved = localStorage.frOverview, want = saved ? saved === "1" : !claims.some(c => (c.kind === "users" || c.kind === "design") && c.status === "unreviewed");
+  if (el.open !== want) { settingFold = true; el.open = want; setTimeout(() => { settingFold = false; }, 0); }
+}
+$("overview").addEventListener("toggle", e => { if (e.target.id === "ov-fold" && !settingFold) localStorage.frOverview = e.target.open ? "1" : "0"; }, true);
 function loadOverview() {
   Promise.all(["/api/overview", "/api/review"].map(p => fetch(p).then(r => r.json()))).then(([d, review]) => {
     const o = d.overview, box = $("overview");
@@ -563,11 +634,13 @@ function loadOverview() {
     if (d.error) { box.innerHTML = `<p class="warn">${esc(d.error)}</p>`; return; }
     if (!o) { box.innerHTML = `<p class="mute">No overview yet. <b>Capture the app</b> makes Claude read your code and screens and write down what the app is for, what it can do, and how people move through it.</p>`; return; }
     const list = a => (a || []).filter(Boolean);
-    box.innerHTML = `<h2>What this app does</h2><p>${esc(o.purpose || "")}</p>`
+    box.innerHTML = `<details class="sec" id="ov-fold"><summary><b>What this app does</b></summary><p>${esc(o.purpose || "")}</p>`
       + (list(o.users).length ? `<p class="mute"><b>Who uses it:</b> ${list(o.users).map(esc).join("; ")}</p>` : "")
       + (list(o.features).length ? `<h3>Features</h3><div class="ovgrid">${o.features.map(f => `<div class="card"><b>${esc(f.name)}</b><div>${esc(f.what || "")}</div><div class="chips">${list(f.screens).map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>`).join("")}</div>` : "")
       + (list(o.flows).length ? `<h3>Flows</h3>${o.flows.map(f => `<div class="card" style="margin-bottom:12px"><b>${esc(f.name)}</b> <span class="mute">${esc(f.goal || "")}</span><ol class="flowrow">${list(f.steps).map(st => `<li><b>${esc(st.screen)}</b>: ${esc(st.action || "")}${picture(st.screen)}</li>`).join("")}</ol>${list(f.suggestions).length ? `<b>Suggestions about the path</b><ul>${list(f.suggestions).map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}</div>`).join("")}` : "")
-      + (list(o.unknown).length ? `<details class="about"><summary>What Claude could not tell (${o.unknown.length})</summary><ul>${o.unknown.map(u => `<li>${esc(u)}</li>`).join("")}</ul></details>` : "");
+      + (list(o.unknown).length ? `<details class="about"><summary>What Claude could not tell (${o.unknown.length})</summary><ul>${o.unknown.map(u => `<li>${esc(u)}</li>`).join("")}</ul></details>` : "")
+      + `</details>`;
+    foldOverview();
     box.querySelectorAll("[data-shot]").forEach(b => { b.onclick = () => openZoom(b.dataset.shot); });
   });
 }
@@ -575,7 +648,7 @@ loadOverview();
 
 // Review the screens one by one: the picture, what it is for, what was found, your note, and looks for just this screen.
 const rv = {units: [], key: "", view: "desktop", theme: "light", asks: {}}; // asks: unsent words per screen, kept across redraws
-function openZoom(file) { zoomFile = file; $("zoom-img").src = "/screens/" + encodeURIComponent(file); if (window.drawPinsHook) window.drawPinsHook(); $("zoom").showModal(); }
+function openZoom(file) { zoomFile = file; $("z-title").textContent = file;$("zoom-img").src = "/screens/" + encodeURIComponent(file); if (window.drawPinsHook) window.drawPinsHook(); $("zoom").showModal(); }
 async function saveReview(u, status, note) { await send("/api/review", {key: u.key, status, note}); }
 function loadReview() {
   fetch("/api/review").then(r => r.json()).then(d => {
@@ -597,13 +670,19 @@ function drawReview() {
   const mine = data.screens.filter(s => s.page === u.key && s.device === (rv.view === "phone" ? "mobile" : "desktop") && s.theme === rv.theme);
   const shots = mine.length ? mine.map(s => s.file) : file ? [file] : [];
   main.innerHTML = `<h3>${esc(u.name)}</h3><p class="mute">${esc(u.how)}</p>${u.status === "changed" ? `<p class="warn">This screen looks different from when you reviewed it. Look at it again, then mark it reviewed.</p>` : ""}
-    <div class="rvsplit"><div><div class="doit"><button class="b" id="rv-prev"${i === 0 ? "disabled" : ""}>Previous</button><span class="mute">Screen ${i + 1} of ${rv.units.length}</span><button class="b" id="rv-next" ${i === rv.units.length - 1 ? "disabled" : ""}>Next</button><label for="rv-view" class="mute">View</label><select id="rv-view"><option value="desktop"${rv.view === "desktop" ? " selected" : ""}>Desktop</option><option value="phone"${rv.view === "phone" ? " selected" : ""}>Phone</option></select><label for="rv-theme" class="mute">Theme</label><select id="rv-theme"><option value="light"${rv.theme === "light" ? " selected" : ""}>Light</option><option value="dark"${rv.theme === "dark" ? " selected" : ""}>Dark</option></select></div>
-    ${shots.length ? shots.map(f => `<button class="shot" data-shot="${esc(f)}" aria-label="Open ${esc(f)} to draw on it and pin what should change"><img src="/screens/${encodeURIComponent(f)}" alt="Screenshot of ${esc(u.name)}" loading="lazy"></button>`).join("") + `<p class="mute">Click a picture to pin what should change.</p>` : `<p class="mute">No picture of this screen.</p>`}</div><div>
+    <div class="rvsplit"><div><div class="doit"><button class="b" id="rv-prev"${i === 0 ? "disabled" : ""}>Previous</button><span class="mute">Screen ${i + 1} of ${rv.units.length} · ${shots.length} picture${shots.length === 1 ? "" : "s"}</span><button class="b" id="rv-next" ${i === rv.units.length - 1 ? "disabled" : ""}>Next</button><label for="rv-view" class="mute">View</label><select id="rv-view"><option value="desktop"${rv.view === "desktop" ? " selected" : ""}>Desktop</option><option value="phone"${rv.view === "phone" ? " selected" : ""}>Phone</option></select><label for="rv-theme" class="mute">Theme</label><select id="rv-theme"><option value="light"${rv.theme === "light" ? " selected" : ""}>Light</option><option value="dark"${rv.theme === "dark" ? " selected" : ""}>Dark</option></select></div>
+    ${shots.length ? shots.map(f => `<button class="shot" data-shot="${esc(f)}" aria-label="Open ${esc(f)} to draw on it and pin what should change"><img src="/screens/${encodeURIComponent(f)}" alt="Screenshot of ${esc(u.name)}" loading="lazy"></button>`).join("") + `<p class="mute">Click a picture to pin what should change.</p><div id="rv-history" hidden></div>` : `<p class="mute">No picture of this screen.</p>`}</div><div>
     ${u.purpose ? `<div class="card"><b>What this screen is for</b><p>${esc(u.purpose)}</p>${(u.actions || []).length ? `<ul>${u.actions.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}</div>` : ""}
     <h3>Suggestions and faults here</h3>${u.issues.length ? u.issues.map(x => { const c = claims.find(k => k.id === x.id) || x; return `<div class="card claim" data-id="${x.id}"><div>${esc(x.text)}</div>${c.status === "queued" ? `<div class="meta"><span class="tag">${noteLabel(c)}</span></div>` : ""}${changeButtons(c)}</div>`; }).join("") : `<p class="mute">Nothing found on this screen yet.</p>`}
     ${u.understood ? `<div class="card"><b>What Claude understood</b>${u.understood.split(/\n+/).filter(Boolean).map(l => `<p>${esc(l.replace(/\*\*/g, ""))}</p>`).join("")}</div>` : ""}
     <div class="card"><label for="rv-ask"><b>Ask for a change</b></label><p class="mute">The screenshot goes with it. Press Add in Aside to queue it.</p><textarea id="rv-ask">${esc(rv.asks[u.key])}</textarea><div class="doit"><button class="b main" id="rv-send">Send to Aside</button></div></div>
     <div class="doit"><button class="b" id="rv-done">${u.status === "done" ? "Reviewed (undo)" : "Mark reviewed"}</button></div></div></div>`;
+  if (shots.length) fetch("/api/history?file=" + encodeURIComponent(shots[0])).then(r => r.json()).then(h => {
+    const box = $("rv-history"), vs = h.versions || [];
+    if (!box || vs.length < 2 || rv.key !== u.key) return;
+    box.hidden = false;
+    box.innerHTML = `<h4>History</h4><ul class="plain" style="display:flex;flex-wrap:wrap;gap:12px;margin:0;padding:0">${vs.map(v => { const src = v.snapshot ? `/snapshots/${encodeURIComponent(v.snapshot)}/${encodeURIComponent(shots[0])}` : `/screens/${encodeURIComponent(shots[0])}`; return `<li style="list-style:none;margin:0;width:96px"><a href="${src}" target="_blank" rel="noopener" aria-label="Open the look from ${esc(v.label)} large"><img src="${src}" alt="" loading="lazy" style="display:block;width:100%;max-height:120px;object-fit:cover;object-position:top;border:1px solid var(--line)"></a><span class="mute" style="font-size:12px">${esc(v.label)}${v.now ? " · now" : ""}</span></li>`; }).join("")}</ul>`;
+  });
   $("rv-prev").onclick = async () => { rv.key = rv.units[i - 1].key; drawReview(); };
   $("rv-next").onclick = async () => { rv.key = rv.units[i + 1].key; drawReview(); };
   $("rv-view").onchange = e => { rv.view = e.target.value; drawReview(); };
@@ -643,7 +722,7 @@ function paintShapes(ctx, w, h, lw, shapes) {
     ctx.stroke();
   }
 }
-function repaint() { const cv = zoomCanvas(); paintShapes(cv.getContext("2d"), cv.width, cv.height, 3, draw2.cur ? [...draw2.shapes, draw2.cur] : draw2.shapes); }
+function repaint() { $("z-save").hidden = !draw2.shapes.length; const cv = zoomCanvas();paintShapes(cv.getContext("2d"), cv.width, cv.height, 3, draw2.cur ? [...draw2.shapes, draw2.cur] : draw2.shapes); }
 function setTool(t) {
   draw2.tool = t;
   document.querySelectorAll("#zoom [data-tool]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tool === t)));
@@ -656,7 +735,10 @@ const at = ev => { const r = $("zoom-canvas").getBoundingClientRect(); return [M
 $("zoom-canvas").onpointerdown = ev => { $("zoom-canvas").setPointerCapture(ev.pointerId); const p = at(ev); draw2.cur = draw2.tool === "pen" ? {t: "pen", p: [p]} : {t: draw2.tool, a: p, b: p}; };
 $("zoom-canvas").onpointermove = ev => { if (!draw2.cur) return; const p = at(ev); if (draw2.cur.t === "pen") draw2.cur.p.push(p); else draw2.cur.b = p; repaint(); };
 $("zoom-canvas").onpointerup = () => { if (draw2.cur) { draw2.shapes.push(draw2.cur); draw2.cur = null; repaint(); } };
-$("zoom").addEventListener("close", () => { draw2.shapes = []; draw2.cur = null; setTool("pin"); $("z-note").value = ""; $("z-status").textContent = ""; });
+const closeZoom = () => { if (!draw2.shapes.length || confirm("Discard your drawing?")) $("zoom").close(); };
+$("z-close").onclick = closeZoom;
+$("zoom").addEventListener("cancel", ev => { ev.preventDefault(); closeZoom(); }); // Esc
+$("zoom").addEventListener("close", () => { draw2.shapes = []; draw2.cur = null; $("z-save").hidden = true; setTool("pin"); $("z-note").value = ""; $("z-status").textContent = ""; });
 $("zoom-img").addEventListener("load", () => { repaint(); });
 // drawn returns the screenshot with the drawing on it as a PNG (base64), or null when there is nothing yet.
 function drawn() {
