@@ -155,7 +155,14 @@ a,a:visited{color:var(--accent)}
 body{padding-bottom:40px}body.footopen{padding-bottom:36vh}
 #foot{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:2px solid var(--ink)}
 @media(min-width:900px){body.docked #foot{right:var(--dockw,460px)}}
-#foot-btn{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:32px;padding:2px 16px;border:0;box-shadow:none;background:var(--panel);text-align:left}
+#foot-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:32px;padding:2px 16px;border:0;box-shadow:none;background:var(--panel);text-align:left;overflow-x:auto;white-space:nowrap}
+#foot-line{display:flex;gap:8px;align-items:center}
+.chip{border:1px solid var(--ink);padding:0 8px;background:var(--bg)}.chip.cost{background:var(--accent);color:var(--paper);border-color:var(--accent);font-weight:700}
+#foot-arrow{margin-left:auto;color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{padding:8px 12px;background:var(--bg)}.tile b{display:block;font-size:24px;line-height:1.2}.tile span{color:var(--mute);font-size:14px}.tile.cost b{color:var(--accent)}
+#foot-body details{margin-top:12px}#foot-body summary{cursor:pointer;font-weight:700}
 #foot-body{max-height:33vh;overflow:auto;padding:0 16px 16px}
 #foot-body[hidden]{display:none}
 #foot-body table{border-collapse:collapse;width:100%}#foot-body th,#foot-body td{text-align:left;padding:2px 12px 2px 0;font-size:14px;white-space:nowrap}
@@ -206,15 +213,15 @@ body{padding-bottom:40px}body.footopen{padding-bottom:36vh}
   </div>
 </main>
 <footer id="foot">
-  <button class="b" id="foot-btn" aria-expanded="false" aria-controls="foot-body"><span id="foot-line">Usage: none yet</span><span aria-hidden="true" id="foot-arrow">&#x25B2;</span></button>
+  <button class="b" id="foot-btn" aria-expanded="false" aria-controls="foot-body"><span id="foot-line"><span class="mute">Usage: none yet</span></span><span aria-hidden="true" id="foot-arrow">&#x25B2;</span></button>
   <div id="foot-body" hidden>
-    <h3>About this run</h3>
-    <div class="card" id="info" hidden></div>
-    <div class="card" id="checks" hidden style="margin-top:12px"></div>
-    <h3>Usage by kind</h3>
-    <div id="foot-kinds"></div>
-    <h3>Last ten calls</h3>
-    <div id="foot-last"></div>
+    <div class="tiles" id="foot-tiles"></div>
+    <details><summary>Usage by kind</summary><div id="foot-kinds"></div></details>
+    <details><summary>Last ten calls</summary><div id="foot-last"></div></details>
+    <details><summary>About this run</summary>
+      <div class="card" id="info" hidden></div>
+      <div class="card" id="checks" hidden style="margin-top:12px"></div>
+    </details>
   </div>
 </footer>
 <section id="dock" aria-label="Aside" hidden>
@@ -590,12 +597,14 @@ function setFoot(on) {
 $("foot-btn").onclick = () => setFoot($("foot-body").hidden);
 setFoot(!!localStorage.frFoot);
 const fmtTime = ms => ms >= 60000 ? Math.round(ms / 60000) + "m" : Math.round(ms / 1000) + "s";
+const fmtLong = ms => ms >= 60000 ? Math.floor(ms / 60000) + "m " + Math.round(ms % 60000 / 1000) + "s" : Math.round(ms / 1000) + "s";
 const fmtTok = n => n >= 1000 ? Math.round(n / 1000) + "k" : String(n);
 function loadUsage() {
   fetch("/api/usage").then(r => r.json()).then(({runs}) => {
     const sum = (l, f) => l.reduce((t, r) => t + (+r[f] || 0), 0);
-    const line = l => `${l.length} call${l.length === 1 ? "" : "s"}, ${sum(l, "turns")} turns, ${fmtTime(sum(l, "ms"))} agent time, ${fmtTok(sum(l, "in") + sum(l, "out"))} tokens, $${sum(l, "cost").toFixed(2)}`;
-    $("foot-line").textContent = runs.length ? "Usage: " + line(runs) : "Usage: none yet";
+    const tok = fmtTok(sum(runs, "in") + sum(runs, "out")), cost = "$" + sum(runs, "cost").toFixed(2);
+    $("foot-line").innerHTML = runs.length ? `<span class="chip">${runs.length} call${runs.length === 1 ? "" : "s"}</span><span class="chip">${sum(runs, "turns")} turns</span><span class="chip">${fmtTime(sum(runs, "ms"))} agent time</span><span class="chip">${tok} tokens</span><span class="chip cost">${cost}</span>` : '<span class="mute">Usage: none yet</span>';
+    $("foot-tiles").innerHTML = runs.length ? `<div class="tile cost"><b>${cost}</b><span>Cost</span></div><div class="tile"><b>${fmtLong(sum(runs, "ms"))}</b><span>Agent time</span></div><div class="tile"><b>${sum(runs, "turns")}</b><span>Turns</span></div><div class="tile"><b>${tok}</b><span>Tokens</span></div>` : "";
     const kinds = [...new Set(runs.map(r => r.kind))];
     $("foot-kinds").innerHTML = kinds.length ? `<table><tr><th>Kind</th><th>Calls</th><th>Turns</th><th>Agent time</th><th>Tokens</th><th>Cost</th><th>Failed</th></tr>${kinds.map(k => { const l = runs.filter(r => r.kind === k); return `<tr><td>${esc(k)}</td><td>${l.length}</td><td>${sum(l, "turns")}</td><td>${fmtTime(sum(l, "ms"))}</td><td>${fmtTok(sum(l, "in") + sum(l, "out"))}</td><td>$${sum(l, "cost").toFixed(2)}</td><td>${l.filter(r => !r.ok).length}</td></tr>`; }).join("")}</table>` : '<p class="mute">No calls yet.</p>';
     $("foot-last").innerHTML = runs.length ? `<table><tr><th>When</th><th>Kind</th><th>Turns</th><th>Agent time</th><th>Tokens</th><th>Cost</th><th>Result</th></tr>${runs.slice(-10).reverse().map(r => `<tr><td>${esc(new Date(r.at < 1e12 ? r.at * 1000 : r.at).toLocaleString())}</td><td>${esc(r.kind)}</td><td>${+r.turns || 0}</td><td>${fmtTime(+r.ms || 0)}</td><td>${fmtTok((+r.in || 0) + (+r.out || 0))}</td><td>$${(+r.cost || 0).toFixed(2)}</td><td class="${r.ok ? "ok" : "no"}">${r.ok ? "ok" : "failed"}</td></tr>`).join("")}</table>` : "";
