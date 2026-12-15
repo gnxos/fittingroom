@@ -556,7 +556,7 @@ func main() {
 		project := fs.String("project", ".", "project directory")
 		port := fs.Int("port", 8890, "first port to try")
 		open := fs.Bool("open", false, "open the board in the browser")
-		allow := fs.String("allow", "**/*.css,**/*.html,**/*.js,**/*.svg", "files the side panel's agent may change, as comma-separated globs")
+		allow := fs.String("allow", "**/*.css,**/*.html,**/*.js,**/*.jsx,**/*.tsx,**/*.svg", "files the side panel's agent may change, as comma-separated globs")
 		_ = fs.Parse(os.Args[2:])
 		if err := serve(*project, *port, *open, *allow); err != nil {
 			fatal(err)
@@ -661,6 +661,7 @@ func runClaim(args []string) {
 	question := fs.String("question", "", "ask the user")
 	status := fs.String("status", "", "unreviewed, kept, edited, wrong, unsure, struck, open or fixed")
 	check := fs.String("check", "", "for a fix: screen:NAME:DEVICE or audit:METRIC:DEVICE, so recheck can test it")
+	files := fs.String("files", "", "for a fix or redesign: the project files it may change, comma-separated (globs allowed); Aside tells Claude, and the review flags any other file it changes")
 	_ = fs.Parse(args[1:])
 	abs, err := filepath.Abs(*project)
 	if err != nil {
@@ -716,14 +717,14 @@ func runClaim(args []string) {
 		}
 		if *id != "" {
 			c, err := cs.Update(*id, claims.Patch{Text: opt("text", *text), Evidence: opt("evidence", *evidence),
-				Confidence: opt("confidence", *confidence), Question: opt("question", *question), Status: opt("status", *status), Check: opt("check", *check)})
+				Confidence: opt("confidence", *confidence), Question: opt("question", *question), Status: opt("status", *status), Check: opt("check", *check), Files: opt("files", *files)})
 			if err != nil {
 				fatal(err)
 			}
 			fmt.Println(c.ID)
 			return
 		}
-		c, err := cs.Add(claims.Claim{Kind: *kind, Text: *text, Evidence: *evidence, Confidence: *confidence, Question: *question, Status: *status, Check: *check})
+		c, err := cs.Add(claims.Claim{Kind: *kind, Text: *text, Evidence: *evidence, Confidence: *confidence, Question: *question, Status: *status, Check: *check, Files: *files})
 		if err != nil {
 			fatal(err)
 		}

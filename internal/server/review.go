@@ -119,7 +119,7 @@ func (s *Server) reviewUnits() []ReviewUnit {
 			}
 		}
 		for _, c := range all {
-			if len(u.Issues) < 8 && related(u, c.ReviewIssue, c.hay) {
+			if related(u, c.ReviewIssue, c.hay) {
 				u.Issues = append(u.Issues, c.ReviewIssue)
 			}
 		}
@@ -151,7 +151,7 @@ func (s *Server) reviewUnits() []ReviewUnit {
 		add(key, m.Name, m.How, &out)
 	}
 	for _, sc := range shots {
-		if seen[sc.Page] || strings.HasPrefix(sc.Page, "flow-") {
+		if seen[sc.Page] {
 			continue
 		}
 		seen[sc.Page] = true

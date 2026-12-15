@@ -1,16 +1,18 @@
 package server
 
 import (
-	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"html/template"
 	"net/http"
 	"net/url"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 
+	"github.com/gnxos/aside/queue"
 	"github.com/gnxos/fittingroom/internal/claims"
 	"github.com/gnxos/fittingroom/internal/datadir"
 	"github.com/gnxos/fittingroom/internal/docs"
@@ -22,7 +24,18 @@ import (
 func (s *Server) asideAPI(w http.ResponseWriter, _ *http.Request) {
 	// shots is where screenshots are, as a path from the project, which is how Aside is told about a picture.
 	shots, _ := filepath.Rel(s.Project, filepath.Join(datadir.Path(s.Project), "screens"))
-	writeJSON(w, http.StatusOK, map[string]string{"url": s.AsideURL, "shots": shots})
+	review, queued := 0, 0 // what is waiting for you: decisions and questions, and notes not sent yet
+	if s.AsideQueue != nil {
+		for _, it := range s.AsideQueue.List() {
+			switch it.Status {
+			case queue.Review, queue.Asking:
+				review++
+			case queue.Queued:
+				queued++
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"url": s.AsideURL, "shots": shots, "review": review, "queued": queued})
 }
 
 // AsideContext is what Aside's chat is told about a page: the points you confirmed, so it answers with them in mind.
@@ -46,13 +59,21 @@ func (s *Server) AsideContext(page string) string {
 	return "Points the user confirmed about the app:\n" + b.String()
 }
 
-// queueFixes puts every open fix into the aside queue (not sent yet) and marks it queued here, so it leaves the to-do list.
-func (s *Server) queueFixes(w http.ResponseWriter, r *http.Request) {
+func noteText(c claims.Claim) string { return c.Text + " (" + c.Evidence + ")" }
+
+var shotInEvidence = regexp.MustCompile(`screen: ([A-Za-z0-9._-]+\.png)`)
+
+// makeChange puts one suggestion or fault in the Aside queue, with its screenshot. You still press Send there.
+func (s *Server) makeChange(w http.ResponseWriter, r *http.Request) {
 	if !s.writable(w, r) {
 		return
 	}
 	if s.AsideQueue == nil {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "the side panel is not running"})
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "Aside is not running"})
+		return
+	}
+	var in struct{ Target string }
+	if !decode(w, r, &in) {
 		return
 	}
 	cs, err := s.claimStore()
@@ -60,27 +81,94 @@ func (s *Server) queueFixes(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
-	var body struct {
-		Targets map[string]string `json:"targets"` // claim id -> the page it is about
-	}
-	_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&body)
-	n := 0
 	for _, c := range cs.List() {
-		if c.Kind != "fix" || c.Status != "open" {
+		if c.ID != r.PathValue("id") || (c.Kind != "fix" && c.Kind != "redesign") || c.Status != "open" {
 			continue
 		}
-		if _, err := s.AsideQueue.Add(c.Text+" ("+c.Evidence+")", body.Targets[c.ID], false); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error(), "queued": n})
+		var images []string
+		if m := shotInEvidence.FindStringSubmatch(c.Evidence); m != nil {
+			shot := filepath.Join(datadir.Path(s.Project), "screens", m[1])
+			if rel, err := filepath.Rel(s.Project, shot); err == nil {
+				if _, err := os.Stat(shot); err == nil {
+					images = []string{rel}
+				}
+			}
+		}
+		var only []string
+		for _, f := range strings.Split(c.Files, ",") {
+			if f = strings.TrimSpace(f); f != "" {
+				only = append(only, f)
+			}
+		}
+		it, err := s.AsideQueue.AddNote(queue.Note{Text: noteText(c), Target: in.Target, Images: images, Only: only})
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
 		}
 		queued := "queued"
-		if _, err := cs.Update(c.ID, claims.Patch{Status: &queued}); err != nil {
+		if _, err := cs.Update(c.ID, claims.Patch{Status: &queued, Note: &it.ID}); err != nil {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
 		}
-		n++
+		writeJSON(w, http.StatusOK, map[string]string{"note": it.ID})
+		return
 	}
-	writeJSON(w, http.StatusOK, map[string]int{"queued": n})
+	writeJSON(w, http.StatusNotFound, map[string]string{"error": "there is nothing open to change with that id"})
+}
+
+// syncNotes says where each queued change stands in Aside, and finishes the ones you kept there.
+func (s *Server) syncNotes(cs *claims.Store) map[string]string {
+	out := map[string]string{}
+	if s.AsideQueue == nil {
+		return out
+	}
+	items := s.AsideQueue.List()
+	for _, c := range cs.List() {
+		if c.Status != "queued" {
+			continue
+		}
+		for _, it := range items {
+			// fixes queued before notes were remembered are found by their words
+			if it.ID != c.Note && (c.Note != "" || it.Text != noteText(c)) {
+				continue
+			}
+			out[c.ID] = it.Status
+			if it.Status == queue.Approved {
+				done := "done"
+				if c.Kind == "fix" {
+					done = "fixed"
+				}
+				_, _ = cs.Update(c.ID, claims.Patch{Status: &done})
+			}
+			break
+		}
+	}
+	return out
+}
+
+// dropNote takes a change out of the Aside queue. A change Claude has already made must be decided there first.
+func (s *Server) dropNote(cs *claims.Store, id string) error {
+	if s.AsideQueue == nil {
+		return nil
+	}
+	for _, c := range cs.List() {
+		if c.ID != id || c.Status != "queued" {
+			continue
+		}
+		for _, it := range s.AsideQueue.List() {
+			if it.ID != c.Note {
+				continue
+			}
+			switch it.Status {
+			case queue.Running, queue.Review, queue.Asking:
+				return errors.New("Claude has started on this; decide it in Aside first")
+			case queue.Approved:
+				return nil
+			}
+			return s.AsideQueue.Remove(it.ID)
+		}
+	}
+	return nil
 }
 
 var reportPage = template.Must(template.New("report").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Design report</title>

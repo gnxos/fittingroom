@@ -36,7 +36,8 @@ func (s *Server) listClaims(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"claims": cs.List()})
+	notes := s.syncNotes(cs)
+	writeJSON(w, http.StatusOK, map[string]any{"claims": cs.List(), "notes": notes})
 }
 
 // writable checks the per-run token, which only the board page this server served knows.
@@ -99,6 +100,12 @@ func (s *Server) updateClaim(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := r.PathValue("id")
+	if in.Delete || (in.Status != nil && *in.Status == "open") {
+		if err := s.dropNote(cs, id); err != nil {
+			writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+			return
+		}
+	}
 	if in.Delete {
 		if err := cs.Remove(id); err != nil {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})

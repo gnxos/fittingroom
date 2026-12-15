@@ -11,35 +11,29 @@ import (
 	"github.com/gnxos/fittingroom/internal/claims"
 )
 
-func TestOpenFixesMoveToTheAsideQueueAndLeaveTheTodoList(t *testing.T) {
+func TestMakeThisChangeQueuesItAndKeepingItInAsideFinishesIt(t *testing.T) {
 	s, cs := claimServer(t)
-	fix, _ := cs.Add(claims.Claim{Kind: "fix", Text: "Buttons are under 44px", Evidence: "mobile", Status: "open"})
-	done, _ := cs.Add(claims.Claim{Kind: "fix", Text: "Old fix", Status: "fixed"})
-	if rec := post(t, s, "/api/fixes/queue", "{}", testToken); rec.Code != http.StatusConflict {
-		t.Fatalf("no side panel running: %d, want 409", rec.Code)
-	}
 	m, err := queue.New(queue.Config{Root: s.Project, Dir: filepath.Join(t.TempDir(), "aside"), Allow: []string{"**/*.css"}, GuardCommand: "true"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	s.AsideQueue = m
-	if rec := post(t, s, "/api/fixes/queue", "{}", ""); rec.Code != http.StatusForbidden {
-		t.Fatalf("without the token: %d, want 403", rec.Code)
+	c, _ := cs.Add(claims.Claim{Kind: "redesign", Text: "Number the points", Evidence: "screen: home-desktop-light.png", Files: "web/app.css, web/home.html"})
+	if rec := post(t, s, "/api/claims/"+c.ID+"/make", `{"target":"home"}`, ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("without the token: %d", rec.Code)
 	}
-	if rec := post(t, s, "/api/fixes/queue", `{"targets":{"`+fix.ID+`":"Tasks"}}`, testToken); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"queued":1`) {
-		t.Fatalf("queue: %d %s", rec.Code, rec.Body)
+	if rec := post(t, s, "/api/claims/"+c.ID+"/make", `{"target":"home"}`, testToken); rec.Code != 200 || len(m.List()) != 1 {
+		t.Fatalf("make: %d %s", rec.Code, rec.Body)
 	}
-	items := m.List()
-	if len(items) != 1 || items[0].Text != "Buttons are under 44px (mobile)" || items[0].Target != "Tasks" || items[0].Status != queue.Queued {
-		t.Fatalf("aside queue: %+v", items)
+	if got := m.List()[0].Only; len(got) != 2 || got[0] != "web/app.css" || got[1] != "web/home.html" {
+		t.Fatalf("the files the claim names must reach the note: %q", got)
 	}
-	for _, c := range cs.List() {
-		if c.ID == fix.ID && c.Status != "queued" || c.ID == done.ID && c.Status != "fixed" {
-			t.Errorf("claim %s is %s", c.ID, c.Status)
-		}
+	if got := s.syncNotes(cs)[c.ID]; got != queue.Queued {
+		t.Fatalf("state: %q", got)
 	}
-	if rec := post(t, s, "/api/fixes/queue", "{}", testToken); !strings.Contains(rec.Body.String(), `"queued":0`) || len(m.List()) != 1 {
-		t.Fatalf("a second press must not queue the same fix again: %s", rec.Body)
+	// taking it back removes the note, so it is not carried out anyway
+	if rec := post(t, s, "/api/claims/"+c.ID, `{"status":"open"}`, testToken); rec.Code != 200 || len(m.List()) != 0 {
+		t.Fatalf("take back: %d %s, %d notes", rec.Code, rec.Body, len(m.List()))
 	}
 }
 

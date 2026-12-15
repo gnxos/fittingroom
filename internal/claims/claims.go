@@ -31,6 +31,8 @@ type Claim struct {
 	Original   string `json:"original,omitempty"` // Claude's wording, kept when the user edits
 	Check      string `json:"check,omitempty"`    // for a fix: how recheck can tell it is repaired, e.g. "screen:Tasks panel:mobile" or "audit:noFocus:desktop"
 	Commit     string `json:"commit,omitempty"`   // the project's git commit when the user confirmed it, so the board can say the app has changed since
+	Files      string `json:"files,omitempty"`    // comma-separated project files a fix or redesign should need; Aside tells Claude and flags others in the review
+	Note       string `json:"note,omitempty"`     // the Aside note carrying out this fix or redesign
 	At         int64  `json:"at"`
 }
 
@@ -54,7 +56,7 @@ func (c Claim) Confirmed() bool { return c.Status == "kept" || c.Status == "edit
 
 // Patch lists the fields to change; nil means leave it alone.
 type Patch struct {
-	Text, Evidence, Confidence, Question, Answer, Status, Check *string
+	Text, Evidence, Confidence, Question, Answer, Status, Check, Note, Files *string
 }
 
 // Store is the claims file of one project.
@@ -201,6 +203,8 @@ func (s *Store) Update(id string, p Patch) (Claim, error) {
 		set(&c.Question, p.Question)
 		set(&c.Status, p.Status)
 		set(&c.Check, p.Check)
+		set(&c.Note, p.Note)
+		set(&c.Files, p.Files)
 		if p.Answer != nil {
 			c.Answer = *p.Answer
 			if *p.Answer != "" && p.Status == nil {

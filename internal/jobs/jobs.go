@@ -54,7 +54,7 @@ var (
 	ErrNoClaude = errors.New("Claude Code was not found on this machine (the `claude` command)")
 
 	screenRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._ -]{0,80}$`)
-	kinds    = map[string]string{"scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Build looks", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Check the app again", "suggest": "Suggest improvements", "apply": "Apply the chosen look to my project"}
+	kinds    = map[string]string{"scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Build looks", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Capture the app", "suggest": "Suggest improvements", "apply": "Apply the chosen look to my project"}
 )
 
 // Runner runs jobs for one project.
