@@ -176,3 +176,10 @@ func TestEveryJobIsToldItRunsInsideTheBoard(t *testing.T) {
 		t.Errorf("apply must be told not to touch the board:\n%s", args)
 	}
 }
+
+func TestCaptureAnywayTellsClaudeToForce(t *testing.T) {
+	title, text, _, err := prompt(t.TempDir(), Request{Kind: "recapture"})
+	if err != nil || title != "Capture anyway" || !strings.Contains(text, "--force") {
+		t.Fatalf("%q %q %v", title, text, err)
+	}
+}
