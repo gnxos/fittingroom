@@ -20,6 +20,7 @@ func TestScanTextFindsPersonalData(t *testing.T) {
 		{"international phone", "Call +44 20 7946 0958 today", "phone number"},
 		{"us phone", "Phone: (415) 867-5309", "phone number"},
 		{"dotted phone", "415.867.5309", "phone number"},
+		{"dates and times are not phones", "Exported 2026-12-15 12:10, confirmed 2026-12-14 and 2026-12-13", ""},
 		{"card that fails the check digit", "Card 4929 1234 5678 9014 expires", ""},
 		{"valid card", "Card 4532 0151 1283 0366", "payment card number"},
 		{"ssn", "SSN 123-45-6789", "social security number"},
