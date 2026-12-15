@@ -183,3 +183,10 @@ func TestCaptureAnywayTellsClaudeToForce(t *testing.T) {
 		t.Fatalf("%q %q %v", title, text, err)
 	}
 }
+
+func TestReworkJobOnlyReworksThePoints(t *testing.T) {
+	title, text, _, err := prompt(t.TempDir(), Request{Kind: "rework"})
+	if err != nil || title != "Rework the points" || !strings.Contains(text, "C4") || !strings.Contains(text, "do not capture again") {
+		t.Fatalf("%q %q %v", title, text, err)
+	}
+}

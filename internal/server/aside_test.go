@@ -39,9 +39,9 @@ func TestMakeThisChangeQueuesItAndKeepingItInAsideFinishesIt(t *testing.T) {
 }
 
 func TestReportPageRendersTheReportAndEscapesIt(t *testing.T) {
-	md := "# Design record\n\n## Who uses the app\n\n- Two parents **share** the log _(2026-12-12)_\n- <script>x</script> and `code`\n"
+	md := "# Design record\n\n## Who uses the app\n\n- Two parents **share** the log _(2026-12-12)_\n- <script>x</script> and `code`\n\n### Flows\n\n1. home: reads\n2. home: copies\n"
 	h := string(markdownHTML(md))
-	for _, want := range []string{"<h2>Who uses the app</h2>", "<li>Two parents <b>share</b> the log <em>(2026-12-12)</em></li>", "&lt;script&gt;x&lt;/script&gt;", "<code>code</code>"} {
+	for _, want := range []string{"<h2>Who uses the app</h2>", "<li>Two parents <b>share</b> the log <em>(2026-12-12)</em></li>", "&lt;script&gt;x&lt;/script&gt;", "<h3>Flows</h3>", "<ol><li>home: reads</li><li>home: copies</li></ol>", "<code>code</code>"} {
 		if !strings.Contains(h, want) {
 			t.Errorf("missing %q in:\n%s", want, h)
 		}

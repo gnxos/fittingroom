@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -33,6 +34,21 @@ func hash(file string) string {
 	h := sha256.New()
 	_, _ = io.Copy(h, f)
 	return fmt.Sprintf("%x", h.Sum(nil))
+}
+
+var flowNum = regexp.MustCompile(`^flow-\d+-`)
+
+// key names a screen without its position: flow-05-aside-tab-... and flow-03-aside-tab-... are the same screen
+// after others were added or removed before it.
+func key(name string) string { return flowNum.ReplaceAllString(name, "flow-") }
+
+// byKey re-indexes a name to hash map by screen, remembering each file's own name.
+func byKey(m map[string]string) map[string][2]string {
+	out := map[string][2]string{}
+	for f, h := range m {
+		out[key(f)] = [2]string{f, h}
+	}
+	return out
 }
 
 func pngs(dir string) map[string]string {
@@ -75,20 +91,20 @@ func Changed(project string) Diff {
 		return Diff{Changed: []string{}, New: []string{}, Removed: []string{}}
 	}
 	d := Diff{Snapshot: names[len(names)-1], Changed: []string{}, New: []string{}, Removed: []string{}}
-	then := pngs(Dir(project, d.Snapshot))
-	now := pngs(filepath.Join(datadir.Path(project), "screens"))
-	for f, h := range now {
-		old, had := then[f]
+	then := byKey(pngs(Dir(project, d.Snapshot)))
+	now := byKey(pngs(filepath.Join(datadir.Path(project), "screens")))
+	for k, cur := range now {
+		old, had := then[k]
 		switch {
 		case !had:
-			d.New = append(d.New, f)
-		case old != h:
-			d.Changed = append(d.Changed, f)
+			d.New = append(d.New, cur[0])
+		case old[1] != cur[1]:
+			d.Changed = append(d.Changed, cur[0])
 		}
 	}
-	for f := range then {
-		if _, ok := now[f]; !ok {
-			d.Removed = append(d.Removed, f)
+	for k, old := range then {
+		if _, ok := now[k]; !ok {
+			d.Removed = append(d.Removed, old[0])
 		}
 	}
 	sort.Strings(d.Changed)
@@ -118,7 +134,7 @@ func Take(project string) (string, error) {
 		return "", nil
 	}
 	name := time.Now().Format("20060102-150405")
-	if c := claims.Head(project); c != "" {
+	if c := claims.GitHead(project); c != "" {
 		name += "-" + c
 	}
 	dest := Dir(project, name)
@@ -147,6 +163,7 @@ func Take(project string) (string, error) {
 // Now marks the look the screen has today, which is always the last.
 type Version struct {
 	Snapshot string `json:"snapshot"`
+	File     string `json:"file"` // the file's name inside that snapshot, which can differ from today's after screens were renumbered
 	Label    string `json:"label"`
 	Now      bool   `json:"now"`
 }
@@ -157,17 +174,16 @@ func History(project, file string) []Version {
 	var out []Version
 	last := ""
 	for _, n := range List(project) {
-		h := hash(filepath.Join(Dir(project, n), file))
-		if h != "" && h != last {
-			out = append(out, Version{Snapshot: n, Label: Label(n)})
-			last = h
+		if then, ok := byKey(pngs(Dir(project, n)))[key(file)]; ok && then[1] != last {
+			out = append(out, Version{Snapshot: n, File: then[0], Label: Label(n)})
+			last = then[1]
 		}
 	}
-	if h := hash(filepath.Join(datadir.Path(project), "screens", file)); h != "" {
-		if h == last && len(out) > 0 {
+	if now, ok := byKey(pngs(filepath.Join(datadir.Path(project), "screens")))[key(file)]; ok {
+		if now[1] == last && len(out) > 0 {
 			out[len(out)-1].Now = true
 		} else {
-			out = append(out, Version{Label: "now", Now: true})
+			out = append(out, Version{File: now[0], Label: "now", Now: true})
 		}
 	}
 	return out

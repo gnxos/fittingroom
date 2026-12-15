@@ -192,6 +192,8 @@ var (
 
 // markdownHTML turns the report's small subset of markdown (headings, bullets, paragraphs, bold, italic, code) into HTML.
 // Everything is escaped first, so nothing in the report can become markup.
+var reNumbered = regexp.MustCompile(`^\d+\. `)
+
 func markdownHTML(md string) template.HTML {
 	inline := func(t string) string {
 		t = html.EscapeString(t)
@@ -200,21 +202,30 @@ func markdownHTML(md string) template.HTML {
 		return reItalic.ReplaceAllString(t, "$1<em>$2</em>")
 	}
 	var b strings.Builder
-	inList := false
+	list := "" // "ul" or "ol" while a list is open
 	closeList := func() {
-		if inList {
-			b.WriteString("</ul>\n")
-			inList = false
+		if list != "" {
+			b.WriteString("</" + list + ">\n")
+			list = ""
 		}
+	}
+	item := func(kind, text string) {
+		if list != kind {
+			closeList()
+			b.WriteString("<" + kind + ">")
+			list = kind
+		}
+		b.WriteString("<li>" + inline(text) + "</li>")
 	}
 	for _, line := range strings.Split(md, "\n") {
 		switch {
 		case strings.HasPrefix(line, "- "):
-			if !inList {
-				b.WriteString("<ul>")
-				inList = true
-			}
-			b.WriteString("<li>" + inline(strings.TrimPrefix(line, "- ")) + "</li>")
+			item("ul", strings.TrimPrefix(line, "- "))
+		case reNumbered.MatchString(line):
+			item("ol", reNumbered.ReplaceAllString(line, ""))
+		case strings.HasPrefix(line, "### "):
+			closeList()
+			b.WriteString("<h3>" + inline(strings.TrimPrefix(line, "### ")) + "</h3>\n")
 		case strings.HasPrefix(line, "## "):
 			closeList()
 			b.WriteString("<h2>" + inline(strings.TrimPrefix(line, "## ")) + "</h2>\n")

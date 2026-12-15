@@ -4,6 +4,10 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+
+	"github.com/gnxos/fittingroom/internal/datadir"
+	"os"
+	"path/filepath"
 )
 
 func str(s string) *string { return &s }
@@ -170,5 +174,16 @@ func TestFixStatusesAndStrikeOff(t *testing.T) {
 	}
 	if len(st.List()) != 2 {
 		t.Fatal("striking off must not delete the point")
+	}
+}
+
+func TestHeadIsTheLatestCaptureOnceThereIsOne(t *testing.T) {
+	p := t.TempDir()
+	dir, _ := datadir.Ensure(p)
+	for _, n := range []string{"20261215-100000-abc", "20261215-120000-def"} {
+		os.MkdirAll(filepath.Join(dir, "snapshots", n), 0o755)
+	}
+	if got := Head(p); got != "20261215-120000-def" {
+		t.Fatalf("a point is checked against the latest capture, not the git commit: %q", got)
 	}
 }

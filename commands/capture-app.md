@@ -95,7 +95,7 @@ Pick the mode:
 - **First reading:** no claims yet and the app has real content.
 - **Interview:** no claims yet and the app is empty or thin (little text, almost no screens or controls, or the README describes only an idea).
 - **Rework:** claims already exist and some are marked wrong or not sure. Re-read them first.
-- **Refresh:** every claim is checked, but the board says the app has changed since some were confirmed (their `commit` differs from the project's current one). See section 4b.
+- **Refresh:** every claim is checked, but the board says the app has changed since some were confirmed (their `commit` differs from the latest capture's name: the stamp is the latest capture that changed a screen, or the git commit before any capture). See section 4b.
 
 ### C1b. Keep a log, and read only what is new
 `fitting-room readlog pending --project .` lists the screens that were never read or changed since. Read only those (all of them on a first reading). After you look at each screen, log it so the next reading can skip it: `fitting-room readlog add --project . --screen FILE --note "what you saw, one or two lines"`. Fold the note into your claims; do not repeat it there.
@@ -133,7 +133,7 @@ fitting-room claim add --project . --kind fix --text "The Month view cuts entry 
 Add `--files path1,path2` (project files, globs allowed) naming every file the fix needs to change, found by reading the code: Aside tells Claude these are the files it should need and flags any other file it changes in the review, so list them all and no more. Add `--check screen:<name>:<device>` or `--check audit:<metric>:<device>` only when one of those can really test it (metrics: noFocus, overflowX, brokenImages, smallTargets, noFavicon, errors, lowContrast, unlabelled, tinyText, headingSkips). Without a check I mark it fixed by hand on the board. Keep each fix to one plain sentence about what is wrong, never a long design opinion. Then load `fitting-room:design-slop` to check the design for faults and a generic, machine-made look (those fixes start with "Looks generic:"), and after it `fitting-room:design`, which adds redesign suggestions for the sidebar, header, panels and pages, with mock-ups gated by the design-slop check.
 
 ### C6. Refresh
-The app changes over time, and so may who uses it and how it should feel. A confirmed point stays mine: never edit or delete it, and never ask me to confirm it again unless the app clearly contradicts it. Look only at the claims the board flags as changed since (their `commit` differs from `git rev-parse --short HEAD`) and at what changed in the app (`git log` since that commit, the new screens). Then:
+The app changes over time, and so may who uses it and how it should feel. A confirmed point stays mine: never edit or delete it, and never ask me to confirm it again unless the app clearly contradicts it. Look only at the claims the board flags as changed since (their `commit` differs from the latest capture's name, the stamp the board uses) and at what changed in the screens since that capture (`fitting-room readlog pending --project .`). Then:
 - If a confirmed claim still fits, leave it. I press "Still true" on the board when I have looked.
 - If something new is not covered, add a short new claim (unreviewed).
 - If a confirmed claim no longer fits, add a replacement as a new unreviewed claim that says what changed, and leave the old one for me to mark.

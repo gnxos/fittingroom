@@ -142,8 +142,26 @@ func validate(c Claim) error {
 	return nil
 }
 
-// Head is the short git commit of a project, or "" when it is not a git repository.
+// Head says which reading of the app a point was checked against: the latest capture that changed any screen,
+// or the git commit when nothing was captured yet. A confirmed point is flagged as old only when the screens
+// have changed since, not on every commit.
 func Head(project string) string {
+	if es, err := os.ReadDir(filepath.Join(datadir.Path(project), "snapshots")); err == nil {
+		last := ""
+		for _, e := range es {
+			if e.IsDir() && e.Name() > last {
+				last = e.Name()
+			}
+		}
+		if last != "" {
+			return last
+		}
+	}
+	return GitHead(project)
+}
+
+// GitHead is the short git commit of a project, or "" when it is not a git repository.
+func GitHead(project string) string {
 	out, err := exec.Command("git", "-C", project, "rev-parse", "--short", "HEAD").Output()
 	if err != nil {
 		return ""
