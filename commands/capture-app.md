@@ -20,6 +20,7 @@ Run `fitting-room ...` from the user's project folder (the plugin's `bin/` is on
 2. Find the app: `fitting-room detect --project .` lists web apps that are running and were started from this project's folder.
    - One app: use it. Do not ask the user for the address.
    - Several: ask which one, then pass it with `--base`.
+   - The project is Fitting Room itself (it has `internal/server/web/index.html` and `cmd/fitting-room`): its app is its own board, which detect skips on purpose. Run `fitting-room start --project .` for the address and pass it as `--base`. The board shows only this project's own data, so the personal-data check is expected to pass.
    - None: tell the user the app is not running and ask them to start it. Do not start it yourself unless they ask. If they say it runs somewhere detect cannot see (another machine, a container), ask for the address and pass `--base`.
 3. Personal data: capture checks every page itself before taking any screenshot. It looks for real-looking email addresses, phone numbers, payment card numbers, social security numbers and bank account numbers, including values typed into form fields. Example addresses (`example.com`, `.test`) and well-known test card numbers count as sample data. If it finds something it stops with exit code 3, takes no screenshots, leaves earlier captures untouched, and prints what it found with the values masked.
    - Give the user that message, and offer the two ways forward: switch the app to sample data and capture again, or, if capturing with this data is fine, say so.
