@@ -54,7 +54,7 @@ func Build(project string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Design brief\n\nDrafted %s from the points you confirmed. Edit it freely; it is yours.\n\n", time.Now().Format("2006-01-02"))
 	b.WriteString("## Who it is for\n")
-	list(&b, users, "Nothing confirmed yet. Check the Reading panel.")
+	list(&b, users, "Nothing confirmed yet. Check the points on the Understand step.")
 	b.WriteString("\n## How it should feel, and what already works\n")
 	list(&b, feel, "Nothing confirmed yet.")
 	b.WriteString("\n## What to change\n")

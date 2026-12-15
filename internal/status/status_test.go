@@ -120,7 +120,7 @@ func TestSkippedScreensAreCounted(t *testing.T) {
 func TestSingularWording(t *testing.T) {
 	p, cs := project(t, 1)
 	add(t, cs, claims.Claim{Text: "only one"})
-	if r := Compute(p); !strings.Contains(r.Next, "1 point in") {
+	if r := Compute(p); !strings.Contains(r.Next, "1 point on") {
 		t.Errorf("next = %q", r.Next)
 	}
 }
