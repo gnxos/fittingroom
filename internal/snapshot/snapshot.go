@@ -15,8 +15,9 @@ import (
 	"github.com/gnxos/fittingroom/internal/datadir"
 )
 
-// Keep is how many snapshots are kept; older ones are deleted.
-const Keep = 5
+// Keep is how many snapshots are kept; older ones are deleted. Each holds the screens as they were, so the
+// board can show how a screen changed over time (a var so a test can lower it).
+var Keep = 50
 
 func root(project string) string { return filepath.Join(datadir.Path(project), "snapshots") }
 
@@ -140,6 +141,36 @@ func Take(project string) (string, error) {
 		all = all[1:]
 	}
 	return name, nil
+}
+
+// Version is one look of a screen: a kept snapshot (Snapshot empty for a screen not captured into one yet).
+// Now marks the look the screen has today, which is always the last.
+type Version struct {
+	Snapshot string `json:"snapshot"`
+	Label    string `json:"label"`
+	Now      bool   `json:"now"`
+}
+
+// History lists how one screenshot looked over time, oldest first, ending with now. A capture that left this
+// screen as it was adds nothing, so every entry is a real change.
+func History(project, file string) []Version {
+	var out []Version
+	last := ""
+	for _, n := range List(project) {
+		h := hash(filepath.Join(Dir(project, n), file))
+		if h != "" && h != last {
+			out = append(out, Version{Snapshot: n, Label: Label(n)})
+			last = h
+		}
+	}
+	if h := hash(filepath.Join(datadir.Path(project), "screens", file)); h != "" {
+		if h == last && len(out) > 0 {
+			out[len(out)-1].Now = true
+		} else {
+			out = append(out, Version{Label: "now", Now: true})
+		}
+	}
+	return out
 }
 
 // Label turns a snapshot name into words for the board: "2026-12-12 14:03, commit abc123".

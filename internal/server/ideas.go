@@ -79,6 +79,16 @@ func (s *Server) changedAPI(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"diff": d, "label": snapshot.Label(d.Snapshot)})
 }
 
+// historyAPI lists how one screenshot looked in each kept capture, so the board can show every change to it.
+func (s *Server) historyAPI(w http.ResponseWriter, r *http.Request) {
+	file := r.URL.Query().Get("file")
+	if shotName.FindString(file) != file {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "not a screenshot"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"versions": snapshot.History(s.Project, file)})
+}
+
 // snapshotFile serves one screenshot from a kept snapshot. The snapshot must exist in the list, so no path can escape.
 func (s *Server) snapshotFile(w http.ResponseWriter, r *http.Request) {
 	snap, file := r.PathValue("snap"), r.PathValue("file")

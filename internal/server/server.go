@@ -129,6 +129,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/intent", s.getIntent)
 	mux.HandleFunc("PUT /api/intent", s.putIntent)
 	mux.HandleFunc("GET /api/changed", s.changedAPI)
+	mux.HandleFunc("GET /api/history", s.historyAPI)
 	mux.HandleFunc("GET /api/applied", s.appliedAPI)
 	mux.HandleFunc("POST /api/applied/merge", s.mergeApplied)
 	mux.HandleFunc("POST /api/applied/undo", s.undoApplied)

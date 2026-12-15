@@ -50,6 +50,8 @@ func TestChangedFindsChangedNewAndRemovedScreens(t *testing.T) {
 }
 
 func TestOnlyTheLastFiveAreKept(t *testing.T) {
+	defer func(k int) { Keep = k }(Keep)
+	Keep = 5
 	p := t.TempDir()
 	for i := 0; i < 7; i++ {
 		shots(t, p, map[string]string{"a.png": string(rune('a' + i))})
@@ -69,5 +71,22 @@ func TestLabelReadsLikeWords(t *testing.T) {
 	}
 	if got := Label("20261212-140301"); got != "2026-12-12 14:03" {
 		t.Fatal(got)
+	}
+}
+
+func TestHistoryHasOneEntryPerRealChangeAndEndsWithNow(t *testing.T) {
+	p := t.TempDir()
+	shots(t, p, map[string]string{"a.png": "v1", "b.png": "same"})
+	Take(p)
+	time.Sleep(1100 * time.Millisecond)
+	shots(t, p, map[string]string{"a.png": "v1", "b.png": "same2"}) // a is unchanged, b changed
+	Take(p)
+	time.Sleep(1100 * time.Millisecond)
+	shots(t, p, map[string]string{"a.png": "v2", "b.png": "same2"})
+	if got := History(p, "a.png"); len(got) != 2 || got[0].Snapshot == "" || !got[1].Now || got[0].Now {
+		t.Fatalf("a: %+v", got)
+	}
+	if got := History(p, "b.png"); len(got) != 2 || !got[1].Now || got[1].Snapshot == "" {
+		t.Fatalf("b changed once; its latest look is the current one: %+v", got)
 	}
 }
