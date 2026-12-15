@@ -129,7 +129,7 @@ func Find(ctx context.Context, project string) ([]App, error) {
 	done := map[string]bool{}
 	for _, l := range ls {
 		cwd, ok := cwds[l.pid]
-		if !ok || l.pid == self || !inside(root, canon(cwd)) || isOurs(l.pid) {
+		if !ok || l.pid == self || !inside(root, canon(cwd)) || ownProject(root, canon(cwd)) || isOurs(l.pid) {
 			continue
 		}
 		url := fmt.Sprintf("http://%s:%d", l.host, l.port)
@@ -141,6 +141,17 @@ func Find(ctx context.Context, project string) ([]App, error) {
 	}
 	sort.Slice(apps, func(i, j int) bool { return apps[i].URL < apps[j].URL })
 	return apps, nil
+}
+
+// ownProject reports whether cwd is in a folder below root that has its own .fitting-room: another project
+// (the repo's website, say) that has its own board, not this project's app.
+func ownProject(root, cwd string) bool {
+	for d := cwd; d != root && inside(root, d); d = filepath.Dir(d) {
+		if _, err := os.Stat(filepath.Join(d, ".fitting-room")); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // isOurs skips Fitting Room's own board, which also runs from the project folder.

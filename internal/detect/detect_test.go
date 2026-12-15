@@ -103,3 +103,17 @@ func TestHelperServe(t *testing.T) {
 	_, _ = os.Stdout.WriteString(srv.URL)
 	select {}
 }
+
+func TestOwnProjectIsAFolderBelowTheRootWithItsOwnBoard(t *testing.T) {
+	root := t.TempDir()
+	web := filepath.Join(root, "web", "src")
+	os.MkdirAll(web, 0o755)
+	os.MkdirAll(filepath.Join(root, "web", ".fitting-room"), 0o755)
+	os.MkdirAll(filepath.Join(root, ".fitting-room"), 0o755) // the root's own folder must not count
+	if !ownProject(root, web) {
+		t.Fatal("an app started under web/, which has its own board, is another project")
+	}
+	if ownProject(root, root) || ownProject(root, filepath.Join(root, "api")) {
+		t.Fatal("the root and folders without their own board belong to this project")
+	}
+}
