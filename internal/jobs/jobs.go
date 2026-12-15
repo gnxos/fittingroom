@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/gnxos/fittingroom/internal/datadir"
+	"github.com/gnxos/fittingroom/internal/fresh"
 	"github.com/gnxos/fittingroom/internal/styles"
 )
 
@@ -36,6 +37,7 @@ type Job struct {
 	Activity string  `json:"activity,omitempty"` // the latest thing Claude did, in a few words
 	Summary  string  `json:"summary,omitempty"`  // Claude's closing message
 	CostUSD  float64 `json:"costUsd,omitempty"`
+	Skipped  bool    `json:"skipped,omitempty"` // a capture that was not needed: no file changed, so Claude was not run
 	Err      string  `json:"error,omitempty"`
 }
 
@@ -145,6 +147,11 @@ func (r *Runner) Start(q Request) (Job, error) {
 	if err != nil {
 		return Job{}, err
 	}
+	if q.Kind == "recheck" { // nothing changed: the same pictures and reading, so do not pay for a Claude run
+		if f := fresh.Check(r.Project); f.CapturedAt != 0 && !f.Changed {
+			return r.skip(title, time.Unix(f.CapturedAt, 0).Format("2 Jan 15:04"))
+		}
+	}
 	claude, err := r.claudePath()
 	if err != nil {
 		return Job{}, err
@@ -189,6 +196,24 @@ func (r *Runner) Start(q Request) (Job, error) {
 	r.save(rn.job)
 	go r.watch(rn, stdout, logf)
 	return rn.job, nil
+}
+
+// skip records a capture that was not needed, as a finished job that cost nothing.
+func (r *Runner) skip(title, at string) (Job, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.cur != nil && r.cur.job.Status == "running" {
+		return Job{}, ErrBusy
+	}
+	if err := os.MkdirAll(dir(r.Project), 0o755); err != nil {
+		return Job{}, err
+	}
+	now := time.Now()
+	j := Job{ID: fmt.Sprintf("%d", now.UnixMilli()), Kind: "recheck", Title: title, Status: "done", Started: now.Unix(), Ended: now.Unix(), Skipped: true,
+		Summary: "Nothing in the project changed since the last capture (" + at + "), so no new screenshots were taken."}
+	r.cur = &run{job: j, cancel: func() {}}
+	r.save(j)
+	return j, nil
 }
 
 // watch reads Claude's stream, keeps the job's latest activity, and records how it ended.

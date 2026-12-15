@@ -181,8 +181,8 @@ h1,h2{font-family:"VT323",ui-monospace,"SF Mono",Menlo,monospace;text-transform:
 @font-face{font-family:"VT323";font-weight:400;font-display:swap;src:url(/fonts/vt323-400.woff2) format("woff2")}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .dl{font:inherit;padding:6px 14px;color:var(--ink);background:var(--bg);border:2px solid var(--ink);box-shadow:2px 2px 0 0 var(--ink);text-decoration:none}
-li{margin:10px 0}em{color:var(--mute)}code{overflow-wrap:anywhere}
-</style><main><div class="top"><h1>Design report</h1><a class="dl" href="/api/report" download>Download</a></div>{{.}}</main></html>`))
+.foot{margin-top:48px;padding-top:12px;border-top:1px solid var(--mute);color:var(--mute);font-size:15px}li{margin:10px 0}em{color:var(--mute)}code{overflow-wrap:anywhere}
+</style><main><div class="top"><h1>Design report</h1><a class="dl" href="/api/report" download>Download</a></div>{{.Body}}<p class="foot">{{.Usage}}</p></main></html>`))
 
 var (
 	reBold   = regexp.MustCompile(`\*\*([^*\n]+)\*\*`)
@@ -245,7 +245,25 @@ func markdownHTML(md string) template.HTML {
 // reportHTML is the design report as a page, with a button to download it.
 func (s *Server) reportHTML(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_ = reportPage.Execute(w, markdownHTML(docs.Build(s.Project)))
+	_ = reportPage.Execute(w, struct {
+		Body  template.HTML
+		Usage string
+	}{markdownHTML(docs.Build(s.Project)), s.usageLine()})
+}
+
+// usageLine is what Claude has used on this project, the same sum as the board's footer.
+func (s *Server) usageLine() string {
+	if s.AsideQueue == nil || len(s.AsideQueue.Usage()) == 0 {
+		return "Usage: none yet"
+	}
+	var turns, tok int
+	var ms int64
+	var cost float64
+	runs := s.AsideQueue.Usage()
+	for _, r := range runs {
+		turns, tok, ms, cost = turns+r.Turns, tok+r.In+r.Out, ms+r.Ms, cost+r.Cost
+	}
+	return fmt.Sprintf("Usage: %d calls, %d turns, %d min agent time, %dk tokens, $%.2f", len(runs), turns, ms/60000, tok/1000, cost)
 }
 
 // frameSrc is the CSP source that lets the board show the side panel, or "'none'" when there is none.

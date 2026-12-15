@@ -556,7 +556,7 @@ func main() {
 		project := fs.String("project", ".", "project directory")
 		port := fs.Int("port", 8890, "first port to try")
 		open := fs.Bool("open", false, "open the board in the browser")
-		allow := fs.String("allow", "**/*.css,**/*.html,**/*.js,**/*.jsx,**/*.tsx,**/*.svg", "files the side panel's agent may change, as comma-separated globs")
+		allow := fs.String("allow", "**/*.css,**/*.html,**/*.js,**/*.jsx,**/*.tsx,**/*.svg,**/*.go,**/*.py,**/*.rb,**/*.php,**/*.java,**/*.kt,**/*.rs,**/*.ts,**/*.mjs,**/*.cjs,**/*.cs,**/*.swift,**/*.ex,**/*.exs,**/*.scala", "files the side panel's agent may change, as comma-separated globs")
 		_ = fs.Parse(os.Args[2:])
 		if err := serve(*project, *port, *open, *allow); err != nil {
 			fatal(err)

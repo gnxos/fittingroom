@@ -190,3 +190,17 @@ func TestReworkJobOnlyReworksThePoints(t *testing.T) {
 		t.Fatalf("%q %q %v", title, text, err)
 	}
 }
+
+func TestACaptureWithNothingChangedIsSkippedWithoutClaude(t *testing.T) {
+	d := t.TempDir()
+	os.MkdirAll(filepath.Join(d, ".fitting-room"), 0o755)
+	au := filepath.Join(d, ".fitting-room", "audit.json")
+	os.WriteFile(au, []byte("{}"), 0o644)
+	old := time.Now().Add(-time.Hour)
+	os.Chtimes(au, old, old)
+	r := &Runner{Project: d, Claude: "/nonexistent/claude"} // would fail if it tried to run
+	j, err := r.Start(Request{Kind: "recheck"})
+	if err != nil || !j.Skipped || j.Status != "done" || j.CostUSD != 0 || !strings.Contains(j.Summary, "no new screenshots") {
+		t.Fatalf("%+v %v", j, err)
+	}
+}
