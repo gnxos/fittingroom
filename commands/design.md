@@ -37,6 +37,7 @@ At most 8 in total, the most valuable first. One command each, one plain sentenc
 fitting-room claim add --project . --kind redesign --confidence medium --text "Suggestion: sidebar. Group Tasks, Schedule and Agreed under one heading and make the active one filled, so people see where they are" --evidence "region: sidebar, screen: flow-05-tasks-panel-desktop-light.png; goal: easier to reach"
 ```
 - Start the text with "Suggestion:" and the region, put the goal (easier to reach / easier to read / nicer to look at) and the screen in `--evidence`.
+- Add `--files path1,path2`: every project file the change needs (read the code to find them), and no others. Aside tells Claude these are the files it should need, and the review flags any other file it also changed.
 - Do not add a suggestion that duplicates an open redesign mark or fix; do not suggest changing fonts or colours alone (use `/fitting-room:design system` for those).
 - Never put real names or emails in a suggestion.
 

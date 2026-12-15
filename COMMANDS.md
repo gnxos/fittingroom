@@ -11,11 +11,11 @@ One table for every feature. A feature's first row explains it; the rows under i
 
 | Feature | Slash command | Terminal command | Option | In app | Board button | What it does |
 |---|---|---|---|:-:|---|---|
-| **Run the next step** | `/fitting-room:fitting-room` |  |  | ✅ | **Scan the whole app** | Works out where the project is and does what comes next. |
+| **Run the next step** | `/fitting-room:fitting-room` |  |  | ✅ | **Capture the app** | Works out where the project is and does what comes next. |
 |  |  |  | `address` | ⬜ |  | Address of your running app, if it should not be detected. |
 |  |  |  | `pages…` | ⬜ |  | Pages to capture, such as `/ /settings`. |
 |  |  |  | `flags` | ⬜ |  | Passed to capture, such as `--force`. |
-| **Capture and read the app** | `/fitting-room:capture-app` | `fitting-room capture` |  | ✅ | **Explain what this app does**; **Read the app again**; **Check the app again**; **Capture again (after files change)** | Screenshots the running app (desktop and phone, light and dark), audits it and writes the reading. |
+| **Capture and read the app** | `/fitting-room:capture-app` | `fitting-room capture` |  | ✅ | **Capture the app**; **Capture again** (after files change) | Screenshots the running app (desktop and phone, light and dark), audits it and writes the reading. |
 |  |  |  | `address / --base URL` | ⬜ |  | The app's address. The slash command takes it bare, the terminal uses `--base`. |
 |  |  |  | `/path …` | ⬜ |  | Pages to capture. Without them, the app's own links are followed. |
 |  |  |  | `notes` | ⬜ |  | Slash command only: anything Claude should know about the app. |
@@ -23,7 +23,7 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `--flow FILE` | ⬜ |  | Terminal only: also capture screens reached by clicking. |
 |  |  |  | `--allow-user-data` | ⬜ |  | Capture pages that show personal data. |
 |  |  |  | `--allow-remote` | ⬜ |  | Capture a deployed site you own. |
-| **Recommend improvements** | `/fitting-room:design` |  |  | ✅ | **Suggest improvements** | Suggests up to 8 redesigns, with mock-ups for the top three. |
+| **Recommend improvements** | `/fitting-room:design` |  |  | ✅ | **Suggest improvements for all screens** | Suggests up to 8 redesigns, with mock-ups for the top three. |
 |  |  |  | `focus` | ⬜ |  | Words such as "the header" to narrow what is looked at. |
 | **Design system** | `/fitting-room:design system` | `fitting-room design` |  | ⬜ |  | One look for the whole app. The app lists the systems and shows existing previews. |
 |  |  |  | `system [name]` | ⬜ |  | Slash command: choose, preview and, when you say so, apply a system. |
@@ -47,7 +47,7 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `--scope page\|app` | ⬜ |  | Terminal: `app` relaxes rules for dense tool screens. Default `page`. |
 |  |  |  | `--allow CHECKS` | ⬜ |  | Terminal: comma-separated checks to accept. |
 |  |  |  | `--stamp` | ⬜ |  | Terminal: also require the Hallmark stamp in the CSS. |
-| **Retest fixes** |  | `fitting-room recheck` |  | ✅ | **Check the app again** | Adds measured faults as fixes and tests every fix again. |
+| **Retest fixes** |  | `fitting-room recheck` |  | ✅ | **Capture the app** | Adds measured faults as fixes and tests every fix again. |
 | **Design brief** | `/fitting-room:brief` | `fitting-room brief` |  | ⬜ |  | Writes a short brief from your confirmed points and marks. The app shows it. |
 |  |  |  | `what to stress` | ⬜ |  | Slash command: your notes for the brief. |
 |  |  |  | `--force` | ⬜ |  | Terminal: replace a saved brief with a new draft. |
@@ -87,10 +87,11 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `pending` | ⬜ |  | Screens that are new or changed and not yet read. |
 | **Check your setup** |  | `fitting-room doctor` |  | ⬜ |  | Checks the tools Fitting Room needs. |
 | **Version** |  | `fitting-room version` |  | ⬜ |  | Prints the version. |
-| **Review screens** |  |  |  | ✅ | **2 Review screens**; **Previous**; **Next**; **Mark reviewed** | Go through screens one by one, add a note, **Mark reviewed**. |
+| **Screens** |  |  |  | ✅ | **2 Screens**; **Previous**; **Next**; **Mark reviewed** | Go through screens one by one, add a note, **Mark reviewed**. |
 | **Draw or pin on a screenshot** |  |  |  | ✅ | **Pin**; **Draw**; **Box**; **Arrow**; **Save drawing** | Show exactly what should change. |
 | **Mark for redesign** |  |  |  | ✅ | **Redesign this** | **Redesign this** on a screen or point. |
 | **Choose a look** |  |  |  | ✅ | **Choose this one**; **More like this** | **Choose this one**, or **More like this** for variations. |
+| **Make a suggested change** |  |  |  | ✅ | **Make this change**; **Not wanted**; **Take back** | Queues a suggestion or fault in Aside. Keeping the result there marks it done. |
 | **Aside panel** |  |  |  | ✅ | **Aside**; **Discuss in Aside**; **Add to the queue** | Discuss, queue edits, then keep or undo each change. |
 | **Design report** |  |  |  | ✅ | **Design Report**; **Download** | Points, fixes and decisions, downloadable as Markdown. |
 | **Cancel a job** |  |  |  | ✅ | **Cancel** | Stops the running Claude job. |
