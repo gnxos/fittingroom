@@ -120,3 +120,17 @@ func TestFreshnessIsServed(t *testing.T) {
 		t.Fatalf("freshness not served: %s", body)
 	}
 }
+
+func TestASuggestionAboutNoScreenShowsUnderAppWide(t *testing.T) {
+	s := reviewServer(t)
+	cs, _ := s.claimStore()
+	cs.Add(claims.Claim{Kind: "redesign", Text: "Redesign: the whole feel is too plain", Evidence: "point: abc123"})
+	var r reviewReply
+	if err := json.Unmarshal(get(t, s, "/api/review").Body.Bytes(), &r); err != nil {
+		t.Fatal(err)
+	}
+	last := r.Units[len(r.Units)-1]
+	if last.Key != "app-wide" || len(last.Issues) != 1 || !strings.Contains(last.Issues[0].Text, "too plain") {
+		t.Fatalf("a suggestion that names no screen must not vanish: %+v", last)
+	}
+}

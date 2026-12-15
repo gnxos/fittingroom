@@ -111,6 +111,7 @@ func (s *Server) reviewUnits() []ReviewUnit {
 		}
 	}
 	mockups := s.listMockups()
+	placed := map[string]bool{} // suggestions that landed under a screen
 	add := func(key, name, how string, out *[]ReviewUnit) {
 		u := ReviewUnit{Key: key, Name: name, How: how, Desktop: firstShot(shots, key, "desktop"), Phone: firstShot(shots, key, "mobile"), Issues: []ReviewIssue{}, Mockups: []string{}, Status: "todo"}
 		if ov != nil {
@@ -120,6 +121,7 @@ func (s *Server) reviewUnits() []ReviewUnit {
 		}
 		for _, c := range all {
 			if related(u, c.ReviewIssue, c.hay) {
+				placed[c.ID] = true
 				u.Issues = append(u.Issues, c.ReviewIssue)
 			}
 		}
@@ -156,6 +158,16 @@ func (s *Server) reviewUnits() []ReviewUnit {
 		}
 		seen[sc.Page] = true
 		add(sc.Page, sc.Page, "Open /"+strings.TrimPrefix(sc.Page, "home"), &out)
+	}
+	// A suggestion about no screen in particular (such as one made from a point on Understand) would show nowhere.
+	app := ReviewUnit{Key: "app-wide", Name: "App-wide", How: "About the whole app, not one screen", Issues: []ReviewIssue{}, Mockups: []string{}, Status: "todo"}
+	for _, c := range all {
+		if !placed[c.ID] {
+			app.Issues = append(app.Issues, c.ReviewIssue)
+		}
+	}
+	if len(app.Issues) > 0 {
+		out = append(out, app)
 	}
 	return out
 }
