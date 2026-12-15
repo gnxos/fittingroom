@@ -43,6 +43,8 @@ p,li{text-wrap:pretty}
 .rvsplit{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.rvsplit>div{flex:1 1 360px;min-width:0}
 .work[hidden]{display:none}
 .doit{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.rvhead{flex-direction:column;align-items:flex-end;gap:4px}.rvhead .mute{text-align:right}
+@media(max-width:700px){.rvhead{align-items:stretch}.rvhead .b{width:100%}}
 .field{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tile{margin:0;padding:0;background:none;border:0;border-radius:0}.tile figcaption{padding:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .tile figcaption button.b{display:inline-block;width:auto;padding:4px 12px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
@@ -82,7 +84,11 @@ dialog::backdrop{background:var(--scrim)}
 dialog img{display:block;max-width:92vw;max-height:88vh}
 dialog form{padding:8px;text-align:right}
 #zoom[open]{display:flex;flex-direction:column;width:96vw;height:96vh}
-#zoom .zbar{display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--line)}
+#zoom .zbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--line)}
+#zoom-wrap{position:relative;display:block;width:100%;margin:0 auto}
+#zoom-img{width:100%;max-width:none;max-height:none;cursor:crosshair}
+#zoom.actual #zoom-wrap{width:fit-content;min-width:100%}
+#zoom.actual #zoom-img{width:auto;min-width:100%}
 #zoom .zbar b{margin-right:auto;min-width:0;overflow-wrap:anywhere}
 #zoom .zmid{flex:1;min-height:0;overflow:auto;padding:8px}
 #zoom .zfoot{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border-top:1px solid var(--line);background:var(--panel)}
@@ -93,6 +99,9 @@ dialog button{font:inherit;padding:4px 12px;border-radius:6px;border:1px solid v
 .b{min-height:32px;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer}
 .b.keep{color:var(--ok)}.b.wrong{color:var(--no)}.b.main{background:var(--accent);color:var(--bg);border-color:var(--accent)}.b:disabled{background:var(--bg);color:var(--mute);border-color:var(--line);cursor:not-allowed}
 button:active,.b:active{transform:translateY(1px)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;margin:12px 0}.cols>div{display:grid;gap:12px;min-width:0}.cols h3,.cols h4{margin:0}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+.lnk{font:inherit;background:none;border:0;padding:4px 8px;color:var(--accent);text-decoration:underline;cursor:pointer;box-shadow:none}.b.small{min-height:28px;padding:2px 8px}
 .b:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .claim{margin-bottom:12px}.claim .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13px;color:var(--mute)}
 .tag{border:1px solid var(--line);border-radius:999px;padding:0 8px}.tag.low{color:var(--no);border-color:var(--no)}.tag.high{color:var(--ok);border-color:var(--ok)}.tag.kept,.tag.edited{color:var(--ok);border-color:var(--ok)}.tag.wrong{color:var(--no);border-color:var(--no)}
@@ -177,7 +186,7 @@ body{padding-bottom:40px}body.footopen{padding-bottom:36vh}
       </div>
       <div class="stepbox" data-step="review" hidden>
         <h2>Screens</h2>
-        <div class="doit"><button class="b main" data-job="suggest">Suggest improvements for all screens</button><span class="mute" id="rv-progress"></span></div>
+        <div class="doit rvhead"><button class="b main" data-job="suggest">Suggest improvements for all screens</button><span class="mute" id="rv-progress"></span></div>
         <div class="rvgrid"><nav id="rv-list" aria-label="Screens to review"></nav><div><div id="rv-main"></div>
           <h3>Looks for this screen</h3>
           <div class="card" id="build">
@@ -213,9 +222,9 @@ body{padding-bottom:40px}body.footopen{padding-bottom:36vh}
   <div class="dockhead"><b>Aside</b><button class="b" id="dock-close" aria-label="Close Aside">&#x2715;</button></div>
   <iframe id="aside-frame" onload="this.dataset.loaded=1" title="Aside: queue edits, ask questions, review and approve them"></iframe>
 </section>
-<dialog id="zoom"><div class="zbar"><b id="z-title"></b><button class="b main" id="z-save" hidden>Save drawing</button><button class="b" id="z-close" aria-label="Close">&#x2715;</button></div>
+<dialog id="zoom"><div class="zbar"><b id="z-title"></b><div class="doit" role="toolbar" aria-label="Drawing tools and zoom" style="margin:0"><button class="b" data-tool="pin" aria-pressed="true">Pin</button><button class="b" data-tool="pen" aria-pressed="false">Draw</button><button class="b" data-tool="box" aria-pressed="false">Box</button><button class="b" data-tool="arrow" aria-pressed="false">Arrow</button><button class="b" id="z-undo">Undo</button><button class="b" id="z-clear">Clear</button><button class="b" data-zoom="fit" aria-pressed="true">Fit width</button><button class="b" data-zoom="actual" aria-pressed="false">100%</button></div><button class="b main" id="z-save" hidden>Save drawing</button><button class="b" id="z-close" aria-label="Close">&#x2715;</button></div>
 <div class="zmid"><p class="mute" style="margin:0 0 6px" id="zoom-help">Pin: click the screenshot to pin what should change. Or draw on it with the tools.</p>
-<div class="doit" role="toolbar" aria-label="Drawing tools"><button class="b" data-tool="pin" aria-pressed="true">Pin</button><button class="b" data-tool="pen" aria-pressed="false">Draw</button><button class="b" data-tool="box" aria-pressed="false">Box</button><button class="b" data-tool="arrow" aria-pressed="false">Arrow</button><button class="b" id="z-undo">Undo</button><button class="b" id="z-clear">Clear</button></div><div id="zoom-wrap" style="position:relative;display:inline-block"><img id="zoom-img" alt="Enlarged screenshot" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=" style="cursor:crosshair;display:block"><canvas id="zoom-canvas" style="position:absolute;left:0;top:0;pointer-events:none;touch-action:none"></canvas></div>
+<div id="zoom-wrap"><img id="zoom-img" alt="Enlarged screenshot" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="><canvas id="zoom-canvas" style="position:absolute;left:0;top:0;pointer-events:none;touch-action:none"></canvas></div>
 </div>
 <div class="zfoot"><label for="z-note">What I mean</label><input type="text" id="z-note" size="40" placeholder="What I mean: for example, make this the main button"><button class="b main" id="z-queue">Add to the queue</button><button class="b" id="z-chat">Discuss in Aside</button><span class="mute" id="z-status" role="status"></span></div></dialog>
 <script>
@@ -493,27 +502,33 @@ function claimCard(c) {
     ${c.original && c.original !== c.text ? `<div class="was">Claude wrote: ${esc(c.original)}</div>` : ""}
     <div class="meta"><span class="tag ${esc(c.confidence)}">${esc(c.confidence)} confidence</span><span class="tag ${esc(c.status)}">${esc(c.status)}</span>${stale ? `<span class="tag low" title="Confirmed at ${esc(c.commit)}; the project is now at ${esc(head)}">app changed since</span>` : ""}${c.evidence ? `<span>evidence: ${esc(c.evidence)}</span>` : ""}</div>
     ${c.question ? `<div class="meta"><b>Claude asks:</b> ${esc(c.question)}</div><div class="acts"><input type="text" size="40" data-answer value="${esc(c.answer)}" placeholder="Your answer"><button class="b" data-act="answer">Send answer</button></div>` : ""}
-    <div class="acts"><button class="b keep" data-act="kept" ${done && !stale ? "disabled" : ""}>${stale ? "Still true" : "Keep"}</button><button class="b" data-act="edit">Edit</button><button class="b wrong" data-act="wrong">Wrong</button><button class="b" data-act="unsure">Not sure</button><button class="b" data-act="struck" title="Keep it on record, but it is no longer true">Strike off</button>${c.kind === "design" ? '<button class="b" data-act="redesign">Redesign this</button>' : ""}</div></div>`;
+    ${done || c.status === "struck" || c.status === "wrong" ? `<div class="acts">${stale ? '<button class="b main small" data-act="kept">Still true</button>' : ""}${done ? '<button class="b small" data-act="edit">Edit</button>' : ""}<button class="b small" data-act="unreviewed">Reopen</button>${done ? '<button class="b small" data-act="struck" title="Keep it on record, but it is no longer true">Strike off</button>' : ""}</div>`
+    : `<div class="acts"><button class="b main" data-act="kept">Keep</button><button class="b" data-act="edit">Edit</button><button class="b wrong" data-act="wrong">Wrong</button><button class="lnk" data-act="unsure">Not sure</button>${c.kind === "design" ? '<button class="b" data-act="redesign">Suggest a change</button>' : ""}</div>`}
+    ${sentTo[c.id] ? `<div class="meta" role="status">Added to Screens, ${esc(sentTo[c.id].name)}. <a href="#review" data-act="gotoscreen" data-key="${esc(sentTo[c.id].key)}">Open</a></div>` : ""}</div>`;
 }
+const sentTo = {}; // point id -> the Screens entry its suggestion landed on
 // pageOf says which page a change is about: the page of a screenshot its evidence names, else "App" (it is about all of it).
 const pageOf = c => { const s = data.screens.find(x => (c.evidence + " " + c.text).includes(x.file)); return s ? s.page : "App"; };
 const minimised = new Set(); // sections the user folded, kept across the 3-second refresh
 function drawReading() {
   const box = $("reading"), refocus = editing && document.activeElement === $("edit-text");
   const sel = refocus ? $("edit-text").selectionStart : 0;
-  const group = (kind, title) => {
-    const l = claims.filter(c => c.kind === kind); if (!l.length) return "";
-    const ok = l.filter(c => c.status === "kept" || c.status === "edited").length;
-    return `<details class="sec" data-sec="${kind}" ${minimised.has(kind) ? "" : "open"}><summary><b>${title}</b> <span class="mute">${ok} of ${l.length} confirmed</span></summary>${l.map(claimCard).join("")}</details>`;
-  };
   const points = claims.filter(c => c.kind === "users" || c.kind === "design"); // fixes and suggestions are on Screens
+  const tocheck = c => c.status === "unreviewed" || c.status === "unsure";
+  const side = (list, empty) => {
+    const part = (kind, title) => { const l = list.filter(c => c.kind === kind); return l.length ? `<h4>${title}</h4>${l.map(claimCard).join("")}` : ""; };
+    return (list.length ? part("users", "Who uses this and what they need") + part("design", "How it feels and where it falls short") : `<p class="mute">${empty}</p>`);
+  };
+  const left = points.filter(tocheck), right = points.filter(c => !tocheck(c));
   const open = points.filter(c => c.status === "unreviewed").length;
   const stale = points.filter(c => (c.status === "kept" || c.status === "edited") && c.commit && head && c.commit !== head).length;
   notice("check", null, points.length ? `<b>Check this before anything is designed.</b> This is what Claude understood from your app. It may have picked the wrong users or misread the design. Choose <b>Keep</b>, <b>Edit</b>, <b>Wrong</b> or <b>Not sure</b> on each point; only points you keep or edit count as facts.` : null, "Check the reading before anything is designed");
   notice("claimstale", null, stale ? `<b>The app has changed since ${stale} confirmed point${stale === 1 ? "" : "s"} ${stale === 1 ? "was" : "were"} checked.</b> Skim ${stale === 1 ? "it" : "them"} and press <b>Still true</b> on each that holds. Nothing is changed for you.` : null, "Confirmed points may be out of date");
   box.innerHTML = (points.length ? `<div class="acts"><button class="b main" data-act="keepall" ${open ? "" : "disabled"}>Keep all ${open} unchecked</button><span class="mute">${points.filter(c => c.status === "kept" || c.status === "edited").length} of ${points.length} confirmed</span></div>`
     : '<div class="empty">No reading yet. Run <code>/fitting-room:capture-app</code> in Claude Code.</div>')
-    + group("users","Who uses this and what they need") + group("design", "How it feels and where it falls short")
+    + (points.length ? (left.length ? '<p>Keep what is right, Edit what is nearly right, press Wrong on what is not. Claude never changes a confirmed point.</p>'
+      : '<div class="acts"><b>All points confirmed</b><button class="b main" data-act="gotoscreens">Go to Screens</button></div>')
+      + `<div class="cols" data-sec="users"><div><h3>To check <span class="mute">${left.length}</span></h3>${side(left, "Nothing left to check.")}</div><div><h3>Confirmed <span class="mute">${right.length}</span></h3>${side(right, "Nothing confirmed yet.")}</div></div>` : "")
     + `<details class="sec" data-sec="add" ${minimised.has("add") ? "" : "open"}><summary><b>Add a point yourself</b></summary><div class="acts"><select id="new-kind"><option value="users">Users and what they need</option><option value="design">Design</option></select><input type="text" id="new-text" aria-label="Add a point yourself" size="30" placeholder="Something Claude missed or got wrong"><button class="b" data-act="add">Add</button></div><div class="no" id="read-err" role="alert"></div></details>`;
   foldOverview();
   if (refocus && $("edit-text")) { $("edit-text").focus(); $("edit-text").setSelectionRange(sel, sel); }
@@ -529,7 +544,13 @@ $("reading").addEventListener("click", async e => {
     if (act === "edit") { editing = id; draft = claims.find(x => x.id === id).text; drawReading(); $("edit-text").focus(); return; }
     if (act === "cancel") { editing = null; draft = ""; drawReading(); return; }
     if (act === "save") { await send("/api/claims/" + id, {text: $("edit-text").value.trim(), status: "edited"}); editing = null; draft = ""; }
-    else if (act === "redesign") { const c = claims.find(x => x.id === id); await send("/api/claims", {kind: "redesign", text: "Redesign: " + c.text.slice(0, 300), evidence: "point: " + c.id}); }
+    else if (act === "gotoscreens") { showStep("review"); return; }
+    else if (act === "gotoscreen") { e.preventDefault(); rv.key = b.dataset.key; showStep("review"); loadReview(); return; }
+    else if (act === "redesign") {
+      const c = claims.find(x => x.id === id), made = await send("/api/claims", {kind: "redesign", text: "Redesign: " + c.text.slice(0, 300), evidence: "point: " + c.id});
+      const d = await (await fetch("/api/review")).json(), u = d.units.find(u => u.issues.some(i => i.id === made.id));
+      sentTo[id] = u ? {key: u.key, name: u.name} : {key: "app-wide", name: "App-wide"};
+    }
     else if (act === "dismiss") await send("/api/claims/" + id, {delete: true});
     else if (act === "answer") { const v = card.querySelector("[data-answer]").value.trim(); if (!v) return; await send("/api/claims/" + id, {answer: v}); }
     else if (act === "add") { const v = $("new-text").value.trim(); if (!v) return; await send("/api/claims", {kind: $("new-kind").value, text: v}); }
@@ -592,9 +613,11 @@ async function pollJobs() {
   if (!j || (j.status !== "running" && dismissed === j.id)) { box.hidden = true; return; }
   box.hidden = false;
   const secs = Math.max(0, Math.round(Date.now() / 1000 - j.started));
+  const again = j.status === "done" && j.title === "Capture the app" && (j.summary || "").includes("skipped");
   const cost = j.costUsd ? `, about $${j.costUsd.toFixed(2)}` : "";
   if (j.status === "running") box.innerHTML = `<b>Claude is working: ${esc(j.title)}</b><span class="mute">${esc(j.activity || "")}, ${secs}s</span><button class="b" id="cancel-job">Cancel</button>`;
-  else box.innerHTML = `<b>${j.status === "done" ? "Done" : j.status === "cancelled" ? "Stopped" : "That did not work"}: ${esc(j.title)}</b><span class="mute">${esc(j.status === "failed" ? j.error : (j.summary || "").replace(/[*`]/g, "").slice(0, 240))}${cost}</span><button class="b" id="dismiss-job">Dismiss</button>`;
+  else box.innerHTML = `<b>${j.status === "done" ? "Done" : j.status === "cancelled" ? "Stopped" : "That did not work"}: ${esc(j.title)}</b><span class="mute">${esc(j.status === "failed" ? j.error : (j.summary || "").replace(/[*`]/g, "").slice(0, 240))}${cost}</span>${again ? '<button class="b main" data-job="recapture">Capture anyway</button>' : ""}<button class="b" id="dismiss-job">Dismiss</button>${again ? '<span class="mute">Nothing in the project changed, so no new screenshots were taken.</span>' : ""}`;
+  box.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => runJob(b.dataset.job, {}); });
   const c = $("cancel-job"); if (c) c.onclick = async () => { try { await send("/api/jobs/" + j.id + "/cancel", {}); pollJobs(); } catch (e) { alert(e.message); } };
   const x = $("dismiss-job"); if (x) x.onclick = () => { dismissed = j.id; box.hidden = true; };
 }
@@ -667,11 +690,12 @@ function drawReview() {
   const i = rv.units.findIndex(u => u.key === rv.key), u = rv.units[i], file = rv.view === "phone" && u.phone ? u.phone : u.desktop || u.phone;
   asidePage = u.key; if (!$("dock").hidden) syncAside();
   // every part of this screen for the chosen device and theme; the best single picture when there is none
-  const mine = data.screens.filter(s => s.page === u.key && s.device === (rv.view === "phone" ? "mobile" : "desktop") && s.theme === rv.theme);
+  const mine = data.screens.filter(s => s.page === u.key && (rv.view === "all" || s.device === (rv.view === "phone" ? "mobile" : "desktop")) && (rv.theme === "all" || s.theme === rv.theme));
   const shots = mine.length ? mine.map(s => s.file) : file ? [file] : [];
+  const shotLabel = f => { const s = data.screens.find(x => x.file === f); return s ? `${s.device === "mobile" ? "Phone" : "Desktop"}, ${s.theme}` : f; };
   main.innerHTML = `<h3>${esc(u.name)}</h3><p class="mute">${esc(u.how)}</p>${u.status === "changed" ? `<p class="warn">This screen looks different from when you reviewed it. Look at it again, then mark it reviewed.</p>` : ""}
-    <div class="rvsplit"><div><div class="doit"><button class="b" id="rv-prev"${i === 0 ? "disabled" : ""}>Previous</button><span class="mute">Screen ${i + 1} of ${rv.units.length} · ${shots.length} picture${shots.length === 1 ? "" : "s"}</span><button class="b" id="rv-next" ${i === rv.units.length - 1 ? "disabled" : ""}>Next</button><label for="rv-view" class="mute">View</label><select id="rv-view"><option value="desktop"${rv.view === "desktop" ? " selected" : ""}>Desktop</option><option value="phone"${rv.view === "phone" ? " selected" : ""}>Phone</option></select><label for="rv-theme" class="mute">Theme</label><select id="rv-theme"><option value="light"${rv.theme === "light" ? " selected" : ""}>Light</option><option value="dark"${rv.theme === "dark" ? " selected" : ""}>Dark</option></select></div>
-    ${shots.length ? shots.map(f => `<button class="shot" data-shot="${esc(f)}" aria-label="Open ${esc(f)} to draw on it and pin what should change"><img src="/screens/${encodeURIComponent(f)}" alt="Screenshot of ${esc(u.name)}" loading="lazy"></button>`).join("") + `<p class="mute">Click a picture to pin what should change.</p><div id="rv-history" hidden></div>` : `<p class="mute">No picture of this screen.</p>`}</div><div>
+    <div class="rvsplit"><div><div class="doit"><button class="b" id="rv-prev"${i === 0 ? "disabled" : ""}>Previous</button><span class="mute">Screen ${i + 1} of ${rv.units.length} · ${shots.length} picture${shots.length === 1 ? "" : "s"}</span><button class="b" id="rv-next" ${i === rv.units.length - 1 ? "disabled" : ""}>Next</button><label for="rv-view" class="mute">View</label><select id="rv-view"><option value="desktop"${rv.view === "desktop" ? " selected" : ""}>Desktop</option><option value="phone"${rv.view === "phone" ? " selected" : ""}>Phone</option><option value="all"${rv.view === "all" ? " selected" : ""}>All</option></select><label for="rv-theme" class="mute">Theme</label><select id="rv-theme"><option value="light"${rv.theme === "light" ? " selected" : ""}>Light</option><option value="dark"${rv.theme === "dark" ? " selected" : ""}>Dark</option><option value="all"${rv.theme === "all" ? " selected" : ""}>All</option></select></div>
+    ${shots.length ? shots.map(f => `<p class="mute" style="margin:8px 0 4px;font-size:13px">${esc(shotLabel(f))}</p><button class="shot" data-shot="${esc(f)}" aria-label="Open ${esc(f)} to draw on it and pin what should change"><img src="/screens/${encodeURIComponent(f)}" alt="Screenshot of ${esc(u.name)}" loading="lazy"></button>`).join("") + `<p class="mute">Click a picture to pin what should change.</p><div id="rv-history" hidden></div>` : `<p class="mute">No picture of this screen.</p>`}</div><div>
     ${u.purpose ? `<div class="card"><b>What this screen is for</b><p>${esc(u.purpose)}</p>${(u.actions || []).length ? `<ul>${u.actions.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}</div>` : ""}
     <h3>Suggestions and faults here</h3>${u.issues.length ? u.issues.map(x => { const c = claims.find(k => k.id === x.id) || x; return `<div class="card claim" data-id="${x.id}"><div>${esc(x.text)}</div>${c.status === "queued" ? `<div class="meta"><span class="tag">${noteLabel(c)}</span></div>` : ""}${changeButtons(c)}</div>`; }).join("") : `<p class="mute">Nothing found on this screen yet.</p>`}
     ${u.understood ? `<div class="card"><b>What Claude understood</b>${u.understood.split(/\n+/).filter(Boolean).map(l => `<p>${esc(l.replace(/\*\*/g, ""))}</p>`).join("")}</div>` : ""}
@@ -729,6 +753,13 @@ function setTool(t) {
   $("zoom-canvas").style.pointerEvents = t === "pin" ? "none" : "auto"; $("zoom-canvas").style.cursor = t === "pin" ? "default" : "crosshair";
 }
 document.querySelectorAll("#zoom [data-tool]").forEach(b => { b.onclick = () => setTool(b.dataset.tool); });
+function setZoom(z) {
+  $("zoom").classList.toggle("actual", z === "actual");
+  document.querySelectorAll("#zoom [data-zoom]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.zoom === z)));
+  repaint();
+}
+document.querySelectorAll("#zoom [data-zoom]").forEach(b => { b.onclick = () => setZoom(b.dataset.zoom); });
+window.addEventListener("resize", () => { if ($("zoom").open) repaint(); });
 $("z-undo").onclick = () => { draw2.shapes.pop(); repaint(); };
 $("z-clear").onclick = () => { draw2.shapes = []; repaint(); };
 const at = ev => { const r = $("zoom-canvas").getBoundingClientRect(); return [Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))]; };
@@ -738,7 +769,7 @@ $("zoom-canvas").onpointerup = () => { if (draw2.cur) { draw2.shapes.push(draw2.
 const closeZoom = () => { if (!draw2.shapes.length || confirm("Discard your drawing?")) $("zoom").close(); };
 $("z-close").onclick = closeZoom;
 $("zoom").addEventListener("cancel", ev => { ev.preventDefault(); closeZoom(); }); // Esc
-$("zoom").addEventListener("close", () => { draw2.shapes = []; draw2.cur = null; $("z-save").hidden = true; setTool("pin"); $("z-note").value = ""; $("z-status").textContent = ""; });
+$("zoom").addEventListener("close", () => { draw2.shapes = []; draw2.cur = null; $("z-save").hidden = true; setTool("pin"); setZoom("fit"); $("z-note").value = ""; $("z-status").textContent = ""; });
 $("zoom-img").addEventListener("load", () => { repaint(); });
 // drawn returns the screenshot with the drawing on it as a PNG (base64), or null when there is nothing yet.
 function drawn() {
