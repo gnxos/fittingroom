@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -556,8 +557,8 @@ func main() {
 		project := fs.String("project", ".", "project directory")
 		port := fs.Int("port", 8890, "first port to try")
 		open := fs.Bool("open", false, "open the board in the browser")
-		allow := fs.String("allow", "**/*.css,**/*.html,**/*.js,**/*.jsx,**/*.tsx,**/*.svg,**/*.go,**/*.py,**/*.rb,**/*.php,**/*.java,**/*.kt,**/*.rs,**/*.ts,**/*.mjs,**/*.cjs,**/*.cs,**/*.swift,**/*.ex,**/*.exs,**/*.scala,**/*.md,**/*.mdx,**/*.sql,**/*.json,**/*.yaml,**/*.yml,**/*.toml", "files the side panel's agent may change, as comma-separated globs")
-		askf := fs.String("ask", "**/*.go,**/*.py,**/*.rb,**/*.php,**/*.java,**/*.kt,**/*.rs,**/*.ts,**/*.mjs,**/*.cjs,**/*.cs,**/*.swift,**/*.ex,**/*.exs,**/*.scala,**/*.md,**/*.mdx,**/*.sql,**/*.json,**/*.yaml,**/*.yml,**/*.toml", "files inside --allow that need your yes in the side panel before Claude edits them (backend code, Markdown, settings)")
+		allow := fs.String("allow", "", "files the side panel's agent may change, as comma-separated globs (else the project's .fitting-room/aside.json, else the built-in list)")
+		askf := fs.String("ask", "", "files inside --allow that need your yes in the side panel first (else .fitting-room/aside.json, else the built-in list)")
 		_ = fs.Parse(os.Args[2:])
 		if err := serve(*project, *port, *open, *allow, *askf); err != nil {
 			fatal(err)
@@ -586,6 +587,34 @@ func runDoctor() int {
 	return code
 }
 
+// Built-in lists for a tool that designs screens: screen files go straight to Claude, code, Markdown and settings ask first.
+// A project changes them in .fitting-room/aside.json: {"allow": ["**/*.go"], "ask": []}.
+var (
+	defaultAllow = "**/*.css,**/*.html,**/*.js,**/*.jsx,**/*.tsx,**/*.svg,**/*.go,**/*.py,**/*.rb,**/*.php,**/*.java,**/*.kt,**/*.rs,**/*.ts,**/*.mjs,**/*.cjs,**/*.cs,**/*.swift,**/*.ex,**/*.exs,**/*.scala,**/*.md,**/*.mdx,**/*.sql,**/*.json,**/*.yaml,**/*.yml,**/*.toml"
+	defaultAsk   = "**/*.go,**/*.py,**/*.rb,**/*.php,**/*.java,**/*.kt,**/*.rs,**/*.ts,**/*.mjs,**/*.cjs,**/*.cs,**/*.swift,**/*.ex,**/*.exs,**/*.scala,**/*.md,**/*.mdx,**/*.sql,**/*.json,**/*.yaml,**/*.yml,**/*.toml"
+)
+
+// asideFiles picks the allow and ask lists: the flag, else the project's aside.json, else the built-in list.
+func asideFiles(project, allow, ask string) (string, string) {
+	var f struct {
+		Allow *[]string `json:"allow"`
+		Ask   *[]string `json:"ask"`
+	}
+	if b, err := os.ReadFile(filepath.Join(datadir.Path(project), "aside.json")); err == nil {
+		_ = json.Unmarshal(b, &f)
+	}
+	pick := func(flag string, file *[]string, def string) string {
+		switch {
+		case flag != "":
+			return flag
+		case file != nil:
+			return strings.Join(*file, ",")
+		}
+		return def
+	}
+	return pick(allow, f.Allow, defaultAllow), pick(ask, f.Ask, defaultAsk)
+}
+
 func serve(project string, port int, open bool, allow, ask string) error {
 	abs, err := filepath.Abs(project)
 	if err != nil {
@@ -599,6 +628,7 @@ func serve(project string, port int, open bool, allow, ask string) error {
 	}
 	// The side panel: ask, queue, review and approve edits. The board works without it, so a failure here is only said.
 	var panel *asidequeue.Manager
+	allow, ask = asideFiles(abs, allow, ask)
 	globs := splitList(allow)
 	panel, err = asidequeue.New(asidequeue.Config{Root: abs, Dir: filepath.Join(datadir.Path(abs), "aside"), Allow: globs, Ask: splitList(ask),
 		GuardCommand: "'" + strings.ReplaceAll(exe, "'", `'\''`) + "' guard"})

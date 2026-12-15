@@ -62,6 +62,7 @@ One table for every feature. A feature's first row explains it; the rows under i
 | **Show the board** | `/fitting-room:start-server` | `fitting-room start` |  | ⬜ |  | Starts the app in the background, or reports that it is running. |
 |  |  |  | `--port N` | ⬜ |  | First port to try. Default 8890. |
 | **Run board in foreground** |  | `fitting-room serve` |  | ⬜ |  | Runs the app and the Aside panel in this terminal. |
+|  |  |  | `serve --allow GLOBS --ask GLOBS` | ⬜ |  | Which files the Aside panel may change, and which of those wait for your **Allow these edits** first. Else the project's `.fitting-room/aside.json` (`{"allow": [...], "ask": [...]}`, `"ask": []` asks about nothing), else a built-in list: screen files go straight through, code, Markdown and settings ask. |
 |  |  |  | `--port N` | ⬜ |  | First port to try. Default 8890. |
 |  |  |  | `--open` | ⬜ |  | Open it in the browser. |
 |  |  |  | `--allow GLOBS` | ⬜ |  | Files the Aside panel may change. Default: CSS, HTML, JS and SVG. |
