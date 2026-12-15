@@ -244,3 +244,12 @@ func (s *Server) frameSrc() string {
 	}
 	return "'self'"
 }
+
+// usage hands the page what Aside recorded for every Claude call (tokens, cost, time); the page adds it up.
+func (s *Server) usage(w http.ResponseWriter, _ *http.Request) {
+	runs := []queue.UsageRun{}
+	if s.AsideQueue != nil {
+		runs = s.AsideQueue.Usage()
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"runs": runs})
+}

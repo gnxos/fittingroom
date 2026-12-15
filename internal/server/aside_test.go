@@ -1,6 +1,7 @@
 package server
 
 import (
+	"github.com/gnxos/aside"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -55,5 +56,22 @@ func TestReportPageRendersTheReportAndEscapesIt(t *testing.T) {
 	s.Handler().ServeHTTP(rec, req)
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `href="/api/report" download`) {
 		t.Fatalf("report page (%d):\n%s", rec.Code, rec.Body)
+	}
+}
+
+func TestUsageListsWhatAsideRecorded(t *testing.T) {
+	s, _ := claimServer(t)
+	m, err := queue.New(queue.Config{Root: s.Project, Dir: filepath.Join(t.TempDir(), "aside"), Allow: []string{"**/*.css"}, GuardCommand: "true"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.AsideQueue = m
+	m.RecordUsage("change", 2, aside.Usage{Cost: 0.3, In: 5}, true)
+	req := httptest.NewRequest(http.MethodGet, "/api/usage", nil)
+	req.Host = "127.0.0.1:8787"
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, req)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"cost":0.3`) || !strings.Contains(rec.Body.String(), `"notes":2`) {
+		t.Fatalf("usage: %d %s", rec.Code, rec.Body)
 	}
 }
