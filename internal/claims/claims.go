@@ -171,6 +171,13 @@ func GitHead(project string) string {
 
 // Add stores a new claim. Missing confidence defaults to medium and status to unreviewed.
 func (s *Store) Add(c Claim) (Claim, error) {
+	if c.Kind == "fix" || c.Kind == "redesign" { // the same suggestion twice is one suggestion
+		for _, x := range s.List() {
+			if x.Kind == c.Kind && x.Text == c.Text && (x.Status == "open" || x.Status == "queued") {
+				return x, nil
+			}
+		}
+	}
 	if c.Confidence == "" {
 		c.Confidence = "medium"
 	}

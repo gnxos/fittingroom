@@ -187,3 +187,12 @@ func TestHeadIsTheLatestCaptureOnceThereIsOne(t *testing.T) {
 		t.Fatalf("a point is checked against the latest capture, not the git commit: %q", got)
 	}
 }
+
+func TestTheSameOpenSuggestionIsNotAddedTwice(t *testing.T) {
+	s := newStore(t)
+	a, _ := s.Add(Claim{Kind: "redesign", Text: "Redesign: x", Evidence: "point: 1"})
+	b, _ := s.Add(Claim{Kind: "redesign", Text: "Redesign: x", Evidence: "point: 1"})
+	if a.ID != b.ID || len(s.List()) != 1 {
+		t.Fatalf("a repeat should return the first: %v %v", a.ID, b.ID)
+	}
+}
