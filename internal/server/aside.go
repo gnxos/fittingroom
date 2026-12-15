@@ -59,7 +59,16 @@ func (s *Server) AsideContext(page string) string {
 	return "Points the user confirmed about the app:\n" + b.String()
 }
 
-func noteText(c claims.Claim) string { return c.Text + " (" + c.Evidence + ")" }
+var mockupInEvidence = regexp.MustCompile(`mockup: ([a-z0-9][a-z0-9._-]*)`)
+
+// noteText is what Aside is told. A chosen mock-up is named by file, so Claude builds that look and not its own idea of it.
+func noteText(c claims.Claim) string {
+	if m := mockupInEvidence.FindStringSubmatch(c.Evidence); m != nil {
+		return "Make the real page match the mock-up that was chosen. First open .fitting-room/mockups/" + m[1] + ".html and copy its layout, words, sizes and states exactly. " +
+			"Keep what the page already has that the mock-up does not show, and change nothing else. (" + c.Text + ")"
+	}
+	return c.Text + " (" + c.Evidence + ")"
+}
 
 var shotInEvidence = regexp.MustCompile(`screen: ([A-Za-z0-9._-]+\.png)`)
 

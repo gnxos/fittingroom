@@ -594,15 +594,26 @@ var (
 	defaultAsk   = "**/*.go,**/*.py,**/*.rb,**/*.php,**/*.java,**/*.kt,**/*.rs,**/*.ts,**/*.mjs,**/*.cjs,**/*.cs,**/*.swift,**/*.ex,**/*.exs,**/*.scala,**/*.md,**/*.mdx,**/*.sql,**/*.json,**/*.yaml,**/*.yml,**/*.toml"
 )
 
-// asideFiles picks the allow and ask lists: the flag, else the project's aside.json, else the built-in list.
-func asideFiles(project, allow, ask string) (string, string) {
-	var f struct {
-		Allow *[]string `json:"allow"`
-		Ask   *[]string `json:"ask"`
-	}
+// asideSettings is .fitting-room/aside.json. Review and Check are the QA after each change: a second Claude that
+// judges it against the request (and the mock-up it names), and a command of your own, such as your tests.
+type asideSettings struct {
+	Allow  *[]string `json:"allow"`
+	Ask    *[]string `json:"ask"`
+	Review *bool     `json:"review"` // default true: one more, read-only, Claude call per run
+	Check  string    `json:"check"`
+}
+
+func readAsideSettings(project string) asideSettings {
+	var f asideSettings
 	if b, err := os.ReadFile(filepath.Join(datadir.Path(project), "aside.json")); err == nil {
 		_ = json.Unmarshal(b, &f)
 	}
+	return f
+}
+
+// asideFiles picks the allow and ask lists: the flag, else the project's aside.json, else the built-in list.
+func asideFiles(project, allow, ask string) (string, string) {
+	f := readAsideSettings(project)
 	pick := func(flag string, file *[]string, def string) string {
 		switch {
 		case flag != "":
@@ -629,8 +640,9 @@ func serve(project string, port int, open bool, allow, ask string) error {
 	// The side panel: ask, queue, review and approve edits. The board works without it, so a failure here is only said.
 	var panel *asidequeue.Manager
 	allow, ask = asideFiles(abs, allow, ask)
+	qa := readAsideSettings(abs)
 	globs := splitList(allow)
-	panel, err = asidequeue.New(asidequeue.Config{Root: abs, Dir: filepath.Join(datadir.Path(abs), "aside"), Allow: globs, Ask: splitList(ask),
+	panel, err = asidequeue.New(asidequeue.Config{Root: abs, Dir: filepath.Join(datadir.Path(abs), "aside"), Allow: globs, Ask: splitList(ask), Review: qa.Review == nil || *qa.Review, Check: qa.Check,
 		GuardCommand: "'" + strings.ReplaceAll(exe, "'", `'\''`) + "' guard"})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "side panel not started:", err)
