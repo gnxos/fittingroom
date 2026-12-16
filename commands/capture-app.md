@@ -139,6 +139,9 @@ The app changes over time, and so may who uses it and how it should feel. A conf
 - If a confirmed claim no longer fits, add a replacement as a new unreviewed claim that says what changed, and leave the old one for me to mark.
 - Write at most 3 new points in a refresh.
 
+### C7. QA the kept changes (only screens this capture changed)
+The new pictures are the proof that a change landed, so check them now and take no others. For each screen that `fitting-room readlog pending --project .` listed as new or changed, take the `fix` and `redesign` claims with status `done` whose evidence names that screen (or, for `mockup: <name>` evidence, the screen that mock-up is for). Look at the new desktop and phone screenshots and check two things: the change asked for is visible and matches its mock-up if it has one, and nothing nearby changed that nobody asked for. For each failure add one fix, starting "QA:", with the screen in `--evidence` and the files in `--files`; do not add one that is already open. If the running app looks older than the code (the change is in the files but not in the picture), say it needs a restart and add no fix. In the report, say how many changes you checked, how many passed, and that screens which did not change were not checked.
+
 ## D. Finish
 Run `fitting-room start --project .` and give me the board address. Then report, in this order:
 - **Capture found** (only what the tool measured): the screenshot count, the pages, and what `.fitting-room/audit.json` shows (font families, emoji used as icons, missing favicon, description or share image, console errors, sideways scrolling at phone width, controls with no visible label). Or "no capture was needed: nothing changed since the last one".

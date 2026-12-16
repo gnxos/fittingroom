@@ -601,6 +601,7 @@ type asideSettings struct {
 	Ask    *[]string `json:"ask"`
 	Review *bool     `json:"review"` // default true: one more, read-only, Claude call per run
 	Check  string    `json:"check"`
+	Skills []string  `json:"skills"` // how edits are made: built-in "minimal", "frontend", or .md files; empty means those two
 }
 
 func readAsideSettings(project string) asideSettings {
@@ -642,7 +643,7 @@ func serve(project string, port int, open bool, allow, ask string) error {
 	allow, ask = asideFiles(abs, allow, ask)
 	qa := readAsideSettings(abs)
 	globs := splitList(allow)
-	panel, err = asidequeue.New(asidequeue.Config{Root: abs, Dir: filepath.Join(datadir.Path(abs), "aside"), Allow: globs, Ask: splitList(ask), Review: qa.Review == nil || *qa.Review, Check: qa.Check,
+	panel, err = asidequeue.New(asidequeue.Config{Root: abs, Dir: filepath.Join(datadir.Path(abs), "aside"), Allow: globs, Ask: splitList(ask), Review: qa.Review == nil || *qa.Review, Check: qa.Check, Skills: qa.Skills,
 		GuardCommand: "'" + strings.ReplaceAll(exe, "'", `'\''`) + "' guard"})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "side panel not started:", err)
