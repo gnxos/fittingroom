@@ -1,8 +1,6 @@
 package server
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -43,20 +41,18 @@ type ReviewUnit struct {
 type reviewState struct {
 	Status string `json:"status"`
 	Note   string `json:"note"`
-	Seen   string `json:"seen,omitempty"` // a fingerprint of the screenshot when it was marked reviewed
+	Seen   string `json:"seen,omitempty"` // the ids of the suggestions that were there when it was marked reviewed
 }
 
-// shotHash fingerprints a screenshot, so a screen whose picture changed after it was reviewed can be shown again.
-func (s *Server) shotHash(file string) string {
-	if file == "" {
-		return ""
+// reopened says whether a reviewed screen has an open suggestion that was not there when it was reviewed. The
+// picture is not compared: shared parts such as a usage bar change it on every capture.
+func reopened(st reviewState, issues []ReviewIssue) bool {
+	for _, c := range issues {
+		if c.Status == "open" && !strings.Contains(" "+st.Seen+" ", " "+c.ID+" ") {
+			return true
+		}
 	}
-	b, err := os.ReadFile(filepath.Join(s.dataDir(), "screens", file))
-	if err != nil {
-		return ""
-	}
-	h := sha256.Sum256(b)
-	return hex.EncodeToString(h[:6])
+	return false
 }
 
 var reviewMu sync.Mutex
@@ -139,8 +135,8 @@ func (s *Server) reviewUnits() []ReviewUnit {
 			if st.Status != "" {
 				u.Status = st.Status
 			}
-			if u.Status == "done" && st.Seen != "" && st.Seen != s.shotHash(u.Desktop) {
-				u.Status = "changed" // the screen looks different from when it was reviewed
+			if u.Status == "done" && reopened(st, u.Issues) {
+				u.Status = "todo"
 			}
 		}
 		*out = append(*out, u)
@@ -151,6 +147,11 @@ func (s *Server) reviewUnits() []ReviewUnit {
 		key := fmt.Sprintf("flow-%02d-%s", i+1, capture.Slug(m.Name))
 		seen[key] = true
 		add(key, m.Name, m.How, &out)
+	}
+	// The home page is the same screen as a first click-through screen that is just "/" (or a tab of it): list it once.
+	if flow, err := capture.LoadFlow(filepath.Join(s.dataDir(), "flow.json")); err == nil && len(flow) > 0 &&
+		len(flow[0].Actions) == 0 && (flow[0].Path == "/" || strings.HasPrefix(flow[0].Path, "/#")) {
+		seen["home"] = true
 	}
 	for _, sc := range shots {
 		if seen[sc.Page] {
@@ -167,16 +168,13 @@ func (s *Server) reviewUnits() []ReviewUnit {
 		}
 	}
 	if len(app.Issues) > 0 {
-		// It has no picture, so what was seen is the list itself: a suggestion that was not there then reopens it.
 		if st, ok := state[app.Key]; ok {
 			app.Note = st.Note
 			if st.Status != "" {
 				app.Status = st.Status
 			}
-			for _, c := range app.Issues {
-				if app.Status == "done" && !strings.Contains(" "+st.Seen+" ", " "+c.ID+" ") {
-					app.Status = "changed"
-				}
+			if app.Status == "done" && reopened(st, app.Issues) {
+				app.Status = "todo"
 			}
 		}
 		out = append([]ReviewUnit{app}, out...) // first: it is about every screen below it
@@ -226,14 +224,11 @@ func (s *Server) setReview(w http.ResponseWriter, r *http.Request) {
 	seen := ""
 	for _, u := range s.reviewUnits() {
 		if u.Key == in.Key {
-			seen = s.shotHash(u.Desktop)
-			if u.Key == "app-wide" {
-				var ids []string
-				for _, c := range u.Issues {
-					ids = append(ids, c.ID)
-				}
-				seen = strings.Join(ids, " ")
+			var ids []string
+			for _, c := range u.Issues {
+				ids = append(ids, c.ID)
 			}
+			seen = strings.Join(ids, " ")
 		}
 	}
 	m[in.Key] = reviewState{Status: in.Status, Note: in.Note, Seen: seen}

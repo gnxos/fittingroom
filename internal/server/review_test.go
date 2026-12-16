@@ -45,8 +45,8 @@ func TestReviewListsScreensWithTheirPicturesIssuesAndLooks(t *testing.T) {
 	if err := json.Unmarshal(get(t, s, "/api/review").Body.Bytes(), &r); err != nil {
 		t.Fatal(err)
 	}
-	if r.Total != 3 || r.Units[0].Key != "flow-01-day-view" || r.Units[1].Key != "flow-02-tasks-panel" || r.Units[2].Key != "home" {
-		t.Fatalf("screens must be flow screens in order, then pages: %+v", r.Units)
+	if r.Total != 2 || r.Units[0].Key != "flow-01-day-view" || r.Units[1].Key != "flow-02-tasks-panel" {
+		t.Fatalf("flow screens in order, and the home page not listed again beside the first screen at /: %+v", r.Units)
 	}
 	day := r.Units[0]
 	if day.Desktop != "flow-01-day-view-desktop-light.png" || day.Phone != "flow-01-day-view-mobile-light-1.png" {
@@ -99,18 +99,19 @@ func TestReviewShowsWhatClaudeUnderstood(t *testing.T) {
 	}
 }
 
-func TestAReviewedScreenThatChangedComesBack(t *testing.T) {
+func TestAReviewedScreenComesBackOnlyForANewSuggestion(t *testing.T) {
 	s := reviewServer(t)
 	post(t, s, "/api/review", `{"key":"flow-01-day-view","status":"done","note":""}`, testToken)
-	var r reviewReply
-	json.Unmarshal(get(t, s, "/api/review").Body.Bytes(), &r)
-	if r.Units[0].Status != "done" || r.Done != 1 {
-		t.Fatalf("a reviewed screen stays reviewed while it is unchanged: %+v", r.Units[0])
-	}
 	os.WriteFile(filepath.Join(s.Project, ".fitting-room", "screens", "flow-01-day-view-desktop-light.png"), []byte("a new capture of the screen"), 0o644)
-	json.Unmarshal(get(t, s, "/api/review").Body.Bytes(), &r)
-	if r.Units[0].Status != "changed" || r.Done != 0 {
-		t.Fatalf("a screen whose picture changed must be shown again: %+v", r.Units[0])
+	if u := s.reviewUnits()[0]; u.Status != "done" {
+		t.Fatalf("a new picture alone must not reopen it: %+v", u)
+	}
+	cs, _ := s.claimStore()
+	cs.Add(claims.Claim{Kind: "fix", Text: "The Day view button is too small"})
+	for _, u := range s.reviewUnits() {
+		if u.Key == "flow-01-day-view" && (u.Status != "todo" || len(u.Issues) == 0) {
+			t.Fatalf("a new fault must reopen it: %+v", u)
+		}
 	}
 }
 
@@ -141,7 +142,7 @@ func TestASuggestionAboutNoScreenShowsUnderAppWide(t *testing.T) {
 	}
 	more, _ := s.claimStore()
 	more.Add(claims.Claim{Kind: "redesign", Text: "Another thing about everything"})
-	if u := s.reviewUnits()[0]; u.Status != "changed" {
+	if u := s.reviewUnits()[0]; u.Status != "todo" {
 		t.Fatalf("a new suggestion must reopen App-wide: %+v", u)
 	}
 }
