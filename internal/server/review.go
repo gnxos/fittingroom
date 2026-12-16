@@ -167,7 +167,14 @@ func (s *Server) reviewUnits() []ReviewUnit {
 		}
 	}
 	if len(app.Issues) > 0 {
-		out = append(out, app)
+		// shortcut: it has no picture, so it stays reviewed when new suggestions arrive; compare their ids if that hides things.
+		if st, ok := state[app.Key]; ok {
+			app.Note = st.Note
+			if st.Status != "" {
+				app.Status = st.Status
+			}
+		}
+		out = append([]ReviewUnit{app}, out...) // first: it is about every screen below it
 	}
 	return out
 }

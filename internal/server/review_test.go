@@ -129,8 +129,14 @@ func TestASuggestionAboutNoScreenShowsUnderAppWide(t *testing.T) {
 	if err := json.Unmarshal(get(t, s, "/api/review").Body.Bytes(), &r); err != nil {
 		t.Fatal(err)
 	}
-	last := r.Units[len(r.Units)-1]
-	if last.Key != "app-wide" || len(last.Issues) != 1 || !strings.Contains(last.Issues[0].Text, "too plain") {
-		t.Fatalf("a suggestion that names no screen must not vanish: %+v", last)
+	first := r.Units[0]
+	if first.Key != "app-wide" || len(first.Issues) != 1 || !strings.Contains(first.Issues[0].Text, "too plain") {
+		t.Fatalf("a suggestion that names no screen must show first, not vanish: %+v", first)
+	}
+	if rec := post(t, s, "/api/review", `{"key":"app-wide","status":"done"}`, testToken); rec.Code != 200 {
+		t.Fatal(rec.Body.String())
+	}
+	if u := s.reviewUnits()[0]; u.Status != "done" {
+		t.Fatalf("Mark reviewed on App-wide must stick: %+v", u)
 	}
 }
