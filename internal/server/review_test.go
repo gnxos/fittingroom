@@ -139,4 +139,9 @@ func TestASuggestionAboutNoScreenShowsUnderAppWide(t *testing.T) {
 	if u := s.reviewUnits()[0]; u.Status != "done" {
 		t.Fatalf("Mark reviewed on App-wide must stick: %+v", u)
 	}
+	more, _ := s.claimStore()
+	more.Add(claims.Claim{Kind: "redesign", Text: "Another thing about everything"})
+	if u := s.reviewUnits()[0]; u.Status != "changed" {
+		t.Fatalf("a new suggestion must reopen App-wide: %+v", u)
+	}
 }
