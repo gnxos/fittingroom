@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/gnxos/fittingroom/internal/fresh"
 	"github.com/gnxos/fittingroom/internal/snapshot"
 )
 
@@ -19,10 +20,13 @@ type Feature struct {
 	Slug  string `json:"slug"`
 	Title string `json:"title"`
 	Text  string `json:"text"`
+	Date  string `json:"date"`
+	Old   bool   `json:"old"` // written before the latest capture, so its steps and pain points may no longer be true
 }
 
 func (s *Server) listFeatures() []Feature {
 	out := []Feature{}
+	captured := fresh.Check(s.Project).CapturedAt
 	files, _ := filepath.Glob(filepath.Join(s.dataDir(), "features", "*.md"))
 	sort.Strings(files)
 	for _, f := range files {
@@ -36,7 +40,11 @@ func (s *Server) listFeatures() []Feature {
 		if first, _, _ := strings.Cut(text, "\n"); strings.HasPrefix(first, "#") {
 			title = strings.TrimSpace(strings.TrimLeft(first, "# "))
 		}
-		out = append(out, Feature{Slug: slug, Title: title, Text: text})
+		ft := Feature{Slug: slug, Title: title, Text: text}
+		if st, err := os.Stat(f); err == nil {
+			ft.Date, ft.Old = st.ModTime().Format("2006-01-02"), st.ModTime().Unix() < captured
+		}
+		out = append(out, ft)
 	}
 	return out
 }
