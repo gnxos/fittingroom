@@ -167,11 +167,16 @@ func (s *Server) reviewUnits() []ReviewUnit {
 		}
 	}
 	if len(app.Issues) > 0 {
-		// shortcut: it has no picture, so it stays reviewed when new suggestions arrive; compare their ids if that hides things.
+		// It has no picture, so what was seen is the list itself: a suggestion that was not there then reopens it.
 		if st, ok := state[app.Key]; ok {
 			app.Note = st.Note
 			if st.Status != "" {
 				app.Status = st.Status
+			}
+			for _, c := range app.Issues {
+				if app.Status == "done" && !strings.Contains(" "+st.Seen+" ", " "+c.ID+" ") {
+					app.Status = "changed"
+				}
 			}
 		}
 		out = append([]ReviewUnit{app}, out...) // first: it is about every screen below it
@@ -222,6 +227,13 @@ func (s *Server) setReview(w http.ResponseWriter, r *http.Request) {
 	for _, u := range s.reviewUnits() {
 		if u.Key == in.Key {
 			seen = s.shotHash(u.Desktop)
+			if u.Key == "app-wide" {
+				var ids []string
+				for _, c := range u.Issues {
+					ids = append(ids, c.ID)
+				}
+				seen = strings.Join(ids, " ")
+			}
 		}
 	}
 	m[in.Key] = reviewState{Status: in.Status, Note: in.Note, Seen: seen}
