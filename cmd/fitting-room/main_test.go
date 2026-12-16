@@ -31,8 +31,8 @@ func TestReviewIsOnUnlessTheProjectTurnsItOff(t *testing.T) {
 	}
 	d := datadir.Path(p)
 	os.MkdirAll(d, 0o755)
-	os.WriteFile(filepath.Join(d, "aside.json"), []byte(`{"review":false,"check":"go test ./..."}`), 0o644)
-	if r := readAsideSettings(p); r.Review == nil || *r.Review || r.Check != "go test ./..." {
+	os.WriteFile(filepath.Join(d, "aside.json"), []byte(`{"review":false,"check":"go test ./...","skills":["x.md"]}`), 0o644)
+	if r := readAsideSettings(p); r.Review == nil || *r.Review || r.Check != "go test ./..." || len(r.Skills) != 1 {
 		t.Fatalf("%+v", r)
 	}
 }
