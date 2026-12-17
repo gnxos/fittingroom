@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 
@@ -57,6 +58,8 @@ func reopened(st reviewState, issues []ReviewIssue) bool {
 
 var reviewMu sync.Mutex
 
+var reAfterShot = regexp.MustCompile(`(?s)(screen: [^;]+\.png);.*`)
+
 func (s *Server) reviewFile() string { return filepath.Join(s.dataDir(), "review.json") }
 
 func (s *Server) loadReview() map[string]reviewState {
@@ -103,7 +106,9 @@ func (s *Server) reviewUnits() []ReviewUnit {
 			if (c.Kind != "fix" && c.Kind != "redesign") || c.Status == "fixed" || c.Status == "done" || c.Status == "struck" || strings.HasPrefix(c.Evidence, "mockup:") {
 				continue
 			}
-			all = append(all, withEvidence{ReviewIssue{ID: c.ID, Kind: c.Kind, Text: c.Text, Status: c.Status}, c.Evidence + " " + c.Check})
+			// once the evidence names its screenshot, what follows only quotes what is on it, maybe another screen's name
+			evidence := reAfterShot.ReplaceAllString(c.Evidence, "$1")
+			all = append(all, withEvidence{ReviewIssue{ID: c.ID, Kind: c.Kind, Text: c.Text, Status: c.Status}, evidence + " " + c.Check})
 		}
 	}
 	mockups := s.listMockups()

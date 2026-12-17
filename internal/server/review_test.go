@@ -66,6 +66,19 @@ func TestReviewListsScreensWithTheirPicturesIssuesAndLooks(t *testing.T) {
 	}
 }
 
+func TestAQuotedFileNameDoesNotMoveAFault(t *testing.T) {
+	s := reviewServer(t)
+	cs, err := s.claimStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cs.Add(claims.Claim{Kind: "fix", Text: "Raw file names are listed", Evidence: "screen: flow-02-tasks-panel-desktop-light.png; 'flow-01-day-view-desktop-light.png'", Confidence: "high", Status: "open"})
+	u := s.reviewUnits()
+	if len(u[0].Issues) != 1 || len(u[1].Issues) != 2 {
+		t.Errorf("the fault belongs only to the screen its evidence names: %+v", u)
+	}
+}
+
 func TestReviewProgressAndNotesAreSaved(t *testing.T) {
 	s := reviewServer(t)
 	body := `{"key":"flow-01-day-view","status":"done","note":"Make the log button the main thing"}`
