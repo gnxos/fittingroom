@@ -76,11 +76,18 @@ func Read(project string) string {
 	return Build(project)
 }
 
-// Write saves a fresh draft. It keeps an existing brief unless force is set.
+// Write saves a fresh draft. A saved brief is kept until the points change; the old one is then
+// moved to brief.old.md, so edited lines are not lost.
 func Write(project string, force bool) (string, error) {
 	p := Path(project)
-	if _, err := os.Stat(p); err == nil && !force {
-		return p, nil
+	if saved, err := os.Stat(p); err == nil && !force {
+		points, perr := os.Stat(filepath.Join(datadir.Path(project), "claims.json"))
+		if perr != nil || !points.ModTime().After(saved.ModTime()) {
+			return p, nil
+		}
+		if err := os.Rename(p, filepath.Join(datadir.Path(project), "brief.old.md")); err != nil {
+			return "", err
+		}
 	}
 	if _, err := datadir.Ensure(project); err != nil {
 		return "", err

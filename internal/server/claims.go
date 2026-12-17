@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/gnxos/fittingroom/internal/brief"
 	"github.com/gnxos/fittingroom/internal/claims"
 )
 
@@ -120,9 +119,4 @@ func (s *Server) updateClaim(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, c)
-}
-
-// brief serves the saved design brief, or a draft when none is saved yet.
-func (s *Server) brief(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"brief": brief.Read(s.Project)})
 }

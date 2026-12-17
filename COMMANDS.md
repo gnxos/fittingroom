@@ -50,9 +50,8 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `--allow CHECKS` | ⬜ |  | Terminal: comma-separated checks to accept. |
 |  |  |  | `--stamp` | ⬜ |  | Terminal: also require the Hallmark stamp in the CSS. |
 | **Retest fixes** |  | `fitting-room recheck` |  | ✅ | **Capture the app** | Adds measured faults as fixes and tests every fix again. |
-| **Design brief** | `/fitting-room:brief` | `fitting-room brief` |  | ✅ | **Write the brief** / **Write it again** | Writes a short brief from your confirmed points and marks. The app shows it. |
-|  |  |  | `what to stress` | ⬜ |  | Slash command: your notes for the brief. |
-|  |  |  | `--force` | ✅ | **Write it again** (asks first) | Terminal: replace a saved brief with a new draft. |
+| **Design brief** | `/fitting-room:brief` | `fitting-room brief` | `what to stress` | ⬜ |  | For Claude; drafted automatically before designing. The slash command writes a tidier one. |
+|  |  |  | `--force` | ⬜ |  | Terminal: replace a saved brief with a new draft. |
 | **Apply to your project** | `/fitting-room:apply` | `fitting-room apply` |  | ✅ | **Apply to my project** | Puts an approved design on its own git branch. |
 |  |  |  | `what to apply` | ✅ | **Apply to my project** | Slash command: a design system or mock-up name. |
 |  |  |  | `start NAME` | ✅ | **Apply to my project** | Terminal: open a branch. The app's apply job does this itself. |

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gnxos/fittingroom/internal/brief"
 	"github.com/gnxos/fittingroom/internal/claims"
 )
 
@@ -140,11 +141,7 @@ func TestRedesignMarksStartOpenAndShowInTheBrief(t *testing.T) {
 	if found.Status != "open" || found.Evidence != "screen: month" {
 		t.Fatalf("a redesign mark starts open with its target: %+v", found)
 	}
-	req := httptest.NewRequest(http.MethodGet, "/api/brief", nil)
-	req.Host = "127.0.0.1:8787"
-	out := httptest.NewRecorder()
-	s.Handler().ServeHTTP(out, req)
-	if !strings.Contains(out.Body.String(), "Make the month readable") {
-		t.Errorf("the brief should list the mark: %s", out.Body.String())
+	if got := brief.Read(s.Project); !strings.Contains(got, "Make the month readable") {
+		t.Errorf("the brief should list the mark: %s", got)
 	}
 }

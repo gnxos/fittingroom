@@ -52,7 +52,7 @@ Rules for part 1:
 # Part 2: system
 
 1. **See the choices.**
-Run `fitting-room design list`. Tell me the systems in one line each. If I named one, use it. If not, pick the one that fits the confirmed design points in `.fitting-room/brief.md` best and say why in one sentence. Do not ask me.
+Run `fitting-room design list`. Tell me the systems in one line each. If I named one, use it. If not, pick the one that fits the confirmed design points best (run `fitting-room brief --project .` and read what it prints) and say why in one sentence. Do not ask me.
 
 2. **Map the app's variables (once).**
 Read my project's CSS. If it keeps its colours, radius and fonts in CSS variables, write `.fitting-room/tokenmap.json` mapping each token to the variable that holds it, for example `{"bg":"--background","text":"--ink","accent":"--brand","radius":"--radius","font-body":"--font"}`. Tokens: bg, surface, text, muted, line, accent, on-accent, radius, border, font-display, font-body. Leave out any token you cannot match. If the project has no variables, skip this; the preview then sets only the page background, text colour and fonts.

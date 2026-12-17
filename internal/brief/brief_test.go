@@ -2,8 +2,10 @@ package brief
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gnxos/fittingroom/internal/claims"
 )
@@ -54,5 +56,27 @@ func TestWriteKeepsAnEditedBriefUnlessForced(t *testing.T) {
 	}
 	if got := Read(p); !strings.Contains(got, "# Design brief") {
 		t.Fatal("Read should return the saved brief")
+	}
+}
+
+func TestWriteRedraftsWhenPointsChange(t *testing.T) {
+	dir := t.TempDir()
+	p, err := Write(dir, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(p, []byte("my lines"), 0o644)
+	points := filepath.Join(filepath.Dir(p), "claims.json")
+	os.WriteFile(points, []byte("[]"), 0o644)
+	later := time.Now().Add(time.Hour)
+	os.Chtimes(points, later, later)
+	if _, err := Write(dir, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := Read(dir); got == "my lines" {
+		t.Fatal("changed points must redraft the brief")
+	}
+	if old, _ := os.ReadFile(filepath.Join(filepath.Dir(p), "brief.old.md")); string(old) != "my lines" {
+		t.Fatalf("the old brief must be kept: %q", old)
 	}
 }
