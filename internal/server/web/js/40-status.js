@@ -3,7 +3,7 @@ let data = {screens: [], facts: [], errors: {}, flow: []};
 let head = "";
 const loadStatus = () => fetch("/api/status").then(r => r.json()).then(s => {
   head = s.commit || "";
-  $("line").textContent = "The server is running on this machine only.";
+  $("line").textContent = "Only this computer can open this board.";
   const missing = s.checks.filter(k => !k.ok), names = s.checks.map(k => k.name);
   const checks = missing.length ? missing.map(k => `${k.name} missing: ${k.fix}`).join("; ") : `${names.slice(0, -1).join(", ")}${names.length > 1 ? " and " : ""}${names.slice(-1)} found`;
   $("info-ver").textContent = `(Fitting Room ${s.version})`;

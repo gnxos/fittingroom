@@ -7,7 +7,7 @@ function drawBell() {
   $("bellN").textContent = shown; $("bellN").hidden = !shown; $("bell").setAttribute("aria-label", `Notifications${shown ? `, ${shown} new` : ""}`);
   $("nlist").innerHTML = ids.length ? ids.map(i => {
     const h = isHushed(i), n = live[i];
-    return `<li class="nrow"><span${h ? ' class="mute"' : ""}><b>${esc(n.title)}</b>${h ? "" : `<br>${esc(n.line)}`}</span>${h || !n.go ? "" : `<button class="b" data-go-n="${i}">${esc(n.label)}</button>`}<button class="b small" data-n="${i}">${h ? "Show" : "Dismiss"}</button></li>`;
+    return `<li class="nrow"><span${h ? ' class="mute"' : ""}><b>${esc(n.title)}</b>${h ? "" : `<br>${esc(n.line).replace(/\/fitting-room:[a-z-]+/g, '<span style="white-space:nowrap">$&</span>')}`}</span>${h || !n.go ? "" : `<button class="b" data-go-n="${i}">${esc(n.label)}</button>`}<button class="b small" data-n="${i}">${h ? "Show" : "Dismiss"}</button></li>`;
   }).join("") : '<li class="mute">Nothing to show.</li>';
   $("nlist").querySelectorAll("[data-n]").forEach(b => { b.onclick = () => { const i = b.dataset.n; isHushed(i) ? undismiss(i) : dismiss(i); }; });
   $("nlist").querySelectorAll("[data-go-n]").forEach(b => { b.onclick = () => live[b.dataset.goN].go(); });
