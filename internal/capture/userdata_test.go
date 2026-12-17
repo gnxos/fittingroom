@@ -90,6 +90,10 @@ func TestASavedCaptureNameIsNotAPhoneNumber(t *testing.T) {
 	if h := ScanText("(2026-12-15, commit 20261216-162410-eb20783)"); len(h) != 0 {
 		t.Errorf("a date and time is not personal data: %+v", h)
 	}
+	// this stamp's digits pass the card check digit
+	if h := ScanText("commit 20261216-200521-5ed30e4"); len(h) != 0 {
+		t.Errorf("a date stamp is not a card number: %+v", h)
+	}
 	if h := ScanText("call 98765432-109876"); len(h) == 0 {
 		t.Error("other long numbers are still caught")
 	}

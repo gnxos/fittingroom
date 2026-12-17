@@ -132,7 +132,8 @@ func ScanText(text string) []Hit {
 			add("email address", maskEmail(e))
 		}
 	}
-	for _, c := range cardRe.FindAllString(text, -1) {
+	// A saved capture's date stamp can pass the card check digit, so it is removed first.
+	for _, c := range cardRe.FindAllString(stampRe.ReplaceAllString(text, " "), -1) {
 		d := digitsOf(c)
 		if len(d) >= 13 && len(d) <= 19 && luhn(d) {
 			cut(c)
