@@ -5,7 +5,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/fitting-room"
 bin="$cache/fitting-room"
 if command -v go >/dev/null 2>&1; then
-  if [ ! -x "$bin" ] || [ -n "$(find "$here" "$here/../aside" \( -name '*.go' -o -name '*.html' -o -name go.mod \) -newer "$bin" 2>/dev/null | head -1)" ]; then
+  if [ ! -x "$bin" ] || [ -n "$(find "$here" "$here/../aside" \( -name '*.go' -o -name '*.html' -o -name go.mod -o -path '*/internal/*.css' -o -path '*/internal/*.js' \) -newer "$bin" 2>/dev/null | head -1)" ]; then
     mkdir -p "$cache"
     (cd "$here" && go build -o "$bin" ./cmd/fitting-room) >&2
   fi

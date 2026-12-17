@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"net"
 	"net/http"
 	"os/exec"
@@ -23,8 +24,36 @@ import (
 	"github.com/gnxos/fittingroom/internal/status"
 )
 
-//go:embed web/index.html
-var indexHTML []byte
+// The page's source is split by area under web/css and web/js; it is served as one page, as if written in one file.
+//
+//go:embed web/index.html web/css web/js
+var pageFiles embed.FS
+
+var indexHTML = assemblePage()
+
+// assemblePage puts the files, in name order, where the page's two markers are.
+func assemblePage() []byte {
+	page, err := pageFiles.ReadFile("web/index.html")
+	if err != nil {
+		panic(err)
+	}
+	for marker, pattern := range map[string]string{"/*@css*/\n": "web/css/*.css", "/*@js*/\n": "web/js/*.js"} {
+		names, err := fs.Glob(pageFiles, pattern)
+		if err != nil || len(names) == 0 || bytes.Count(page, []byte(marker)) != 1 {
+			panic("the board page cannot be put together: " + pattern)
+		}
+		var all []byte
+		for _, name := range names {
+			b, err := pageFiles.ReadFile(name)
+			if err != nil {
+				panic(err)
+			}
+			all = append(all, b...)
+		}
+		page = bytes.Replace(page, []byte(marker), all, 1)
+	}
+	return page
+}
 
 // fonts holds the board's typeface (Atkinson Hyperlegible, SIL Open Font License) so the board needs no network.
 //
