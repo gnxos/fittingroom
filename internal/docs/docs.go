@@ -31,35 +31,46 @@ func section(b *strings.Builder, title string, list []claims.Claim, none string)
 	}
 }
 
-// Build writes the document from the project's points. Only confirmed points are stated as fact.
-func Build(project string) string {
-	var users, feel, fixed, open, marks, built, struck []claims.Claim
-	if cs, err := claims.Open(project); err == nil {
-		for _, c := range cs.List() {
-			switch {
-			case c.Status == "struck":
-				struck = append(struck, c)
-			case c.Kind == "users" && c.Confirmed():
-				users = append(users, c)
-			case c.Kind == "design" && c.Confirmed():
-				feel = append(feel, c)
-			case c.Kind == "fix" && c.Status == "fixed":
-				fixed = append(fixed, c)
-			case c.Kind == "fix" && (c.Status == "open" || c.Status == "queued"):
-				open = append(open, c)
-			case c.Kind == "redesign" && (c.Status == "done" || c.Status == "fixed"):
-				built = append(built, c)
-			case c.Kind == "redesign":
-				marks = append(marks, c)
-			}
+// points is every point sorted once; the report and the brief are both written from it.
+type points struct{ users, feel, assumed, marks, open, fixed, built, struck []claims.Claim }
+
+func gather(project string) (p points) {
+	cs, err := claims.Open(project)
+	if err != nil {
+		return p
+	}
+	for _, c := range cs.List() {
+		switch {
+		case c.Status == "struck":
+			p.struck = append(p.struck, c)
+		case c.Kind == "users" && c.Confirmed():
+			p.users = append(p.users, c)
+		case c.Kind == "design" && c.Confirmed():
+			p.feel = append(p.feel, c)
+		case (c.Kind == "users" || c.Kind == "design") && c.Text != "" && c.Status == "unreviewed":
+			p.assumed = append(p.assumed, c)
+		case c.Kind == "fix" && c.Status == "fixed":
+			p.fixed = append(p.fixed, c)
+		case c.Kind == "fix" && (c.Status == "open" || c.Status == "queued"):
+			p.open = append(p.open, c)
+		case c.Kind == "redesign" && (c.Status == "done" || c.Status == "fixed"):
+			p.built = append(p.built, c)
+		case c.Kind == "redesign":
+			p.marks = append(p.marks, c)
 		}
 	}
+	return p
+}
+
+// Build writes the report from the project's points. Only confirmed points are stated as fact.
+func Build(project string) string {
+	p := gather(project)
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Design record\n\nExported %s with Fitting Room. Dates and commits say when each point was confirmed or last changed; a point that is older than the code may no longer hold.\n", time.Now().Format("2006-01-02"))
-	section(&b, "Faults still open", open, "None.")
-	section(&b, "Marked for redesign", marks, "None.")
-	section(&b, "Who uses the app", users, "No confirmed points yet.")
-	section(&b, "How the design feels and what works", feel, "No confirmed points yet.")
+	section(&b, "Faults still open", p.open, "None.")
+	section(&b, "Marked for redesign", p.marks, "None.")
+	section(&b, "Who uses the app", p.users, "No confirmed points yet.")
+	section(&b, "How the design feels and what works", p.feel, "No confirmed points yet.")
 	if o, err := overview.Load(project); err == nil && o != nil {
 		b.WriteString("\n" + o.Markdown())
 	}
@@ -69,11 +80,11 @@ func Build(project string) string {
 	} else {
 		b.WriteString("_None chosen._\n")
 	}
-	section(&b, "Faults found and fixed", fixed, "None yet.")
-	if len(built) > 0 {
-		section(&b, "Redesigns done", built, "")
+	section(&b, "Faults found and fixed", p.fixed, "None yet.")
+	if len(p.built) > 0 {
+		section(&b, "Redesigns done", p.built, "")
 	}
-	section(&b, "Struck off (no longer true)", struck, "None.")
+	section(&b, "Struck off (no longer true)", p.struck, "None.")
 	b.WriteString("\n## Captures kept\n\n")
 	if names := snapshot.List(project); len(names) > 0 {
 		for i := len(names) - 1; i >= 0; i-- {

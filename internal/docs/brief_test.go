@@ -1,4 +1,4 @@
-package brief
+package docs
 
 import (
 	"os"
@@ -25,7 +25,7 @@ func TestBriefUsesOnlyWhatWasConfirmed(t *testing.T) {
 	add(claims.Claim{Kind: "redesign", Text: "Make the month view readable", Evidence: "screen: month"})
 	add(claims.Claim{Kind: "redesign", Text: "Already redone", Status: "done"})
 	add(claims.Claim{Kind: "fix", Text: "A button is too small"})
-	b := Build(p)
+	b := Brief(p)
 	for section, want := range map[string]string{"Who it is for": "Two parents share the log", "How it should feel": "Warm and calm", "What to change": "Make the month view readable (screen: month)", "Faults to fix first": "A button is too small", "Still assumptions": "Maybe a nanny logs too", "Struck off": "Too busy"} {
 		i := strings.Index(b, "## "+section)
 		if i < 0 || !strings.Contains(b[i:], want) {
@@ -39,29 +39,29 @@ func TestBriefUsesOnlyWhatWasConfirmed(t *testing.T) {
 
 func TestWriteKeepsAnEditedBriefUnlessForced(t *testing.T) {
 	p := t.TempDir()
-	path, err := Write(p, false)
+	path, err := WriteBrief(p, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(path, []byte("my own words"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, _ = Write(p, false)
+	_, _ = WriteBrief(p, false)
 	if got, _ := os.ReadFile(path); string(got) != "my own words" {
 		t.Fatalf("an edited brief was overwritten: %q", got)
 	}
-	_, _ = Write(p, true)
+	_, _ = WriteBrief(p, true)
 	if got, _ := os.ReadFile(path); !strings.Contains(string(got), "# Design brief") {
 		t.Fatal("force should write a fresh draft")
 	}
-	if got := Read(p); !strings.Contains(got, "# Design brief") {
+	if got := ReadBrief(p); !strings.Contains(got, "# Design brief") {
 		t.Fatal("Read should return the saved brief")
 	}
 }
 
 func TestWriteRedraftsWhenPointsChange(t *testing.T) {
 	dir := t.TempDir()
-	p, err := Write(dir, false)
+	p, err := WriteBrief(dir, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,10 +70,10 @@ func TestWriteRedraftsWhenPointsChange(t *testing.T) {
 	os.WriteFile(points, []byte("[]"), 0o644)
 	later := time.Now().Add(time.Hour)
 	os.Chtimes(points, later, later)
-	if _, err := Write(dir, false); err != nil {
+	if _, err := WriteBrief(dir, false); err != nil {
 		t.Fatal(err)
 	}
-	if got := Read(dir); got == "my lines" {
+	if got := ReadBrief(dir); got == "my lines" {
 		t.Fatal("changed points must redraft the brief")
 	}
 	if old, _ := os.ReadFile(filepath.Join(filepath.Dir(p), "brief.old.md")); string(old) != "my lines" {
