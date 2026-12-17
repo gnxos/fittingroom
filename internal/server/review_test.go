@@ -199,3 +199,12 @@ func TestAnAddedScreenKeepsThePicturesAndMarksOfTheOthers(t *testing.T) {
 		t.Fatalf("listed %d times", n)
 	}
 }
+
+func TestOnlyWordingSuggestionsReopenACompletedScreen(t *testing.T) {
+	for text, want := range map[string]bool{"Suggestion: sidebar. Group it": false, "Suggestion: wording. Unclear button": true} {
+		issues := []ReviewIssue{{ID: "a", Kind: "redesign", Text: text, Status: "open"}}
+		if reopened("", issues, true) != want {
+			t.Errorf("%q: want reopened %v", text, want)
+		}
+	}
+}

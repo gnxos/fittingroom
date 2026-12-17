@@ -52,10 +52,11 @@ type reviewState struct {
 
 // reopened says whether there is an open item that was not there when the screen was marked. With faultsOnly,
 // for a completed screen, Claude's own suggestions ("Suggestion: ...") do not count: there is always another idea.
+// Wording suggestions do count: completing a screen is about its look.
 // The picture is not compared: shared parts such as a usage bar change it on every capture.
 func reopened(seen string, issues []ReviewIssue, faultsOnly bool) bool {
 	for _, c := range issues {
-		if faultsOnly && c.Kind != "fix" && strings.HasPrefix(c.Text, "Suggestion:") {
+		if faultsOnly && c.Kind != "fix" && strings.HasPrefix(c.Text, "Suggestion:") && !strings.HasPrefix(c.Text, "Suggestion: wording") {
 			continue
 		}
 		if c.Status == "open" && !strings.Contains(" "+seen+" ", " "+c.ID+" ") {

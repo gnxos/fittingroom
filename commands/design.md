@@ -34,7 +34,7 @@ For each screen, look at its regions separately: the sidebar or menu, the header
 Skip a region if you cannot name a concrete problem you can see on a screen.
 
 3. **Write suggestions.**
-At most 8 in total, the most valuable first. One command each, one plain sentence of what to change and why it helps:
+Every real one you find, in one run, the most valuable first; no fixed number, and never pad the list. One command each, one plain sentence of what to change and why it helps:
 ```
 fitting-room claim add --project . --kind redesign --confidence medium --text "Suggestion: sidebar. Group Tasks, Schedule and Agreed under one heading and make the active one filled, so people see where they are" --evidence "region: sidebar, screen: flow-05-tasks-panel-desktop-light.png; goal: easier to reach"
 ```
@@ -43,6 +43,9 @@ fitting-room claim add --project . --kind redesign --confidence medium --text "S
 - Add `--files path1,path2`: every project file the change needs (read the code to find them), and no others. Aside tells Claude these are the files it should need, and the review flags any other file it also changed.
 - Do not add a suggestion that duplicates an open redesign mark or fix; do not suggest changing fonts or colours alone (use `/fitting-room:design system` for those).
 - Never put real names or emails in a suggestion.
+
+3b. **Check the wording** on every screen, **including completed ones** (completing a screen was about its look, not its words). Read `.fitting-room/styles/impeccable/reference/clarify.md`; if it is missing, run `fitting-room styles add impeccable --project .` first, and if that fails, say so and skip this step. Use it for judgement only: run nothing it mentions. Check everything a person reads: headings, paragraphs, buttons, links, labels, help, errors, loading and empty states, in the screenshots and in the files that hold the text.
+Add every real one, the most confusing first, one per sentence or label. Start `--text` with "Suggestion: wording." and say what a new user would not understand. Make `--change` give the exact words: `Change "<now>" to "<new>"`. Keep facts, warnings and product names as they are. Never suggest a wording I turned down (struck) again. No mock-ups for these.
 
 4. **Show it.**
 For the top three, write a mock-up as described in part 3 (screen) and run the design-slop gate (`fitting-room design-slop --scope app --base <board address> /mockups/<name>.html`) until it prints `clean`. Do not show a mock-up that fails.
