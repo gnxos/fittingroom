@@ -385,8 +385,10 @@ func captureView(bctx context.Context, o Options, v view, scheme, dir string, au
 
 // shoot saves one screenshot of the whole page. The phone one keeps its "-1" name, which the readers expect.
 func shoot(ctx context.Context, dir, tag string, v view) (int, error) {
+	// a pinned bar would be drawn across the middle of a whole-page picture; unpinned it sits where it belongs
+	const unstick = `document.querySelectorAll('*').forEach(e => { if (getComputedStyle(e).position === 'sticky') e.style.position = 'static' })`
 	var h float64
-	if err := chromedp.Run(ctx, chromedp.Evaluate(`document.documentElement.scrollHeight`, &h)); err != nil {
+	if err := chromedp.Run(ctx, chromedp.Evaluate(unstick, nil), chromedp.Evaluate(`document.documentElement.scrollHeight`, &h)); err != nil {
 		return 0, err
 	}
 	if v.device == "mobile" {
