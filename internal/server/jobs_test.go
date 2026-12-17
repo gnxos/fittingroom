@@ -66,7 +66,7 @@ func TestJobsNeedTheTokenAndShowProgress(t *testing.T) {
 	}
 }
 
-func TestSecondJobIsRefusedWhileOneRuns(t *testing.T) {
+func TestASecondJobWaitsAndTheSameOneIsRefused(t *testing.T) {
 	t.Setenv("FAKE_MODE", "sleep")
 	s := &Server{Project: t.TempDir(), Version: "test", port: 8787, token: testToken}
 	s.Jobs = &jobs.Runner{Project: s.Project, Claude: fakeClaude(t)}
@@ -74,8 +74,14 @@ func TestSecondJobIsRefusedWhileOneRuns(t *testing.T) {
 	if rec.Code != 200 {
 		t.Fatal(rec.Body)
 	}
-	if rec2 := post(t, s, "/api/jobs", `{"kind":"read"}`, testToken); rec2.Code != http.StatusConflict {
-		t.Fatalf("want 409, got %d", rec2.Code)
+	if same := post(t, s, "/api/jobs", `{"kind":"recheck"}`, testToken); same.Code != http.StatusConflict {
+		t.Fatalf("want 409, got %d", same.Code)
+	}
+	if other := post(t, s, "/api/jobs", `{"kind":"read"}`, testToken); other.Code != 200 || !strings.Contains(get(t, s, "/api/jobs").Body.String(), `"status":"queued"`) {
+		t.Fatalf("a different job waits: %d %s", other.Code, other.Body)
+	}
+	if c := post(t, s, "/api/jobs/"+s.Jobs.Waiting()[0].ID+"/cancel", `{}`, testToken); c.Code != 200 {
+		t.Fatalf("remove from the line: %d %s", c.Code, c.Body)
 	}
 	id := s.Jobs.Current().ID
 	if c := post(t, s, "/api/jobs/"+id+"/cancel", `{}`, testToken); c.Code != 200 {

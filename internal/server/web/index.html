@@ -683,6 +683,18 @@ loadUsage(); setInterval(loadUsage, 10000);
 
 let lastJob = null, dismissed = "";
 function refreshAll() { loadUsage(); loadStatus(); load(); loadClaims(); loadStyles(); loadOverview(); loadReview(); loadApplied(); loadFresh(); }
+// Jobs show in the bar above the page: the running one, those waiting, and what finished since this page opened.
+const opened = Math.floor(Date.now() / 1000);
+const jobName = x => esc(x.title) + (x.screen ? ` (${esc(x.screen)})` : "");
+function jobRows(d) {
+  const word = {done: "Done", failed: "Did not work", cancelled: "Stopped"};
+  return (d.waiting || []).map(w => `<div class="jobrow">Waiting: ${jobName(w)}<button class="b small" data-unqueue="${esc(w.id)}">Cancel</button></div>`)
+    .concat((d.recent || []).filter(x => word[x.status] && x.ended >= opened && x.id !== d.current.id).slice(0, 3).map(x => `<div class="mute">${word[x.status]}: ${jobName(x)}</div>`)).join("");
+}
+$("work").addEventListener("click", async e => {
+  const b = e.target.closest("[data-unqueue]");
+  if (b) try { await send("/api/jobs/" + b.dataset.unqueue + "/cancel", {}); pollJobs(); } catch (err) { showErr(b, err.message); }
+});
 async function pollJobs() {
   let d; try { d = await (await fetch("/api/jobs")).json(); } catch (e) { return; }
   const j = d.current, box = $("work");
@@ -693,10 +705,13 @@ async function pollJobs() {
   const secs = Math.max(0, Math.round(Date.now() / 1000 - j.started));
   const again = j.status === "done" && j.title === "Capture the app" && j.skipped === true;
   const cost = j.costUsd ? `, about $${j.costUsd.toFixed(2)}` : "";
-  if (j.status === "running") box.innerHTML = `<b>Claude is working: ${esc(j.title)}</b><span class="mute">${esc(j.activity || "")}, ${secs}s</span><button class="b" id="cancel-job">Cancel</button>`;
-  else box.innerHTML = `<b>${j.status === "done" ? "Done" : j.status === "cancelled" ? "Stopped" : "That did not work"}: ${esc(j.title)}</b><span class="mute">${esc(j.status === "failed" ? j.error : (j.summary || "").replace(/[*`]/g, "").slice(0, 240))}${cost}</span>${again ? '<button class="b main" data-job="recapture">Capture anyway</button>' : ""}<button class="b" id="dismiss-job">Dismiss</button>${again ? '<span class="mute">Nothing in the project changed, so no new screenshots were taken.</span>' : ""}`;
+  const more = $("work-more") && $("work-more").open, focused = box.contains(document.activeElement) && document.activeElement.id; // the redraw below would lose both
+  if (j.status === "running") { const rows = jobRows(d); box.innerHTML = `<b>Claude is working: ${esc(j.title)}</b><span class="mute">${secs}s</span>${j.activity ? `<details id="work-more" ${more ? "open" : ""}><summary id="work-sum">Details</summary><code>${esc(j.activity)}</code></details>` : ""}<button class="b" id="cancel-job" style="margin-left:auto">Cancel</button>${rows ? `<div style="flex-basis:100%">${rows}</div>` : ""}`; }
+  else box.innerHTML = `<b>${j.status === "done" ? "Done" : j.status === "cancelled" ? "Stopped" : "That did not work"}: ${esc(j.title)}</b><span class="mute">${esc(j.status === "failed" ? j.error : (j.summary || "").replace(/[*`]/g, "").slice(0, 240))}${cost}</span>${again ? '<button class="b main" data-job="recapture">Capture anyway</button>' : ""}${j.blocked ? '<button class="b" id="with-data">Capture with personal data</button>' : ""}<button class="b" id="dismiss-job">Dismiss</button>${again ? '<span class="mute">Nothing in the project changed, so no new screenshots were taken.</span>' : ""}`;
+  if (focused && $(focused)) $(focused).focus();
   box.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => runJob(b.dataset.job, {}, b); });
   const c =$("cancel-job"); if (c) c.onclick = async () => { try { await send("/api/jobs/" + j.id + "/cancel", {}); pollJobs(); } catch (e) { showErr(c, e.message); } };
+  const w = $("with-data"); if (w) w.onclick = async () => { if (await ask("Capture with personal data?", "The screenshots may show real names, emails or phone numbers. They are saved in .fitting-room on this machine, and Claude reads them.", "Capture")) runJob("capture-data", {confirm: true}, w); };
   const x =$("dismiss-job"); if (x) x.onclick = () => { dismissed = j.id; box.hidden = true; };
 }
 async function runJob(kind, extra, near) { try { await send("/api/jobs", {kind, ...extra}); pollJobs(); } catch (e) { showErr(near, e.message); } }

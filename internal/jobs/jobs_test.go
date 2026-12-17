@@ -69,25 +69,36 @@ func TestJobRunsAndReportsActivityResultAndCost(t *testing.T) {
 	}
 }
 
-func TestOnlyOneJobAtATimeAndCancelStopsIt(t *testing.T) {
+func TestOneJobAtATimeTheOthersWaitTheirTurn(t *testing.T) {
 	claude, _ := fake(t)
 	t.Setenv("FAKE_MODE", "sleep")
 	r := &Runner{Project: t.TempDir(), Claude: claude}
-	j, err := r.Start(Request{Kind: "recheck"})
+	first, err := r.Start(Request{Kind: "read"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := r.Start(Request{Kind: "read"}); err != ErrBusy {
-		t.Fatalf("a second job must be refused, got %v", err)
+		t.Fatalf("the same job twice must be refused, got %v", err)
 	}
-	if err := r.Cancel(j.ID); err != nil {
+	second, err := r.Start(Request{Kind: "suggest"})
+	if err != nil || second.Status != "queued" {
+		t.Fatalf("a different job waits: %+v %v", second, err)
+	}
+	third, _ := r.Start(Request{Kind: "overview"})
+	if err := r.Cancel(third.ID); err != nil || len(r.Waiting()) != 1 {
+		t.Fatalf("a waiting job can be taken out: %v %+v", err, r.Waiting())
+	}
+	if err := r.Cancel(first.ID); err != nil {
 		t.Fatal(err)
 	}
-	wait(t, r, "cancelled")
-	if _, err := r.Start(Request{Kind: "read"}); err != nil {
-		t.Fatalf("a new job must start after a cancel: %v", err)
+	for i := 0; i < 200 && r.Current().Kind != "suggest"; i++ {
+		time.Sleep(25 * time.Millisecond)
+	}
+	if j := r.Current(); j.Kind != "suggest" || j.Status != "running" || len(r.Waiting()) != 0 {
+		t.Fatalf("the waiting job starts when the first ends: %+v", j)
 	}
 	r.Cancel(r.Current().ID)
+	wait(t, r, "cancelled")
 }
 
 func TestFailureIsReported(t *testing.T) {

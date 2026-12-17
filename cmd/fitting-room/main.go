@@ -30,6 +30,7 @@ import (
 	"github.com/gnxos/fittingroom/internal/detect"
 	"github.com/gnxos/fittingroom/internal/doctor"
 	"github.com/gnxos/fittingroom/internal/fresh"
+	"github.com/gnxos/fittingroom/internal/jobs"
 	"github.com/gnxos/fittingroom/internal/readlog"
 	"github.com/gnxos/fittingroom/internal/recheck"
 	"github.com/gnxos/fittingroom/internal/server"
@@ -543,12 +544,14 @@ func main() {
 		res, err := capture.Run(context.Background(), capture.Options{BaseURL: *base, Paths: fs.Args(), Out: out, AllowRemote: *remote, AllowUserData: *userData, Flow: screens})
 		var ude *capture.UserDataError
 		if errors.As(err, &ude) {
+			_ = os.WriteFile(filepath.Join(out, jobs.BlockedFile), []byte(ude.Error()), 0o644)
 			fmt.Fprintln(os.Stderr, "fitting-room: "+ude.Error())
 			os.Exit(3)
 		}
 		if err != nil {
 			fatal(err)
 		}
+		_ = os.Remove(filepath.Join(out, jobs.BlockedFile))
 		fmt.Printf("Captured %d screenshots of %d page(s): %s\n", res.Screens, len(res.Pages), strings.Join(res.Pages, " "))
 		for _, f := range res.Flow {
 			if f.OK {
