@@ -68,6 +68,8 @@ func reopened(seen string, issues []ReviewIssue, faultsOnly bool) bool {
 
 var reviewMu sync.Mutex
 
+var reNamedShot = regexp.MustCompile(`screen: ([^;\s]+\.png)`)
+
 var reAfterShot = regexp.MustCompile(`(?s)(screen: [^;]+\.png);.*`)
 
 func (s *Server) reviewFile() string { return filepath.Join(s.dataDir(), "review.json") }
@@ -128,6 +130,10 @@ func (s *Server) reviewUnits() []ReviewUnit {
 	state := s.loadReview()
 	ov, _ := overview.Load(s.Project)
 	related := func(u ReviewUnit, c ReviewIssue, extra string) bool {
+		if m := reNamedShot.FindStringSubmatch(extra); m != nil { // it names its picture: that screen only, whatever its words say
+			shot, k := screenID(m[1]), screenID(u.Key)
+			return strings.HasPrefix(shot, k+"-desktop") || strings.HasPrefix(shot, k+"-mobile")
+		}
 		hay := strings.ToLower(c.Text + " " + extra)
 		return strings.Contains(hay, strings.ToLower(u.Key)) || (len(u.Name) >= 4 && strings.Contains(hay, strings.ToLower(u.Name))) || (u.Desktop != "" && strings.Contains(hay, strings.ToLower(u.Desktop)))
 	}
@@ -188,7 +194,9 @@ func (s *Server) reviewUnits() []ReviewUnit {
 			if st.Status != "" {
 				u.Status = st.Status
 			}
-			if u.Status == "done" && reopened(st.Seen, u.Issues, false) {
+			if u.Complete { // completed counts as reviewed; reviewed is not completed
+				u.Status = "done"
+			} else if u.Status == "done" && reopened(st.Seen, u.Issues, false) {
 				u.Status = "todo"
 			}
 		}
@@ -232,7 +240,9 @@ func (s *Server) reviewUnits() []ReviewUnit {
 			if st.Status != "" {
 				app.Status = st.Status
 			}
-			if app.Status == "done" && reopened(st.Seen, app.Issues, false) {
+			if app.Complete { // completed counts as reviewed; reviewed is not completed
+				app.Status = "done"
+			} else if app.Status == "done" && reopened(st.Seen, app.Issues, false) {
 				app.Status = "todo"
 			}
 		}

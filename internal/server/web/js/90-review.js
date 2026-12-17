@@ -34,7 +34,7 @@ function loadReview() {
 function drawReview() {
   const list = $("rv-list"), main = $("rv-main");
   drawIdeas(); // the looks under the screen follow the one you are on
-  const pick = $("rv-pick"), state = u => u.complete ? "complete" : u.status === "done" ? "reviewed" : u.status === "changed" ? "changed" : u.issues.length ? u.issues.length + " found" : "";
+  const pick = $("rv-pick"), state = u => u.complete ? "complete" : u.status === "done" ? "reviewed" : u.status === "changed" ? "changed" : u.issues.length ? u.issues.length + " to decide" : "";
   const go = key => { rv.key = key; if (rv.tab === "all") rv.tab = "review"; drawReview(); };
   pick.innerHTML = rv.units.map(u => `<option value="${esc(u.key)}">${esc(u.name)}${state(u) ? ` (${state(u)})` : ""}</option>`).join("");
   pick.value = rv.key; pick.onchange = () => go(pick.value);
@@ -64,7 +64,7 @@ function drawReview() {
         const inside = editing ? `<textarea rows="3" maxlength="600" aria-label="Suggested change">${esc(rv.draft)}</textarea><div class="ends"><button class="b small main" data-act="save-change">Save</button><button class="b small" data-act="cancel-change">Cancel</button></div>`
           : `${open ? '<button class="b small pen" data-act="reword">Edit</button>' : ""}<p>${c.change ? esc(c.change) : "No change written yet."}</p>${c.files ? `<p class="files">Files: ${esc(c.files.split(",").join(", "))}</p>` : ""}`;
         return `<div class="card claim found" data-id="${x.id}">
-          <div>${esc(x.text.replace(/^Suggestion: (.)/, (m, a) => a.toUpperCase()))}<span class="kind">${c.status === "queued" ? `<span class="tag">${noteLabel(c)}</span> ` : ""}<span class="tag">${c.kind === "fix" ? "Fault" : "Suggestion"}</span></span></div>
+          <div>${esc(x.text.replace(/^Suggestion: (wording\.\s*)?(.)/i, (m, w, a) => a.toUpperCase()))}<span class="kind">${c.status === "queued" ? `<span class="tag">${noteLabel(c)}</span> ` : ""}<span class="tag">${c.kind === "fix" ? "Fault" : /^Suggestion: wording/i.test(x.text) ? "Wording" : "Suggestion"}</span></span></div>
           <details class="chg"${(rv.open ||= new Set()).has(x.id) ? " open" : ""}><summary>Suggested change</summary><div class="body">${inside}</div></details>
           ${open ? changeButtons(c).replace('<button class="b" data-act="dismiss">', (talking.has(x.id) ? '<button class="b" data-act="untalk">Back to list</button>' : '<button class="b" data-act="discuss">Discuss</button>') + '<button class="b" data-act="dismiss">') : changeButtons(c)}</div>`;
       };
@@ -73,7 +73,7 @@ function drawReview() {
       const open = rest.filter(x => !talking.has(x.id)), talked = rest.filter(x => talking.has(x.id));
       return open.map(card).join("") + (talked.length ? `<details id="rv-talked"${rv.showTalk ? " open" : ""}><summary>In discussion (${talked.length})</summary>${talked.map(card).join("")}</details>` : "") + (sentList.length ? `<details id="rv-showsent"${shown ? " open" : ""}><summary>Sent to Aside (${sentList.length})</summary>${sentList.map(card).join("")}</details>` : "");
     })() : `<p class="mute">Nothing found on this screen yet.</p>`}
-    <div class="doit" style="justify-content:flex-end"><button class="b${u.status === "done" ? "" : " main"}" id="rv-done">${u.status === "done" ? "Reviewed (undo)" : "Mark reviewed"}</button></div>
+    <div class="doit" style="justify-content:flex-end"${u.complete ? " hidden" : ""}><button class="b${u.status === "done" ? "" : " main"}" id="rv-done">${u.status === "done" ? "Reviewed (undo)" : "Mark reviewed"}</button></div>
     ${u.understood ? `<div class="card"><b>What Claude understood</b>${u.understood.split(/\n+/).filter(l => l && !l.startsWith("# ")).map(l => `<p>${esc(l.replace(/\*\*/g, ""))}</p>`).join("")}</div>` : ""}
     <div class="card"><label for="rv-ask"><b>Ask for a change</b></label><p class="mute">The screenshot goes with it.</p><textarea id="rv-ask">${esc(rv.asks[u.key])}</textarea><div class="doit"><button class="b" id="rv-send">Send to Aside</button>${rv.sent[u.key] ? '<span class="mute" id="rv-sent" role="status">Sent to the Aside queue.</span>' : ""}</div></div>
     <div class="doit sysdone">${u.complete ? `<span class="sysmark" role="img" aria-label="complete"></span><button class="b small" id="rv-complete">Reopen</button>` : `<span class="mute">Happy with the look?</span><button class="b go" id="rv-complete">Mark complete</button>`}</div>

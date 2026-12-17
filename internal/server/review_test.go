@@ -133,8 +133,8 @@ func TestACompletedScreenComesBackOnlyForANewFault(t *testing.T) {
 	post(t, s, "/api/review", `{"key":"flow-01-day-view","status":"done","complete":true}`, testToken)
 	cs, _ := s.claimStore()
 	cs.Add(claims.Claim{Kind: "redesign", Text: "Suggestion: the Day view could be calmer", Evidence: "screen: flow-01-day-view-desktop-light.png"})
-	if u := s.reviewUnits()[0]; u.Key != "flow-01-day-view" || !u.Complete || u.Status != "todo" {
-		t.Fatalf("a new suggestion reopens the review, not the completion: %+v", u)
+	if u := s.reviewUnits()[0]; u.Key != "flow-01-day-view" || !u.Complete || u.Status != "done" {
+		t.Fatalf("a new suggestion reopens neither: a completed screen stays reviewed: %+v", u)
 	}
 	// saving the review alone keeps the completion
 	post(t, s, "/api/review", `{"key":"flow-01-day-view","status":"done"}`, testToken)
