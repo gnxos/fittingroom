@@ -11,7 +11,7 @@ Pass any flags I typed (such as --allow-user-data or --allow-remote) to the tool
 
 Three parts, in this order: **A. Capture** (screenshots and a measured audit), **B. Understand** (what the app does), **C. Read** (who uses it, how it should feel, what is wrong). A capture that stops (app not running, personal data found, an error) stops everything: give me its message and the options, and do not go on to B and C.
 
-Takes screenshots of the user's running app at desktop (1440 wide) and phone (390 wide) sizes, in light and dark, and records an audit of fonts, icons, meta tags, errors and layout. The board shows them in its Screens section.
+Takes screenshots of the user's running app at desktop (1440 wide) and phone (390 wide) sizes, in light and dark, and records an audit of fonts, icons, meta tags, errors and layout. The board shows them in its Design step.
 
 Run `fitting-room ...` from the user's project folder (the plugin's `bin/` is on PATH).
 
@@ -27,7 +27,7 @@ Run `fitting-room ...` from the user's project folder (the plugin's `bin/` is on
    - Add `--allow-user-data` only after the user has said that in so many words, or typed the flag themselves. Never add it on your own.
    - When the flag was used, say so in your reply: that it was used because the user typed it, and that the screenshots may therefore show personal data.
    - The check cannot recognise names or street addresses. Look at the screenshots yourself, and if they show what look like real names or addresses, tell the user before going further.
-4. Run `fitting-room capture --project .`. With no pages given it opens the home page and follows the app's own links (up to eight). If the user named pages, add them: `fitting-room capture --project . /settings /pricing`. It replaces any earlier capture. If it prints `SKIPPED: no file in the project changed since the last capture`, the screenshots are already current: do not capture again, skip step 5, say so in one line, and go on to B. Add `--force` only if I ask for a new capture anyway (for example the app's data changed, which files cannot show). Pages I name are always captured.
+4. Run `fitting-room capture --project .`. With no pages given it opens the home page and follows the app's own links (up to eight). If the user named pages, add them: `fitting-room capture --project . /settings /pricing`. It replaces any earlier capture. If `.fitting-room/flow.json` exists, its screens are captured in the same run. If it prints `SKIPPED: no file in the project changed since the last capture`, the screenshots are already current: do not capture again, skip step 5, say so in one line, and go on to B. Add `--force` only if I ask for a new capture anyway (for example the app's data changed, which files cannot show). Pages I name are always captured.
 5. Screens behind clicks: most apps keep their other views (tabs, a week or month switch, a menu, a settings panel, a dialog) on the same page, so page capture alone misses them. Read the project's code and the captured screenshots, list the views a user reaches by clicking navigation, and write `.fitting-room/flow.json`:
    ```json
    {"screens": [

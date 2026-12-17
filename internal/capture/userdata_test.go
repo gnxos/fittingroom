@@ -85,3 +85,12 @@ func TestUserDataErrorTellsTheUserWhatToDo(t *testing.T) {
 		}
 	}
 }
+
+func TestASavedCaptureNameIsNotAPhoneNumber(t *testing.T) {
+	if h := ScanText("(2026-12-15, commit 20261216-162410-eb20783)"); len(h) != 0 {
+		t.Errorf("a date and time is not personal data: %+v", h)
+	}
+	if h := ScanText("call 98765432-109876"); len(h) == 0 {
+		t.Error("other long numbers are still caught")
+	}
+}

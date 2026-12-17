@@ -120,7 +120,7 @@ func TestDiscoverFindsSameSitePagesFromLinks(t *testing.T) {
 		_, _ = w.Write([]byte(`<!doctype html><title>t</title><nav>
 			<a href="/pricing">Pricing</a> <a href="/settings?tab=1">Settings</a> <a href="/pricing">again</a>
 			<a href="/guide.pdf">pdf</a> <a href="#top">top</a> <a href="mailto:a@b.c">mail</a>
-			<a href="https://other.example/x">elsewhere</a> <a href="/team/">Team</a></nav>`))
+			<a href="https://other.example/x">elsewhere</a> <a href="/team/">Team</a> <a href="/preview.html" target="_blank">preview</a></nav>`))
 	}))
 	defer srv.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
