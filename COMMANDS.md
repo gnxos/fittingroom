@@ -30,7 +30,7 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `system [name]` | ⬜ |  | Slash command: choose, preview and, when you say so, apply a system. |
 |  |  |  | `list` | ✅ |  | Terminal: show the systems and which one is chosen. |
 |  |  |  | `preview NAME --base URL` | ✅ | **Preview** (Design system tab) | Terminal: screenshot your app with that look. Project files stay as they are. Also takes `--flow`, `--allow-user-data`, `--allow-remote`. |
-|  |  |  |  | ✅ | **Browse more themes** (Design system tab) | Board only: Hallmark's themes as pictures, each with **Preview**. |
+|  |  |  |  | ✅ | **Browse more themes** (Design system tab) | Board only: Hallmark's themes as pictures, with search, each with **Preview**; **Close themes** goes back. |
 |  |  |  | `apply NAME` | ✅ | **Apply to my project** (Design system tab) | Terminal: record the choice and print its style tokens. |
 | **Redesign one screen** | `/fitting-room:design screen` |  |  | ✅ | **Redesign** tab, **Redesign this screen** | Builds designs of a screen. On the board you can also mark the part to change, say what you want, and start from a blank page. |
 |  |  |  | `name` | ✅ | Screen dropdown | Which screen. Without it, the first open redesign mark. |
@@ -75,7 +75,7 @@ One table for every feature. A feature's first row explains it; the rows under i
 | **Points and fixes** |  | `fitting-room claim` |  | ✅ |  | What Claude believes about the app's users and design, plus fixes and redesign marks. |
 |  |  |  | `list` | ✅ |  | Show every point and your verdict. |
 |  |  |  | `add` | ✅ | **Add** | Add a point. |
-|  |  |  | `add --id ID` | ✅ | **Keep**; **Keep all N unchecked**; **Edit**; **Wrong**; **Not sure**; **No longer true**; **Still true**; **Reopen** | Update a point. |
+|  |  |  | `add --id ID` | ✅ | **Keep**; **Keep all N unchecked**; **Edit**; **Wrong**; **Not sure**; **No longer true**; **Still true**; **Reopen**; **All still true** | Update a point. |
 |  |  |  | `--kind users\|design\|fix\|redesign` | ⬜ |  | With `add`: type of point. |
 |  |  |  | `--text T` | ✅ | **Add**; **Edit** | With `add`: the point. |
 |  |  |  | `--evidence E` | ⬜ |  | With `add`: what it comes from. |
@@ -96,13 +96,13 @@ One table for every feature. A feature's first row explains it; the rows under i
 | **Put designs away** |  |  |  | ✅ | **Archive**; **Restore** | Hides a design from the list without deleting it. |
 | **Choose a design** |  |  |  | ✅ | **Build this design**; **More like this** | **Build this design** queues it in Aside. **More like this** records the request; `/fitting-room:design screen` then builds the variations. |
 | **Make a suggested change** |  |  |  | ✅ | **Make this change**; **Not wanted**; **Take back** | Queues a suggestion or fault in Aside. Keeping the result there marks it done. |
-| **Aside panel** |  |  |  | ✅ | **Aside**; **Discuss in Aside**; **Add to the queue**; **Send to Aside** | Discuss, queue edits and send them. |
+| **Aside panel** |  |  |  | ✅ | **Aside**; **Open queue**; **Open review**; **Discuss in Aside**; **Add to the queue**; **Send to Aside** | Discuss, queue edits and send them. |
 |  |  |  | review a change | ✅ | **Keep**; **Undo**; **Edit and redo**; **Show changes** | Decide on what Claude changed. Nothing is final until you keep it. |
 |  |  |  | reviewer comments | ✅ | **Fix reviewer comments** | Queues a fix on top of the change you have not kept yet. One undo takes back both. |
 |  |  |  | files that ask first | ✅ | **Allow these edits** | Says yes to code, Markdown or settings files for one note. |
 |  |  |  | past notes | ✅ | **History**; **Queue again**; **Trash** | Everything approved, denied, failed or cancelled. |
-| **Design report** |  |  |  | ✅ | **Design Report**; **Download** | Points, fixes and decisions, downloadable as Markdown. |
+| **Design report** |  |  |  | ✅ | **Design Report**; **Download** | Points, what is still open, then finished work folded; downloadable as Markdown. |
 | **Earlier versions of a screen** |  |  |  | ✅ | **History** (on a screen) | Page through how the screen looked in earlier captures. |
-| **Notifications** |  |  |  | ✅ | the bell | What needs your attention. |
+| **Notifications** |  |  |  | ✅ | the bell | What needs your attention, and the jobs that finished. Queued and rejected changes also show on the page. |
 | **Usage** |  |  |  | ✅ | the bar at the bottom | Calls, turns, time, tokens and estimated cost of board jobs and Aside. |
 | **Cancel a job** |  |  |  | ✅ | **Cancel** | Stops the running Claude job. The running job and the ones waiting are listed in the job bar, each with **Cancel**. |
