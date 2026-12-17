@@ -9,7 +9,16 @@ function showStep(n) {
   if (!$("dock").hidden) syncAside();
   fitViews(); // previews drawn while the step was hidden have no size yet
 }
-document.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => showStep(b.dataset.go); });
+document.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => {
+  if (b.dataset.go === "review" && designData && designData.done) showSub("screens");
+  showStep(b.dataset.go);
+}; });
+// Understand has two parts too: the points to decide, and what Claude says the app does.
+function showPart(name) {
+  document.querySelectorAll("[data-part]").forEach(x => x.setAttribute("aria-current", String(x.dataset.part === name)));
+  $("panel").hidden = name !== "points"; $("overview").hidden = name !== "about";
+}
+document.querySelectorAll("[data-part]").forEach(b => { b.onclick = () => showPart(b.dataset.part); });
 // Design has two parts: one look for the whole app, which comes first, or one screen at a time.
 function showSub(name) {
   document.querySelectorAll("[data-sub]").forEach(x => x.setAttribute("aria-current", String(x.dataset.sub === name)));
@@ -23,7 +32,7 @@ window.addEventListener("hashchange", () => showStep(location.hash.slice(1)));
 
 // Footer: one slim usage line on every step; open it for the run details, usage by kind and the last ten calls.
 function setFoot(on) {
-  $("foot-body").hidden = !on; $("foot-btn").setAttribute("aria-expanded", String(on)); $("foot-arrow").innerHTML = on ? "&#x25BC;" : "&#x25B2;";
+  $("foot-body").hidden = !on; $("foot-btn").setAttribute("aria-expanded", String(on)); $("foot-arrow").innerHTML = on ? "&#x25BE;" : "&#x25B8;";
   document.body.classList.toggle("footopen", on); localStorage.frFoot = on ? "1" : "";
 }
 $("foot-btn").onclick = () => setFoot($("foot-body").hidden);
@@ -58,6 +67,18 @@ $("work").addEventListener("click", async e => {
   const b = e.target.closest("[data-unqueue]");
   if (b) try { await send("/api/jobs/" + b.dataset.unqueue + "/cancel", {}); pollJobs(); } catch (err) { showErr(b, err.message); }
 });
+// The capture box holds the one capture button: none while a capture runs or waits, and the personal-data one
+// after a capture stopped for that, until it is dismissed.
+const captures = ["recheck", "recapture", "capture-data"];
+function drawCapture(d) {
+  const all = [d.current, ...(d.recent || [])].filter(x => x && captures.includes(x.kind));
+  const busy = (d.waiting || []).some(x => captures.includes(x.kind)) || all.some(x => x.status === "running");
+  const stop = all[0], blocked = !busy && stop && stop.blocked && localStorage.frCapDismissed !== stop.id;
+  $("recapture").hidden = busy || blocked; $("capdata").hidden = $("capdismiss").hidden = !blocked;
+  $("recapture").closest(".caprow").classList.toggle("capturing", busy);
+  $("capdismiss").onclick = () => { localStorage.frCapDismissed = stop.id; drawCapture(d); };
+}
+$("capdata").onclick = async () => { if (await ask("Capture with personal data?", "The screenshots may show real names, emails or phone numbers. They are saved in .fitting-room on this machine, and Claude reads them.", "Capture")) runJob("capture-data", {confirm: true}, $("capdata")); };
 async function pollJobs() {
   let d; try { d = await (await fetch("/api/jobs")).json(); } catch (e) { return; }
   const j = d.current, box = $("work");
@@ -67,6 +88,7 @@ async function pollJobs() {
     refreshAll();
   }
   lastJob = j;
+  drawCapture(d);
   const done = (d.recent || []).filter(x => x.status === "done" && x.ended >= opened).map(jobName).join(", ");
   notice("done", null, done ? `<b>Finished:</b> ${done}` : null, "Finished", (d.recent || []).filter(x => x.status === "done" && x.ended >= opened).map(x => x.title).join(", "));
   if (!j || (j.status !== "running" && dismissed === j.id)) { box.hidden = true; return; }
@@ -75,12 +97,11 @@ async function pollJobs() {
   const again = j.status === "done" && j.title === "Capture the app" && j.skipped === true;
   const cost = j.costUsd ? `, about $${j.costUsd.toFixed(2)}` : "";
   const more = $("work-more") && $("work-more").open, focused = box.contains(document.activeElement) && document.activeElement.id; // the redraw below would lose both
-  if (j.status === "running") { const rows = jobRows(d); box.innerHTML = `<b>Claude is working: ${esc(j.title)}</b><span class="mute">${secs}s</span>${j.activity ? `<details id="work-more" ${more ? "open" : ""}><summary id="work-sum">Details</summary><code>${esc(j.activity)}</code></details>` : ""}<button class="b" id="cancel-job" style="margin-left:auto">Cancel</button>${rows ? `<div style="flex-basis:100%">${rows}</div>` : ""}`; }
-  else box.innerHTML = `<b>${j.status === "done" ? "Done" : j.status === "cancelled" ? "Stopped" : "That did not work"}: ${esc(j.title)}</b><span class="mute">${esc(j.status === "failed" ? j.error : (j.summary || "").replace(/[*`]/g, "").slice(0, 240))}${cost}</span>${again ? '<button class="b main" data-job="recapture">Capture anyway</button>' : ""}${j.blocked ? '<button class="b" id="with-data">Capture with personal data</button>' : ""}<button class="b" id="dismiss-job">Dismiss</button>${again ? '<span class="mute">Nothing in the project changed, so no new screenshots were taken.</span>' : ""}`;
+  if (j.status === "running") { const rows = jobRows(d); box.innerHTML = `<b>Claude is working: ${esc(j.title)}</b><span class="mute">${secs}s</span>${j.activity ? `<details id="work-more" ${more ? "open" : ""}><summary id="work-sum">Details</summary><code>${esc(j.activity)}</code></details>` : ""}<button class="b" id="cancel-job" style="margin-left:auto">Cancel</button>${rows ? `<div style="flex-basis:100%;order:2">${rows}</div>` : ""}`; }
+  else box.innerHTML = `<b>${j.status === "done" ? "Done" : j.status === "cancelled" ? "Stopped" : "That did not work"}: ${esc(j.title)}</b><span class="mute">${esc(j.status === "failed" ? j.error : (j.summary || "").replace(/[*`]/g, "").slice(0, 240))}${cost}</span>${again ? '<button class="b main" data-job="recapture">Capture anyway</button>' : ""}<button class="b" id="dismiss-job">Dismiss</button>${again ? '<span class="mute">Nothing in the project changed, so no new screenshots were taken.</span>' : ""}`;
   if (focused && $(focused)) $(focused).focus();
   box.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => runJob(b.dataset.job, {}, b); });
   const c =$("cancel-job"); if (c) c.onclick = async () => { try { await send("/api/jobs/" + j.id + "/cancel", {}); pollJobs(); } catch (e) { showErr(c, e.message); } };
-  const w = $("with-data"); if (w) w.onclick = async () => { if (await ask("Capture with personal data?", "The screenshots may show real names, emails or phone numbers. They are saved in .fitting-room on this machine, and Claude reads them.", "Capture")) runJob("capture-data", {confirm: true}, w); };
   const x =$("dismiss-job"); if (x) x.onclick = () => { dismissed = j.id; box.hidden = true; };
 }
 async function runJob(kind, extra, near) { try { await send("/api/jobs", {kind, ...extra}); pollJobs(); } catch (e) { showErr(near, e.message); } }

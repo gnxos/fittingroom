@@ -54,6 +54,7 @@ function drawn() {
 // Save drawing keeps it as a point for building looks. Discuss and Add to the queue hand the picture (drawn on, if you drew) and your words to Aside instead.
 async function zoomToAside(to) {
   const note = $("z-note").value.trim();
+  if (to === "queue" && !note) { $("z-status").textContent = "Say what should change first."; return; }
   try {
     let images = zoomParts.map(p => shotPath(p.file));
     if (draw2.shapes.length) images = [(await send("/api/annotations", {file: zoomFile, note, png: drawn(), attach: true})).path];
@@ -74,11 +75,12 @@ $("z-save").onclick = async () => {
 // Freshness: say when the app's files changed after the last capture, so the pictures and readings may be old.
 function loadFresh() {
   fetch("/api/fresh").then(r => r.json()).then(d => {
-    const box = $("stale");
-    if (!d.changed) { notice("stale", box, null); return; }
-    const names = d.files.slice(0, 4).join(", ") + (d.total > 4 ? ` and ${d.total - 4} more` : "");
-    notice("stale", box, `<b>Your app changed since the last capture</b> <span class="mute">(${d.total} file${d.total === 1 ? "" : "s"}: ${esc(names)}). The screenshots, readings and overview may be out of date.</span><div class="doit"><button class="b main" data-job="recheck">Capture again</button></div>`, "The app changed since the last capture", "The screenshots and readings may be out of date.", "Go to capture", goCapture);
-    box.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => { dismiss("stale"); runJob(b.dataset.job, {}, b); }; });
+    // said beside the capture button, where it cannot be dismissed; the bell lists it too
+    const names = d.changed ? d.files.slice(0, 4).join(", ") + (d.total > 4 ? ` and ${d.total - 4} more` : "") : "";
+    const text = d.changed ? `<b>Your app changed since the last capture</b> <span class="mute">(${d.total} file${d.total === 1 ? "" : "s"}: ${esc(names)}). The screenshots, readings and overview may be out of date.</span>` : "";
+    $("capstale").hidden = !d.changed; $("capstale").innerHTML = text;
+    if (!d.changed) { notice("stale", null, null); return; }
+    notice("stale", null, text, "The app changed since the last capture", "The screenshots and readings may be out of date.", "Go to capture", goCapture);
   });
 }
 loadFresh(); setInterval(loadFresh, 20000); window.addEventListener("focus", loadFresh);

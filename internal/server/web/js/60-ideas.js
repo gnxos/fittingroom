@@ -1,4 +1,3 @@
-function loadMap() { fetch("/api/map").then(r => r.json()).then(d => { $("map").innerHTML = d.map.length ? d.map.map(m => `<li><b>${esc(m.name)}</b> (${esc(m.devices.join(", "))}): ${esc(m.how)}${m.skipped ? ` <span class="tag low">skipped: ${esc(m.skipped)}</span>` : ""}</li>`).join("") : "<li class='mute'>No click-through screens yet. Capture with a flow to see how each screen is reached.</li>"; }); }
 let ideas = null; // the last flow reviews, mock-ups and screens fetched
 const buildErr = {}; // look name -> why it could not be queued, kept across redraws
 function loadIdeas() {
@@ -17,7 +16,7 @@ function drawIdeas() {
     // A flow review's screens are the mock-ups named <slug>--step-N; they are shown with the review, not as a screen's looks.
     const review = f => {
       const steps = d.mockups.filter(n => n.startsWith(f.slug + "--step-")).sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
-      return `<h3>${esc(f.title)}${f.old ? ` (${esc(f.date)}, written before the current screens)` : ""}</h3>` + (steps.length ? `<div class="mockgrid">${steps.map((n, i) => `<figure class="tile"><figcaption><b>Step ${i + 1}</b>${full(n)}</figcaption>${view(n, `${f.title}, step ${i + 1}`)}</figure>`).join("")}</div>${f.old ? "" : `<div class="doit"><button class="b" data-flow="${esc(f.slug)}">Make this change</button></div>`}` : "") + `<details><summary>Steps, pain points and proposals</summary><pre style="white-space:pre-wrap;font:inherit">${esc(f.text)}</pre></details>`;
+      return `<h2>${esc(f.title)}${f.old ? ` (${esc(f.date)}, written before the current screens)` : ""}</h2>` + (steps.length ? `<div class="mockgrid">${steps.map((n, i) => `<figure class="tile"><figcaption><b>Step ${i + 1}</b>${full(n)}</figcaption>${view(n, `${f.title}, step ${i + 1}`)}</figure>`).join("")}</div>${f.old ? "" : `<div class="doit"><button class="b" data-flow="${esc(f.slug)}">Make this change</button></div>`}` : "") + `<details><summary>Steps, pain points and proposals</summary><pre style="white-space:pre-wrap;font:inherit">${esc(f.text)}</pre></details>`;
     };
     const old = features.filter(f => f.old);
     const flows = (features.length > old.length ? features.filter(f => !f.old).map(review).join("") : old.length ? "<p class='mute'>No current reviews.</p>" : "<p class='mute'>None yet. Ask Claude to run <code>/fitting-room:design feature</code> for a feature you mark.</p>")
@@ -39,7 +38,7 @@ function drawIdeas() {
     const grid = l =>`<div class="mockgrid">` + l.map(n => `<figure class="tile${chosen.has(n) ? " chosen" : ""}"><figcaption><b>${esc(label(n))}</b><button class="b" data-choose="${esc(n)}" ${built.has(n) ? "disabled" : ""}>${built.has(n) ? "Chosen" : "Build this design"}</button>${queued.has(n) ? '<span class="mute" role="status">Queued in Aside: build this design.</span>' : ""}${buildErr[n] ? `<span class="mute" role="alert">${esc(buildErr[n])}</span>` : ""}${pending.has(n) ? `<button class="b" data-apply="${esc(n)}">Apply to my project</button>` : ""}<button class="b" data-more="${esc(n)}">More like this</button><button class="b" data-archive="${esc(n)}">Archive</button>${full(n)}</figcaption>${view(n, "Mock-up " + label(n))}</figure>`).join("") + "</div>";
     const html = (mine.length || other.length ? `<p class="mute">View: <select id="mockview" aria-label="Mock-up view"><option value="desktop"${phone ? "" : " selected"}>Desktop</option><option value="phone"${phone ? " selected" : ""}>Phone</option></select> Pick the one you like, or ask for more like it.</p><p class="mute">Build this design queues the change. You still press Send in Aside.</p>` : "")
       + (mine.length ? grid(mine) : "<p class='mute'>No designs for this screen yet.</p>")
-      + (other.length ? `<h3>Other designs</h3>${grid(other)}` : "")
+      + (other.length ? `<h2>Other designs</h2>${grid(other)}` : "")
       + (put.length ? `<details><summary>Archived (${put.length})</summary><ul class="plain">${put.map(n => `<li class="doit"><b>${esc(label(n))}</b><button class="b small" data-restore="${esc(n)}">Restore</button>${full(n)}</li>`).join("")}</ul></details>` : "");
     $("b-go").disabled = !u;
     const bf = $("build-fold"), bk = rv.key + (mine.length ? "+" : "");

@@ -21,6 +21,8 @@ function drawPick() {
 }
 $("b-what").onchange = $("b-from").onchange = drawPick;
 $("b-clear").onclick = () => { area = null; $("b-said").textContent = ""; drawPick(); };
+// Cancel drops what was typed and marked, and folds the form away.
+$("b-cancel").onclick = () => { $("b-words").value = ""; area = null; $("b-said").textContent = ""; drawPick(); $("build-fold").open = false; $("build-fold").querySelector("summary").focus(); };
 $("b-pick").onpointerdown = e => {
   const r = $("b-pick").getBoundingClientRect(), at = e => [Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100)), Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100))];
   const [x, y] = at(e);
@@ -37,14 +39,6 @@ $("b-go").onclick = async () => {
 loadStyles();
 
 // What this app does: Claude's written overview, shown as purpose, features, flows and what it could not tell.
-// The section starts closed while points wait to be checked and open when none do; what the user chose is remembered.
-let settingFold = false;
-function foldOverview() {
-  const el = $("ov-fold"); if (!el) return;
-  const saved = localStorage.frOverview, want = saved ? saved === "1" : !claims.some(c => (c.kind === "users" || c.kind === "design") && c.status === "unreviewed");
-  if (el.open !== want) { settingFold = true; el.open = want; setTimeout(() => { settingFold = false; }, 0); }
-}
-$("overview").addEventListener("toggle", e => { if (e.target.id === "ov-fold" && !settingFold) localStorage.frOverview = e.target.open ? "1" : "0"; }, true);
 function loadOverview() {
   Promise.all(["/api/overview", "/api/review"].map(p => fetch(p).then(r => r.json()))).then(([d, review]) => {
     const o = d.overview, box = $("overview");
@@ -55,13 +49,11 @@ function loadOverview() {
     if (d.error) { box.innerHTML = `<p class="warn">${esc(d.error)}</p>`; return; }
     if (!o) { box.innerHTML = `<p class="mute">No overview yet. <b>Capture the app</b> makes Claude read your code and screens and write down what the app is for, what it can do, and how people move through it.</p>`; return; }
     const list = a => (a || []).filter(Boolean);
-    box.innerHTML = `<details class="sec" id="ov-fold"><summary><b>What this app does</b></summary><p>${esc(o.purpose || "")}</p>`
+    box.innerHTML = `<p>${esc(o.purpose || "")}</p>`
       + (list(o.users).length ? `<p class="mute"><b>Who uses it:</b> ${list(o.users).map(esc).join("; ")}</p>` : "")
-      + (list(o.features).length ? `<h3>Features</h3><div class="ovgrid">${o.features.map(f => `<div class="card"><b>${esc(f.name)}</b><div>${esc(f.what || "")}</div><div class="chips">${list(f.screens).map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>`).join("")}</div>` : "")
-      + (list(o.flows).length ? `<h3>Flows</h3>${o.flows.map(f => `<div class="card" style="margin-bottom:12px"><b>${esc(f.name)}</b> <span class="mute">${esc(f.goal || "")}</span><ol class="flowrow">${list(f.steps).map(st => `<li><b>${esc(st.screen)}</b>: ${esc(st.action || "")}${picture(st.screen)}</li>`).join("")}</ol>${list(f.suggestions).length ? `<b>Suggestions about the path</b><ul>${list(f.suggestions).map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}</div>`).join("")}` : "")
-      + (list(o.unknown).length ? `<details class="about"><summary>What Claude could not tell (${o.unknown.length})</summary><ul>${o.unknown.map(u => `<li>${esc(u)}</li>`).join("")}</ul></details>` : "")
-      + `</details>`;
-    foldOverview();
+      + (list(o.features).length ? `<h2>Features</h2><div class="ovgrid">${o.features.map(f => `<div class="card"><b>${esc(f.name)}</b><div>${esc(f.what || "")}</div><div class="chips">${list(f.screens).map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>`).join("")}</div>` : "")
+      + (list(o.flows).length ? `<h2>Flows</h2>${o.flows.map(f => `<div class="card" style="margin-bottom:12px"><b>${esc(f.name)}</b> <span class="mute">${esc(f.goal || "")}</span><ol class="flowrow">${list(f.steps).map(st => `<li><b>${esc(st.screen)}</b>: ${esc(st.action || "")}${picture(st.screen)}</li>`).join("")}</ol>${list(f.suggestions).length ? `<b>Suggestions about the path</b><ul>${list(f.suggestions).map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}</div>`).join("")}` : "")
+      + (list(o.unknown).length ? `<details class="about"><summary>What Claude could not tell (${o.unknown.length})</summary><ul>${o.unknown.map(u => `<li>${esc(u)}</li>`).join("")}</ul></details>` : "");
     box.querySelectorAll("[data-shot]").forEach(b => { b.onclick = () => openZoom(b.dataset.shot); });
   });
 }

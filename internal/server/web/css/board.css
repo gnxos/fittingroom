@@ -2,7 +2,7 @@
  * paper: oklch(0.97 0.006 95) · accent: oklch(0.5 0.2 270) · display: Atkinson Hyperlegible · body: Atkinson Hyperlegible · hero: none, app screen · nav: none · footer: none · imagery: the product · signature: the screenshot you can pin
  * axes: paper/atkinson/indigo · posture: app screen · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P3 H3 E3 S4 R3 V3 · weakest: V, the board has no motion or imagery of its own; kept it quiet on purpose */
-:root{--bg:#f6f5f1;--panel:#fdfcf9;--ink:#1b1b1a;--mute:#5d5b55;--line:#dcdad2;--ok:#1e7a46;--no:#a8321f;--accent:#2f4bd8;--field:#8a877d;--paper:#fdfcf8;--scrim:#000a;--font:"Atkinson Hyperlegible",system-ui,sans-serif;--pin:#d33;--on-pin:#fdfcf8}
+:root{--bg:#f6f5f1;--panel:#fdfcf9;--ink:#1b1b1a;--mute:#5d5b55;--line:#dcdad2;--ok:#1e7a46;--no:#a8321f;--accent:#2f4bd8;--field:#8a877d;--paper:#fdfcf8;--scrim:#000a;--font:"Atkinson Hyperlegible",system-ui,sans-serif;--pin:#d33;--on-pin:#fdfcf8;--tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8l4 4 8-9' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E")}
 @media (prefers-color-scheme:dark){:root{--bg:#14140f;--panel:#1d1d17;--ink:#ecebe4;--mute:#a8a69c;--line:#35342b;--ok:#5fcf8e;--no:#ff8a73;--accent:#8ea2ff;--field:#8a877d}}
 *{box-sizing:border-box}
 :root{caret-color:var(--accent);scrollbar-color:var(--field) var(--bg)}
@@ -25,15 +25,20 @@ html,body{overflow-x:clip}
 #rv-list button span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rv-list button span:last-child{white-space:nowrap}
 .stepbox>p.mute,#overview p,#rv-main p{max-width:65ch}
-p,li{text-wrap:pretty}
+#overview>p{text-wrap:balance}
+p,li{text-wrap:pretty}p.mute{text-wrap:balance} /* balance only the short hints: browsers skip it on long blocks */
 .shot{display:block;padding:0;border:1px solid var(--line);background:var(--paper);cursor:zoom-in;max-width:100%;min-width:44px;min-height:44px}
 .shot img{display:block;max-width:100%;max-height:70vh;margin:0 auto}
 .parts{max-height:100dvh;overflow:auto;border:1px solid var(--line);background:var(--paper)}.parts .shot{width:100%;border:0;outline-offset:-2px}.parts .shot img{max-height:none}
 @media(max-width:700px){.steps{margin-top:12px}}
 .plain{list-style:none;padding:0;margin:0}.plain li{padding:4px 0}
-.flowrow{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));padding:0;list-style-position:inside}.flowrow .shot{margin-top:8px}
+.flowrow{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));padding:0;list-style-position:inside}.flowrow .shot{margin-top:8px;width:100%}.flowrow .shot img{width:100%;aspect-ratio:16/10;max-height:none;object-fit:cover;object-position:top}
 #rv-pick{display:none}
-@media(max-width:700px){.rvgrid{grid-template-columns:minmax(0,1fr)}#rv-list{display:none}#rv-pick{display:block;width:100%}#rv-pick:empty{display:none}}
+/* by the board's own width, not the window's: the Aside dock narrows it too */
+#sub-screens{container-type:inline-size}
+@container (max-width:1000px){.rvgrid{grid-template-columns:minmax(0,1fr)}#rv-list{display:none}#rv-pick{display:block;width:100%}#rv-pick:empty{display:none}
+/* one column too: the picture gets the full width, cut after about one screen (scroll or click for the rest), and the suggestions follow */
+#sub-screens .rvsplit>div{flex-basis:100%}.rvsplit>div>.shot[data-shot]:not([data-shot*="-mobile-"]){width:100%;max-height:80dvh;overflow:auto}.rvsplit>div>.shot[data-shot]:not([data-shot*="-mobile-"]) img{width:100%}}
 .rvsplit{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.rvsplit>div{flex:1 1 240px;min-width:0}.rvsplit>div:first-child{flex:2 1 480px}
 .rvsplit .shot:not([data-shot*="-mobile-"]) img{max-height:none} /* the height cap would stop a desktop picture filling its column */
 .work[hidden]{display:none}
@@ -55,8 +60,8 @@ p,li{text-wrap:pretty}
 #cmp-view{width:98vw;max-width:98vw;height:96dvh;max-height:96dvh;overflow:auto}
 @media(max-width:700px){.cmp{grid-template-columns:minmax(0,1fr)}}
 #design p{max-width:80ch}.syshead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}.syshead p{flex:1 1 320px}.syshead .b{margin:16px 0 0 auto}
-#themes{min-height:100dvh}.themehead{display:grid;grid-template-columns:1fr minmax(0,360px) 1fr;align-items:center;gap:12px;padding:8px 0;position:sticky;top:0;z-index:5;background:var(--bg)}.themehead h3{margin:0}.themehead .b{justify-self:end}
-@media(max-width:700px){.themehead{grid-template-columns:1fr auto}.themehead input{grid-row:2;grid-column:1/-1}}
+#themes{min-height:100dvh}.themehead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px) minmax(0,1fr);align-items:center;gap:12px;padding:8px 0;position:sticky;top:0;z-index:5;background:var(--bg)}.themehead h2{margin:0}.themehead .b{justify-self:end}
+@media(max-width:700px){.themehead{grid-template-columns:minmax(0,1fr) auto}.themehead input{grid-row:2;grid-column:1/-1}}
 #theme-view{width:min(1000px,96vw);max-height:92dvh;overflow:auto}
 #b-words{width:100%}
 #build-fold>summary{width:fit-content;padding:8px 16px;margin:0 auto 12px}
@@ -102,7 +107,7 @@ figure button{display:block;width:100%;padding:0;border:0;background:none;cursor
 figure img{display:block;width:100%;height:auto}
 figcaption{padding:8px 12px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);overflow-wrap:anywhere}
 .facts{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
-.flag{display:inline-block;font-size:13px;padding:0 8px;border:1px solid var(--no);border-radius:999px;color:var(--no);margin:2px 4px 2px 0}
+.flag{display:inline-block;font-size:13px;padding:0 8px;border:1px solid var(--no);border-radius:999px;color:var(--no);margin:4px 4px 4px 0}
 dialog{border:0;padding:0;max-width:96vw;max-height:96vh;background:var(--panel);border-radius:8px}
 dialog::backdrop{background:var(--scrim)}
 html:has(dialog[open]){overflow:hidden}dialog,dialog .zmid{overscroll-behavior:contain}
@@ -130,7 +135,9 @@ dialog button{font:inherit;padding:4px 12px;border-radius:6px;border:1px solid v
 .b{min-height:32px;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer}
 .b.keep{color:var(--ok)}.b.wrong{color:var(--no)}.b.main{background:var(--accent);color:var(--bg);border-color:var(--accent)}.b:disabled{background:var(--bg);color:var(--mute);border-color:var(--line);cursor:not-allowed}
 button:active,.b:active{transform:translateY(1px)}
-.points>summary h3{display:inline;margin:0}.points>div{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.points h4{margin:0}
+.points>summary h2,.points>summary h3{display:inline;margin:0}.points .points{margin-left:20px}.points>div{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.points h3{margin:0}
+#panel[hidden]{display:none}
+.bar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:8px 0}.bar i{height:12px;border:1px solid var(--line)}.bar i.on{background:var(--accent)}
 .lnk{font:inherit;background:none;border:0;padding:4px 8px;color:var(--accent);text-decoration:underline;cursor:pointer;box-shadow:none}.b.small{min-height:28px;padding:4px 8px}
 .b:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .claim{margin-bottom:12px}.claim .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13px;color:var(--mute)}
@@ -145,7 +152,7 @@ textarea,input[type=text],input[type=search]{font:inherit;color:var(--ink);backg
 @media (prefers-color-scheme:dark){:root{--bg:#0a0d1a;--panel:#131830;--paper:#0a0d1a;--ink:#e8e6dc;--mute:#9a9894;--line:#e8e6dc;--field:#e8e6dc;--accent:#6b8eff;--dots:#e8e6dc14}}
 body{background-image:radial-gradient(var(--dots) 1px,transparent 1px);background-size:16px 16px}
 h1,h2,h3{font-family:var(--head)}
-h2{font-size:26px}h3{font-size:22px}
+h2{font-size:26px;margin:16px 0 8px}h3{font-size:22px}
 .card,figure,dialog,select,.work,.warn,.empty,.stepbtn,.b,dialog button,textarea,input[type=text],input[type=search],.chip,.tag,.flag{border-radius:0}
 .card,figure,select,textarea,input[type=text],input[type=search],dialog button,.b{border:2px solid var(--ink)}
 .card,figure,dialog{box-shadow:3px 3px 0 0 var(--ink)}
@@ -162,7 +169,7 @@ select{appearance:none;padding-right:32px;background-image:linear-gradient(45deg
 .dd li{padding:8px 12px 8px 4px;cursor:pointer;white-space:nowrap}
 .dd li::before{content:"";display:inline-block;width:1.6em;text-align:center}
 .dd li[aria-selected=true]{background:color-mix(in srgb,var(--accent) 18%,transparent);font-weight:700}
-.dd li[aria-selected=true]::before{content:"\2713"}
+.dd li[aria-selected=true]::before{height:1em;vertical-align:middle;background:currentColor;mask:var(--tick) center/12px no-repeat}
 .dd li:hover,.dd li.cur{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 @font-face{font-family:"VT323";font-weight:400;font-display:swap;src:url(/fonts/vt323-400.woff2) format("woff2")}
 h1{font-size:40px;line-height:1.1}
@@ -204,4 +211,43 @@ a,a:visited{color:var(--accent)}
 #info{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;margin:0;font-size:14px}#info div{display:flex;gap:8px}#info dt{color:var(--mute)}#info dd{margin:0;overflow-wrap:anywhere}
 #foot-kinds,#foot-last{overflow-x:auto}
 .was{font-size:13px;color:var(--mute);margin-top:4px}
+.claim.brief{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;margin-bottom:0;padding:4px 12px}.brief>div:first-child{flex:1;min-width:0}.brief>details[open],.brief>.meta,.brief>.acts{flex-basis:100%}.brief>details>summary{cursor:pointer;padding:4px 0;color:var(--accent)}
+#rv-showsent{margin-bottom:12px}
+/* phone: the working and Aside notices share one box; a screen's picture is full width, cut after about one screen (a tap opens all of it); a notice's words sit above its buttons */
+@media(max-width:700px){#work:not([hidden]):has(+#queuedbar:not([hidden])){margin-bottom:0}#work:not([hidden])+#queuedbar{margin-top:0;border-top:0}#work,#queuedbar{padding:8px 12px;gap:8px}#queuedbar{flex-wrap:nowrap}#queuedtext{flex:1;min-width:0}
+.rvsplit>div>.shot[data-shot]{width:100%;max-height:80dvh;overflow:hidden}.rvsplit>div>.shot[data-shot] img{width:100%;max-height:none}.rvsplit .parts{max-height:80dvh;overflow:hidden}
+.nrow{flex-wrap:wrap}.nrow span{flex-basis:100%}}
 #banners>summary{cursor:pointer}#banners .warn{border:0;padding:8px 0;margin:0}.errline{margin-left:8px}
+/* phone: the usage line keeps calls and cost (the opened panel has the rest), and notices span the screen, not hang left of the bell */
+@media(max-width:700px){#foot-line .chip:not(:first-child,.cost){display:none}.bellwrap{position:static}#notices{left:16px;right:16px;top:auto;min-width:0}}
+/* a fault or suggestion stays short: its suggested change is a box that opens on a click */
+.found .kind{float:right;margin-left:8px;font-size:12px;color:var(--mute)}
+.chg{clear:both;margin-top:8px;font-size:14px}.found>div:first-child{display:flow-root}
+.chg summary{display:flex;align-items:center;width:fit-content;min-height:28px;cursor:pointer;color:var(--mute)}
+.chg summary:hover{color:var(--ink)}
+.chg .body{position:relative;margin-top:4px;padding:8px 12px;border:1px solid var(--mute)}
+.chg p{margin:0;overflow-wrap:anywhere}.chg .pen~p:first-of-type{padding-right:64px}.chg .files{margin-top:8px;font-size:13px;color:var(--mute)}
+.chg textarea{display:block;width:100%;field-sizing:content;font-size:14px}.chg .ends{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.chg .pen{position:absolute;top:4px;right:4px;min-height:26px;padding:0 12px;font-size:13px}
+.found{padding-inline:12px}.found .acts{flex-wrap:nowrap;gap:8px}.found .acts .b{padding:4px;font-size:13px;white-space:nowrap}
+
+.sysmark{display:inline-block;width:18px;height:18px;margin-left:8px;background:var(--ok);vertical-align:middle}
+.sysmark::after{content:"";display:block;height:100%;background:var(--bg);mask:var(--tick) center/12px no-repeat}
+.sysmark[hidden]{display:none}
+.sysdone{margin-top:24px;justify-content:flex-end}
+.b.go{background:var(--ok);color:var(--bg);border-color:var(--ok);box-shadow:2px 2px 0 0 var(--ink)}
+[data-job=suggest][hidden]{display:none}
+.rvtabs.parts-tabs{gap:16px;margin:28px 0 24px}
+#reading>.bar{margin:0 0 16px}#reading>.acts{margin-bottom:20px;gap:16px}#reading>details.points{margin-top:24px}
+.caprow>.doit{margin:8px 0 0;gap:16px}.caprow>#capstale[hidden]+.doit{margin:0}
+.caprow>#capstale:not([hidden])+.doit{margin-top:16px}#capline{font-size:14px}
+/* One arrow for everything that opens, and section folds titled like section headings. */
+summary{list-style:none}summary::-webkit-details-marker{display:none}
+summary::before{content:"\25B8";margin-right:8px}details[open]>summary::before{content:"\25BE"}
+.about>summary,.sec>summary>b{font-family:var(--head);font-size:26px;font-weight:700}
+.caprow [hidden],.warn.caprow.capturing{display:none}
+/* the screen's name and how to reach it, above its tabs */
+#rv-head{margin-bottom:8px}#rv-head h2{margin:0}#rv-head p{margin:0;font-size:13px}
+/* phone, while a job runs: name, seconds and Cancel on the first row; Details and waiting jobs under them */
+@media(max-width:700px){#work:has(#cancel-job):not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto auto}#work #cancel-job{grid-row:1;grid-column:3}#work:has(#cancel-job)>:is(#work-more,div),#work #work-more[open]>*{grid-column:1/-1}#work #work-more[open]{display:block}}
+.warn.caprow{margin-top:20px}

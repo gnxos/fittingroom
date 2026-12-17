@@ -11,7 +11,7 @@ function syncAside() {
 }
 let asideShots = "";
 const shotPath = f => asideShots + "/" + f;
-// toAside opens the panel and fills its chat (to "chat") or its queue note (to "queue") with text and screenshots; you press Ask or Add.
+// toAside opens the panel with text and screenshots: to "chat" fills the question, for you to Ask; to "queue" adds the note.
 function toAside(to, text, images) {
   if (!asideUrl) return false;
   showDock(true);
