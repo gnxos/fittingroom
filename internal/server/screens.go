@@ -169,24 +169,34 @@ type MapEntry struct {
 	Skipped string   `json:"skipped,omitempty"`
 }
 
-// describe turns a screen's page and actions into a sentence, for example
-// "Open the home page, then click Create".
-func describe(sc capture.Screen) string {
-	path := sc.Path
-	if path == "" {
-		path = "/"
+// pageWords names a web path for people who do not read addresses: "/#week" is "the week page".
+func pageWords(path string) string {
+	path, frag, _ := strings.Cut(path, "#")
+	path, _, _ = strings.Cut(path, "?")
+	name := strings.Trim(frag, "/")
+	if name == "" {
+		name = strings.Trim(path, "/")
 	}
-	how := "Open " + path
+	name = name[strings.LastIndex(name, "/")+1:]
+	name = strings.NewReplacer("-", " ", "_", " ").Replace(strings.TrimSuffix(name, ".html"))
+	if name == "" || name == "index" {
+		return "the home page"
+	}
+	return "the " + name + " page"
+}
+
+// describe gives the screen's menu trail ("Open: Design › Screens"), or else turns its page and
+// actions into a sentence, for example "Open the home page, then click Create".
+func describe(sc capture.Screen) string {
+	if sc.Trail != "" {
+		return "Open: " + strings.ReplaceAll(sc.Trail, ">", "›")
+	}
+	how := "Open " + pageWords(sc.Path)
 	for _, a := range sc.Actions {
 		m := actionText.FindStringSubmatch(a)
-		switch {
-		case m == nil:
-		case m[1] == "wait":
-			continue
-		case strings.HasPrefix(a, "click:text="):
+		// a wait is not a step, and a CSS selector means nothing to most people
+		if m != nil && strings.HasPrefix(a, "click:text=") {
 			how += ", then click \u201c" + m[2] + "\u201d"
-		default:
-			how += ", then click a control" // a CSS selector means nothing to most people
 		}
 	}
 	return how
@@ -213,8 +223,4 @@ func (s *Server) screenMap() []MapEntry {
 		out = append(out, MapEntry{Name: sc.Name, How: describe(sc), Devices: d, Skipped: skipped[sc.Name]})
 	}
 	return out
-}
-
-func (s *Server) screenMapAPI(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"map": s.screenMap()})
 }

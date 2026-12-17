@@ -51,10 +51,26 @@ func (s *Server) designInfo(w http.ResponseWriter, _ *http.Request) {
 		}
 		out["suggested"] = map[string]any{"view": sug.View, "picks": picks, "none": sug.None, "stale": sug.Points != design.PointsStamp(s.Project)}
 	}
-	for k, v := range map[string]any{"systems": design.Systems, "chosen": chosen.System, "previews": previews, "themes": themes} {
+	for k, v := range map[string]any{"systems": design.Systems, "chosen": chosen.System, "done": design.Done(s.Project), "previews": previews, "themes": themes} {
 		out[k] = v
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// designDone records that the design system is settled, or that it is open again.
+func (s *Server) designDone(w http.ResponseWriter, r *http.Request) {
+	if !s.writable(w, r) {
+		return
+	}
+	var in struct{ Done bool }
+	if !decode(w, r, &in) {
+		return
+	}
+	if err := design.SetDone(s.Project, in.Done); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"done": in.Done})
 }
 
 var themePicture = regexp.MustCompile(`^[a-z0-9-]+\.jpg$`)

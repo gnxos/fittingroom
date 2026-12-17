@@ -24,6 +24,7 @@ type Screen struct {
 	Path    string   `json:"path"`    // page to load first; "/" when empty
 	Actions []string `json:"actions"` // "click:<css selector>", "click:text=<visible text>", "wait:<ms>"
 	Devices []string `json:"devices"` // "desktop", "mobile"; both when empty
+	Trail   string   `json:"trail"`   // optional: the names a person clicks, "Design > Screens"
 }
 
 // FlowResult says whether one screen was captured on one device.

@@ -31,10 +31,11 @@ Run `fitting-room ...` from the user's project folder (the plugin's `bin/` is on
 5. Screens behind clicks: most apps keep their other views (tabs, a week or month switch, a menu, a settings panel, a dialog) on the same page, so page capture alone misses them. Read the project's code and the captured screenshots, list the views a user reaches by clicking navigation, and write `.fitting-room/flow.json`:
    ```json
    {"screens": [
-     {"name": "Month view", "path": "/", "actions": ["click:#view-month"]},
-     {"name": "Create menu", "path": "/", "actions": ["click:text=Create"], "devices": ["desktop"]}
+     {"name": "Month view", "trail": "Calendar > Month", "path": "/", "actions": ["click:#view-month"]},
+     {"name": "Create menu", "trail": "Calendar > Create", "path": "/", "actions": ["click:text=Create"], "devices": ["desktop"]}
    ]}
    ```
+   Give each screen a `trail`: the names a person clicks to reach it, as written in the app, joined with ` > `. The board shows it under the screen's title.
    Each screen is loaded fresh from `path`, its actions run in order, then it is photographed. Actions are only `click:<css selector>`, `click:text=<visible text>` and `wait:<ms>` (up to 5000), at most 8 per screen, at most 40 screens. Use `devices` when a control exists at one size only (for example a hamburger menu on mobile).
    Then run `fitting-room capture --project . --flow .fitting-room/flow.json` (add the same pages and flags as step 4). Screens are numbered in file order, so put them in the order a user would meet them.
    - Scope is the app's screens and how they connect: pages, tabs, menus, panels, dialogs. Do not capture features working: no typing, no filling forms, no success or error states, no hover or focus states.
@@ -130,7 +131,7 @@ The reading is documentation; the fixes are the work. Run `fitting-room recheck 
 ```
 fitting-room claim add --project . --kind fix --text "The Month view cuts entry names off" --evidence "month screenshot: 'Night stay: took care of t...'"
 ```
-Add `--files path1,path2` (project files, globs allowed) naming every file the fix needs to change, found by reading the code: Aside tells Claude these are the files it should need and flags any other file it changes in the review, so list them all and no more. Add `--check screen:<name>:<device>` or `--check audit:<metric>:<device>` only when one of those can really test it (metrics: noFocus, overflowX, brokenImages, smallTargets, noFavicon, errors, lowContrast, unlabelled, tinyText, headingSkips). Without a check I mark it fixed by hand on the board. Keep each fix to one plain sentence about what is wrong, never a long design opinion. Then load `fitting-room:design-slop` to check the design for faults and a generic, machine-made look (those fixes start with "Looks generic:"), and after it `fitting-room:design`, which adds redesign suggestions for the sidebar, header, panels and pages, with mock-ups gated by the design-slop check.
+Add `--files path1,path2` (project files, globs allowed) naming every file the fix needs to change, found by reading the code: Aside tells Claude these are the files it should need and flags any other file it changes in the review, so list them all and no more. Add `--change "..."` to each: one plain sentence saying what you would do about it, so I can accept or reword it before anything is made. Add `--files path1,path2` when you know them. For an open fix or suggestion that has no change yet, add one with `fitting-room claim add --project . --id ID --change "..."`, and never overwrite one that is there. Add `--check screen:<name>:<device>` or `--check audit:<metric>:<device>` only when one of those can really test it (metrics: noFocus, overflowX, brokenImages, smallTargets, noFavicon, errors, lowContrast, unlabelled, tinyText, headingSkips). Without a check I mark it fixed by hand on the board. Keep each fix to one plain sentence about what is wrong, never a long design opinion. Then load `fitting-room:design-slop` to check the design for faults and a generic, machine-made look (those fixes start with "Looks generic:"), and after it `fitting-room:design`, which adds redesign suggestions for the sidebar, header, panels and pages, with mock-ups gated by the design-slop check.
 
 ### C5b. Suggest looks for this app
 Run `fitting-room design themes --project .`. Its last line says `suggestions: none`, `current` or `out of date`. If `current`, skip this step. If it lists no themes, run `fitting-room styles add hallmark --project .` once, then list again.
