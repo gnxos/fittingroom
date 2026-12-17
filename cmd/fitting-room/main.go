@@ -21,7 +21,6 @@ import (
 	asidequeue "github.com/gnxos/aside/queue"
 	asideserver "github.com/gnxos/aside/server"
 	"github.com/gnxos/fittingroom/internal/apply"
-	"github.com/gnxos/fittingroom/internal/brief"
 	"github.com/gnxos/fittingroom/internal/capture"
 	"github.com/gnxos/fittingroom/internal/claims"
 	"github.com/gnxos/fittingroom/internal/daemon"
@@ -457,11 +456,11 @@ func main() {
 			fmt.Print(docs.Build(abs))
 			return
 		}
-		path, err := brief.Write(abs, *force)
+		path, err := docs.WriteBrief(abs, *force)
 		if err != nil {
 			fatal(err)
 		}
-		fmt.Printf("%s\n\n%s", path, brief.Read(abs))
+		fmt.Printf("%s\n\n%s", path, docs.ReadBrief(abs))
 	case "design-slop":
 		fs := flag.NewFlagSet("design-slop", flag.ExitOnError)
 		base := fs.String("base", "", "address that serves the page, for example the board's address for a mock-up")

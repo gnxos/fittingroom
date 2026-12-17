@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gnxos/fittingroom/internal/brief"
 	"github.com/gnxos/fittingroom/internal/claims"
+	"github.com/gnxos/fittingroom/internal/docs"
 )
 
 const testToken = "tok-123"
@@ -141,7 +141,7 @@ func TestRedesignMarksStartOpenAndShowInTheBrief(t *testing.T) {
 	if found.Status != "open" || found.Evidence != "screen: month" {
 		t.Fatalf("a redesign mark starts open with its target: %+v", found)
 	}
-	if got := brief.Read(s.Project); !strings.Contains(got, "Make the month readable") {
+	if got := docs.ReadBrief(s.Project); !strings.Contains(got, "Make the month readable") {
 		t.Errorf("the brief should list the mark: %s", got)
 	}
 }
