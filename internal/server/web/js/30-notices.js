@@ -21,7 +21,8 @@ function undismiss(id) { delete hushed[id]; localStorage.frDismissed = JSON.stri
 function goTo(step, sel) {
   showStep(step);
   const el = document.querySelector(sel); if (!el) return;
-  if (el.tagName === "DETAILS") el.open = true;
+  if (el.closest("#panel")) showPart("points"); else if (el.closest("#overview")) showPart("about");
+  for (let d = el; d; d = d.parentElement) if (d.tagName === "DETAILS") d.open = true;
   el.scrollIntoView({block: "start"}); (el.querySelector("summary") || el).focus();
 }
 const goCapture = () => goTo("understand", "#recapture");
@@ -32,7 +33,10 @@ function notice(id, box, html, title, line, label, go) {
   if (live[id] && live[id].html === html) return; // nothing new: leave the list alone, so a click on it is not lost to a redraw
   live[id] = {box, html, title, line, label, go};
   if (box) {
-    box.innerHTML = html + '<div class="doit"><button class="b" data-x>Dismiss</button></div>';
+    box.innerHTML = html;
+    // Dismiss sits beside the notice's own button, when it has one
+    let row = box.querySelector(".doit"); if (!row) box.append(row = Object.assign(document.createElement("div"), {className: "doit"}));
+    row.insertAdjacentHTML("beforeend", '<button class="b" data-x>Dismiss</button>');
     box.querySelector("[data-x]").onclick = () => dismiss(id);
     box.hidden = isHushed(id);
   }

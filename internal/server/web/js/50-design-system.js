@@ -1,5 +1,14 @@
 let designData = null, designPick = {sys: "", file: ""}, showPreview = ""; // showPreview: the look a finished preview job made, to bring into view
-function loadDesign() { fetch("/api/design").then(r => r.json()).then(d => { designData = d; renderDesign(); }); }
+function markDone(done) {
+  $("sysdone").hidden = !done;
+  document.querySelector("[data-sub=system]").title = done ? "Design system: complete" : "";
+}
+function loadDesign() {
+  fetch("/api/design").then(r => r.json()).then(d => {
+    const first = !designData; designData = d; markDone(d.done); renderDesign();
+    if (first && d.done) showSub("screens"); // a settled design system needs no visit
+  });
+}
 // A small sample page drawn in the system's own colours, fonts, corners and borders.
 function sysCard(s, d) {
   const style = Object.entries(s.tokens).map(([k, v]) => `--s-${k}:${v}`).join(";"), font = k => s.tokens[k].split(",")[0].replace(/'/g, "");
@@ -12,14 +21,14 @@ function sysCard(s, d) {
 function suggestedCards(d) {
   const s = d.suggested;
   if (!s) return `<p class="mute">Capture the app to get looks suggested for it. Until then, these four are built in.</p><div class="syscards">${d.systems.map(x => sysCard(x, d)).join("")}</div>`;
-  return `${s.stale ? `<p class="mute">Your points changed since this was written. <b>Capture the app</b> looks again.</p>` : ""}${s.view ? `<h3>Your look and your users</h3><p>${esc(s.view)}</p>` : ""}${s.none ? `<p>${esc(s.none)}</p>` : ""}
-  ${s.picks.length ? `<h3>If you would like to try something else</h3><p class="mute">Yours stays as it is unless you apply one.</p><div class="syscards">${s.picks.map(x => sysCard(x, d)).join("")}</div>` : ""}`;
+  return `${s.stale ? `<p class="mute">Your points changed since this was written. <b>Capture the app</b> looks again.</p>` : ""}${s.view ? `<h2>Your look and your users</h2><p>${esc(s.view)}</p>` : ""}${s.none ? `<p>${esc(s.none)}</p>` : ""}
+  ${s.picks.length ? `<h2>If you would like to try something else</h2><p class="mute">Yours stays as it is unless you apply one.</p><div class="syscards">${s.picks.map(x => sysCard(x, d)).join("")}</div>` : ""}`;
 }
 // Hallmark's themes, shown as its own sample pages: a quick look that costs nothing.
 let themesOpen = false, themeQuery = "";
 function themeGallery(d) {
   if (!d.themes.length) return `<p class="mute">More themes appear here once the Hallmark style is installed. It installs the first time you redesign a screen with it.</p>`;
-  return `<div id="themes"><div class="themehead"><h3>More themes</h3><input type="search" id="theme-q" autocomplete="off" aria-label="Search themes" placeholder="Search: data, editorial, dark" value="${esc(themeQuery)}"><button class="b" id="themes-close">Close themes</button></div><p class="mute">Sample pages for made-up products: judge the colour, type and shape, not the layout.</p>
+  return `<div id="themes"><div class="themehead"><h2>More themes</h2><input type="search" id="theme-q" autocomplete="off" aria-label="Search themes" placeholder="Search: data, editorial, dark" value="${esc(themeQuery)}"><button class="b" id="themes-close">Close themes</button></div><p class="mute">Sample pages for made-up products: judge the colour, type and shape, not the layout.</p>
     <div class="syscards">${d.themes.map(t => `<figure class="syscard" data-words="${esc([t.title, t.feel, t.keywords].join(" ").toLowerCase())}">
     <button class="themepic" data-theme="${esc(t.picture)}" data-title="${esc(t.title)}"><img src="/themes/${encodeURIComponent(t.picture)}" alt="${esc(t.title)} sample page" loading="lazy"></button>
     <figcaption><b>${esc(t.title)}</b>${t.name === d.chosen ? " (chosen)" : d.previews[t.name] ? " (previewed)" : ""}<span class="mute">${esc(t.feel)}</span>
@@ -48,7 +57,13 @@ function renderDesign() {
   el.innerHTML = themesOpen && d.themes.length ? themeGallery(d) : `<div class="syshead"><p class="mute">${d.chosen ? `Chosen: <b>${esc(d.chosen)}</b>. ` : ""}One look for the whole app. <b>Preview</b> tries it on your screens and changes none of your files. After a preview you can <b>Apply to my project</b>: it asks first and works on a separate branch, so you can revert.</p>${d.themes.length && !themesOpen ? `<button class="b" id="themes-btn" aria-expanded="false" aria-controls="themes">Browse ${d.themes.length} more themes</button>` : ""}</div>
    ${have.length ? fold("previews", `Your previews (${have.length})`, previewCompare(have, files)) : ""}
    ${fold("sug", "Suggestions for your app", suggestedCards(d))}
-   ${d.themes.length ? "" : themeGallery(d)}`;
+   ${d.themes.length ? "" : themeGallery(d)}
+   <div class="doit sysdone">${d.done ? `<span class="sysmark" role="img" aria-label="complete"></span><button class="b small" id="done-btn">Reopen</button>` : `<span class="mute">Happy with the look?</span><button class="b go" id="done-btn">Mark complete</button>`}</div>`;
+  if ($("done-btn")) $("done-btn").onclick = async () => {
+    try { await send("/api/design/done", {done: !d.done}); } catch (e) { alert(e.message); return; }
+    d.done = !d.done; markDone(d.done); renderDesign();
+    if (d.done) showSub("screens");
+  };
   if (arrived) { showPreview = ""; el.querySelector("[data-fold=previews]").scrollIntoView({block: "start"}); }
 
   el.querySelectorAll("[data-fold]").forEach(x => { x.ontoggle = () => { folds[x.dataset.fold] = x.open; if (x.dataset.fold === "sug") localStorage.frSuggestions = x.open ? "open" : "closed"; }; });
