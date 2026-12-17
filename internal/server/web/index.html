@@ -56,7 +56,7 @@ p,li{text-wrap:pretty}
 .syssample{flex:1;padding:16px;background:var(--s-bg);color:var(--s-text);font-family:var(--s-font-body);border-bottom:2px solid var(--ink)}
 .syssample .st{font:700 26px/1.2 var(--s-font-display)}.syssample p{margin:8px 0 12px}
 .syssample .sbox{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px;background:var(--s-surface);border:var(--s-border) solid var(--s-line);border-radius:var(--s-radius)}
-.syssample small{color:var(--s-muted)}.syssample .sbtn{padding:6px 12px;background:var(--s-accent);color:var(--s-on-accent);border-radius:var(--s-radius);font-weight:700}
+.syssample small{color:var(--s-muted)}.syssample .sbtn{padding:8px 12px;background:var(--s-accent);color:var(--s-on-accent);border-radius:var(--s-radius);font-weight:700}
 .syscard figcaption{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 16px}.syscard figcaption .b{margin-top:8px}.syscard[hidden]{display:none}
 .themepic{padding:0;border:0;border-bottom:2px solid var(--ink);background:none;cursor:pointer}.themepic img{display:block;width:100%;height:220px;object-fit:cover;object-position:top}
 .cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cmp figure{margin:0}.cmp img{display:block;width:100%}#cmp-view .cmp{align-items:start}#cmp-view img{width:100%;height:auto;max-width:none;max-height:none;object-fit:contain}
@@ -68,11 +68,16 @@ p,li{text-wrap:pretty}
 @media(max-width:700px){.themehead{grid-template-columns:1fr auto}.themehead input{grid-row:2;grid-column:1/-1}}
 #theme-view{width:min(1000px,96vw);max-height:92dvh;overflow:auto}
 #b-words{width:100%}
+#build-fold>summary{width:fit-content;padding:8px 16px;margin:0 auto 12px}
+.rvsplit.nopic>div{flex:1 1 100%}
+#design .syscards{margin-bottom:20px}
+/* "Details" stays on the title line; only the command it opens drops to the line below */
+#work-more[open]{display:contents}#work-more[open]::details-content,#work-more[open]>code{flex-basis:100%;order:1;overflow-wrap:anywhere}
 .jobrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
 #b-pick{position:relative;max-width:560px;cursor:crosshair;touch-action:none;user-select:none;margin-bottom:12px}#b-pick img{display:block;width:100%}
 #b-box{position:absolute;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 20%,transparent);pointer-events:none}
-.rvhead{flex-direction:column;align-items:flex-end;gap:4px}.rvhead .mute{text-align:right}
-@media(max-width:700px){.rvhead{align-items:stretch}.rvhead .b{width:100%}}
+.doit.rvhead{margin:0 0 0 auto;justify-content:flex-end}.doit.rvhead[hidden]{display:none}
+@media(max-width:700px){.doit.rvhead{width:100%}.rvhead .b{width:100%}}
 .field{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tile{margin:0;padding:0;background:none;border:0;border-radius:0}.tile figcaption{padding:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .tile figcaption button.b{display:inline-block;width:auto;padding:4px 12px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
@@ -128,7 +133,8 @@ dialog form{padding:8px;text-align:right}
 #zoom .zfoot{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border-top:1px solid var(--line);background:var(--panel)}
 #zoom .zfoot label{position:absolute;width:1px;height:1px;overflow:hidden}
 #zoom .zfoot input{flex:1 1 240px;min-width:0}
-@media(max-width:700px){#zoom .zfoot input{flex-basis:100%}}
+@media(max-width:700px){#zoom .zfoot input{flex-basis:100%}
+#zoom [aria-label="Drawing tools"]{flex-wrap:nowrap;overflow-x:auto;min-width:0;max-width:100%;padding:4px}#zoom [data-tool],#z-undo,#z-clear{flex:none}#zoom-help{display:none}}
 dialog button{font:inherit;padding:4px 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .b{min-height:32px;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer}
 .b.keep{color:var(--ok)}.b.wrong{color:var(--no)}.b.main{background:var(--accent);color:var(--bg);border-color:var(--accent)}.b:disabled{background:var(--bg);color:var(--mute);border-color:var(--line);cursor:not-allowed}
@@ -139,8 +145,8 @@ button:active,.b:active{transform:translateY(1px)}
 .claim{margin-bottom:12px}.claim .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13px;color:var(--mute)}
 .tag{border:1px solid var(--line);border-radius:999px;padding:0 8px}.tag.low{color:var(--no);border-color:var(--no)}.tag.high{color:var(--ok);border-color:var(--ok)}.tag.kept,.tag.edited{color:var(--ok);border-color:var(--ok)}.tag.wrong{color:var(--no);border-color:var(--no)}
 .warn{border:1px solid var(--accent);border-radius:8px;padding:12px 16px;margin-bottom:12px}
-.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.acts input[type=text]{flex:1 1 220px;min-width:0}.acts select{max-width:100%}.claim{overflow-wrap:anywhere}
-textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--field);border-radius:6px;padding:8px}textarea{width:100%;min-height:64px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.acts input[type=text],input[type=search]{flex:1 1 220px;min-width:0}.acts select{max-width:100%}.claim{overflow-wrap:anywhere}
+textarea,input[type=text],input[type=search]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--field);border-radius:6px;padding:8px}textarea{width:100%;min-height:64px}
 .empty{padding:32px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:8px}
 @media(max-width:700px){button,.b,.b.small,select,input,dialog button,summary{min-height:44px}}
 /* Printout look (web-design-systems/designs/printout): dotted paper, 2px ink boxes, hard shadows, square corners. System fonts only: the board allows no outside requests. */
@@ -149,8 +155,8 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
 body{background-image:radial-gradient(var(--dots) 1px,transparent 1px);background-size:16px 16px}
 h1,h2,h3{font-family:var(--head)}
 h2{font-size:26px}h3{font-size:22px}
-.card,figure,dialog,select,.work,.warn,.empty,.stepbtn,.b,dialog button,textarea,input[type=text],.chip,.tag,.flag{border-radius:0}
-.card,figure,select,textarea,input[type=text],dialog button,.b{border:2px solid var(--ink)}
+.card,figure,dialog,select,.work,.warn,.empty,.stepbtn,.b,dialog button,textarea,input[type=text],input[type=search],.chip,.tag,.flag{border-radius:0}
+.card,figure,select,textarea,input[type=text],input[type=search],dialog button,.b{border:2px solid var(--ink)}
 .card,figure,dialog{box-shadow:3px 3px 0 0 var(--ink)}
 .b.main,dialog button.main{box-shadow:2px 2px 0 0 var(--ink)}
 /* a pointed-at button looks like the primary one; touch screens would keep it stuck, so only with a mouse */
@@ -191,7 +197,7 @@ a,a:visited{color:var(--accent)}
 .nrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}.nrow span{flex:1;min-width:0}
 #foot{position:sticky;bottom:0;z-index:30;margin-top:auto;background:var(--bg);border-top:2px solid var(--ink)}
 #foot-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 16px;background:var(--panel);text-align:left;overflow-x:auto;white-space:nowrap}
-#foot-line{display:flex;gap:8px;align-items:center}
+#foot-line{display:flex;flex-wrap:wrap;min-width:0;gap:8px;align-items:center}
 .chip{border:1px solid var(--ink);padding:0 8px;background:var(--bg)}.chip.cost{background:var(--accent);color:var(--paper);border-color:var(--accent);font-weight:700}
 #foot-arrow{margin-left:auto;color:var(--mute)}
 @media(max-width:700px){#foot-btn{min-height:44px}}
@@ -227,7 +233,7 @@ a,a:visited{color:var(--accent)}
         <div class="warn" id="next" hidden></div>
         <div class="warn" id="editedBanner" hidden></div>
       </details>
-      <div class="doit"><button class="b main" data-job="recheck">Capture the app</button><span class="mute" id="capline"></span></div>
+      <div class="doit"><button class="b main" id="recapture" data-job="recheck">Capture the app</button><span class="mute" id="capline"></span></div>
         <h2>Points to check</h2>
         <div id="panel">
           <div id="reading"></div>
@@ -236,22 +242,22 @@ a,a:visited{color:var(--accent)}
         <details class="about" id="brief-box"><summary>Design brief</summary><p class="mute">Drafted from the points you confirmed and the screens you marked. Ask Claude in chat to change any line.</p><p><button class="b" id="brief-go">Write the brief</button></p><pre id="brief" style="white-space:pre-wrap;font:inherit"></pre></details>
       </div>
       <div class="stepbox" data-step="review" hidden>
-        <div class="rvtabs" role="group" aria-label="What to design" style="margin-top:20px;gap:16px"><button class="stepbtn" data-sub="system" aria-current="true">Design system</button><button class="stepbtn" data-sub="screens" aria-current="false">Screens</button></div>
+        <div class="doit" style="margin-top:20px"><div class="rvtabs" role="group" aria-label="What to design" style="margin:0;gap:16px"><button class="stepbtn" data-sub="system" aria-current="true">Design system</button><button class="stepbtn" data-sub="screens" aria-current="false">Screens</button></div>
+          <div class="doit rvhead" id="rvhead" hidden><span class="mute" id="rv-progress"></span><button class="b main" data-job="suggest">Suggest improvements for all screens</button></div></div>
         <details class="about" id="apply-box" hidden open><summary>Changes on a branch</summary><div id="applied"></div></details>
         <div id="sub-system"><div id="design"></div></div>
         <div id="sub-screens" hidden>
-        <div class="doit rvhead"><button class="b main" data-job="suggest">Suggest improvements for all screens</button><span class="mute" id="rv-progress"></span></div>
         <div class="rvgrid"><nav id="rv-list" aria-label="Screens to review"></nav><select id="rv-pick" aria-label="Screens to review"></select><div><div class="rvtabs" id="rv-tabs" role="group" aria-label="Views of this screen"></div><div id="rv-main"></div>
           <div id="rv-looks" hidden>
-          <h3>Redesign this screen</h3>
+          <details id="build-fold" open><summary class="b main">Redesign this screen</summary>
           <div class="card" id="build">
             <div class="field"><label for="b-what">What</label><select id="b-what"><option value="all">The whole screen</option><option value="part">Only a part I mark</option></select>
               <label for="b-from">Start from</label><select id="b-from"><option value="current">The current screen</option><option value="blank">A blank page</option></select></div>
-            <div id="b-part" hidden><p class="mute" id="b-hint">Drag a box on the picture over the part to change. Drag again to redo it.</p><p><button class="b small" id="b-clear" hidden>Clear the box</button></p><div id="b-pick"><img id="b-img" alt="The current screen" draggable="false"><div id="b-box" hidden></div></div></div>
+            <div id="b-part" hidden><p class="mute" id="b-hint">Drag a box on the picture over the part to change. Drag again to redo it.</p><p><button class="b small" id="b-clear" hidden>Clear the box</button></p><div id="b-pick"><img id="b-img" alt="The current screen" draggable="false" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="><div id="b-box" hidden></div></div></div>
             <div class="field"><label for="b-words">What you want</label><textarea id="b-words" rows="3" maxlength="600" placeholder="For example: make the schedule the main thing"></textarea></div>
             <div class="field"><label for="b-style">Style</label><select id="b-style"></select><button class="b main" id="b-go">Redesign this screen</button><span class="mute" id="b-said" role="status"></span></div>
             <p class="mute" id="b-note">Claude designs from your words and drawings. A blank page ignores today's layout and works from what the screen is for. A style that is not installed yet is installed the first time you use it. When you apply a design, Claude edits your files on a new git branch, and you decide whether to merge it.</p>
-          </div>
+          </div></details>
           <div id="mockups"></div></div>
           </div></div>
         <details class="about" id="feat-box" open><summary>Flow reviews</summary><div id="features"></div></details>
@@ -280,8 +286,8 @@ a,a:visited{color:var(--accent)}
 </section>
 <dialog id="ask" aria-labelledby="ask-title"><form method="dialog"><b id="ask-title"></b><p id="ask-text"></p><div class="doit" style="margin:0"><button class="b main" id="ask-ok" value="ok"></button><button class="b" id="ask-cancel" value="cancel">Cancel</button></div></form></dialog>
 <dialog id="hist" aria-label="Earlier look" style="width:96vw;height:96dvh;max-width:96vw;max-height:96dvh;padding:0;flex-direction:column"><div class="zbar"><button class="b" id="hist-prev">Previous</button><button class="b" id="hist-next">Next</button><span id="hist-date" role="status"></span><button class="b" id="hist-close" aria-label="Close" style="margin-left:auto" onclick="$('hist').close()">&#x2715;</button></div><div class="zmid"><img id="hist-img" alt="Earlier look" tabindex="0" role="button" title="Switch between fitted and real size" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=" onclick="$('hist').classList.toggle('actual')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"></div></dialog>
-<dialog id="theme-view" aria-labelledby="theme-name"><form method="dialog" class="doit" style="margin:0 0 8px"><b id="theme-name"></b><button class="b" aria-label="Close" style="margin-left:auto">&#x2715;</button></form><img id="theme-img" alt="" style="display:block;max-width:100%"></dialog>
-<dialog id="cmp-view" aria-labelledby="cmp-title"><form method="dialog" class="doit" style="margin:0 0 8px"><b id="cmp-title"></b><button class="b" aria-label="Close" style="margin-left:auto">&#x2715;</button></form><div class="cmp big"><figure><img id="cmp-now" alt="Current screen"><figcaption>Now</figcaption></figure><figure><img id="cmp-next" alt="Preview"><figcaption id="cmp-next-name"></figcaption></figure></div></dialog>
+<dialog id="theme-view" aria-labelledby="theme-name"><form method="dialog" class="doit" style="margin:0 0 8px"><b id="theme-name"></b><button class="b" aria-label="Close" style="margin-left:auto">&#x2715;</button></form><img id="theme-img" alt="" style="display:block;max-width:100%" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="></dialog>
+<dialog id="cmp-view" aria-labelledby="cmp-title"><form method="dialog" class="doit" style="margin:0 0 8px"><b id="cmp-title"></b><button class="b" aria-label="Close" style="margin-left:auto">&#x2715;</button></form><div class="cmp big"><figure><img id="cmp-now" alt="Current screen" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="><figcaption>Now</figcaption></figure><figure><img id="cmp-next" alt="Preview" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="><figcaption id="cmp-next-name"></figcaption></figure></div></dialog>
 <dialog id="zoom" aria-label="Screenshot"><div class="zbar"><div class="doit" role="toolbar" aria-label="Drawing tools" style="margin:0"><button class="b" data-tool="pin" aria-pressed="true">Pin</button><button class="b" data-tool="pen" aria-pressed="false">Draw</button><button class="b" data-tool="box" aria-pressed="false">Box</button><button class="b" data-tool="arrow" aria-pressed="false">Arrow</button><button class="b" id="z-undo">Undo</button><button class="b" id="z-clear">Clear</button></div><div class="doit" role="toolbar" aria-label="Zoom and close" style="margin:0 0 0 auto"><button class="b" data-zoom="fit" aria-pressed="true">Fit width</button><button class="b" data-zoom="actual" aria-pressed="false">100%</button><button class="b main" id="z-save" hidden>Save drawing</button><button class="b" id="z-close" aria-label="Close">&#x2715;</button></div></div>
 <div class="zmid"><p class="mute" style="margin:0 0 8px" id="zoom-help">Pin: click the screenshot to pin what should change. Or draw on it with the tools.</p>
 <div id="zoom-wrap"><img id="zoom-img" alt="Enlarged screenshot" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="><canvas id="zoom-canvas" style="position:absolute;left:0;top:0;pointer-events:none;touch-action:none"></canvas></div>
@@ -412,7 +418,7 @@ const loadStatus = () => fetch("/api/status").then(r => r.json()).then(s => {
   $("line").textContent = "The server is running on this machine only.";
   const missing = s.checks.filter(k => !k.ok), names = s.checks.map(k => k.name);
   const checks = missing.length ? missing.map(k => `${k.name} missing: ${k.fix}`).join("; ") : `${names.slice(0, -1).join(", ")}${names.length > 1 ? " and " : ""}${names.slice(-1)} found`;
-  $("info-ver").textContent = `· Fitting Room ${s.version}`;
+  $("info-ver").textContent = `(Fitting Room ${s.version})`;
   $("info").innerHTML = `<div><dt>Fitting Room version</dt><dd>${esc(s.version)}</dd></div><div><dt>Branch</dt><dd>${esc(s.branch) || "not a git repository"}</dd></div><div><dt>Project</dt><dd>${esc(s.project)}</dd></div><div><dt>Checks</dt><dd class="${missing.length ? "no" : "ok"}">${esc(checks)}</dd></div>`;
   if (typeof drawReading === "function") drawReading();
 }).catch(() => { $("line").textContent = "Could not reach the server."; });
@@ -593,6 +599,8 @@ function drawIdeas() {
       + (other.length ? `<h3>Other designs</h3>${grid(other)}` : "")
       + (put.length ? `<details><summary>Archived (${put.length})</summary><ul class="plain">${put.map(n => `<li class="doit"><b>${esc(label(n))}</b><button class="b small" data-restore="${esc(n)}">Restore</button>${full(n)}</li>`).join("")}</ul></details>` : "");
     $("b-go").disabled = !u;
+    const bf = $("build-fold"), bk = rv.key + (mine.length ? "+" : "");
+    if (bf.dataset.k !== bk) { bf.dataset.k = bk; bf.open = !mine.length; } // only on a new screen or its first design, so your choice stays
     drawPick();
     const box = $("mockups");
     if (box.html !== html) { // redraw only on a change, so the previews do not reload
@@ -641,7 +649,7 @@ function loadApplied() { fetch("/api/applied").then(r => r.json()).then(d => {
 // One line of counts beside Capture the app: how much was captured, and what changed since the capture before.
 function loadChanged() { Promise.all(["/api/changed", "/api/screens", "/api/fresh"].map(u => fetch(u).then(r => r.json()))).then(([{diff: d}, sc, fr]) => {
   const pics = sc.screens.length, screens = new Set(sc.screens.map(s => s.page)).size;
-  document.querySelector('.doit [data-job="recheck"]').classList.toggle("main", !pics);
+  $("recapture").classList.toggle("main", !pics);
   if (!pics) { $("capline").textContent = ""; return; }
   const t = fr.capturedAt ? new Date(fr.capturedAt * 1000) : null, p = n => String(n).padStart(2, "0");
   const when = t ? `, captured ${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}` : "";
@@ -781,7 +789,7 @@ document.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => showStep
 // Design has two parts: one look for the whole app, which comes first, or one screen at a time.
 function showSub(name) {
   document.querySelectorAll("[data-sub]").forEach(x => x.setAttribute("aria-current", String(x.dataset.sub === name)));
-  $("sub-screens").hidden = name !== "screens"; $("sub-system").hidden = name !== "system";
+  $("sub-screens").hidden = $("rvhead").hidden = name !== "screens"; $("sub-system").hidden = name !== "system";
   if (!$("dock").hidden) syncAside();
   fitViews();
 }
@@ -925,7 +933,7 @@ function loadOverview() {
 loadOverview();
 
 // Review the screens one by one: the picture, what it is for, what was found, your note, and looks for just this screen.
-const rv = {tab: "review", units: [], key: "", view: "desktop", theme: "light", asks: {}, sent: {}, showSent: {}}; // asks: unsent words per screen, kept across redraws; sent: screens whose note just went to Aside
+const rv = {tab: "review", units: [], key: "", view: matchMedia("(max-width:700px)").matches ? "phone" : "desktop", theme: "light", asks: {}, sent: {}, showSent: {}}; // asks: unsent words per screen, kept across redraws; sent: screens whose note just went to Aside
 const stem = f => f.replace(/-\d+(?=\.\w+$)/, ""); // the parts of one long screen share it
 const screenUrl = f => "/screens/" + encodeURIComponent(f);
 const partAt = (parts, y) => parts.find(p => y < p.top + p.h) || parts[parts.length - 1];
@@ -968,7 +976,7 @@ function drawReview() {
   const i = rv.units.findIndex(u => u.key === rv.key), u = rv.units[i], file = rv.view === "phone" && u.phone ? u.phone : u.desktop || u.phone;
   asidePage = u.key; if (!$("dock").hidden) syncAside();
   // every part of this screen for the chosen device and theme; the best single picture when there is none
-  const mine = data.screens.filter(s => s.page === u.key && (rv.view === "all" || s.device === (rv.view === "phone" ? "mobile" : "desktop")) && (rv.theme === "all" || s.theme === rv.theme));
+  const mine = data.screens.filter(s => s.page === u.key && (rv.view === "all" || s.device === (rv.view === "phone" && u.phone ? "mobile" : "desktop")) && (rv.theme === "all" || s.theme === rv.theme));
   const shots = mine.length ? mine.map(s => s.file) : file ? [file] : [];
   const shotLabel = f => { const s = data.screens.find(x => x.file === f); return s ? `${s.device === "mobile" ? "Phone" : "Desktop"}, ${s.theme}` : f; };
   // the parts of one long screen (names ending -1, -2, -3) are one picture
@@ -978,7 +986,8 @@ function drawReview() {
   const any = file || data.screens.some(s => s.page === u.key); // any view or theme; App-wide has none
   const shotButton = f => `<button class="shot" data-shot="${esc(f)}" aria-label="Open ${esc(f)} to draw on it and pin what should change"><img src="/screens/${encodeURIComponent(f)}" alt="Screenshot of ${esc(u.name)}" loading="lazy"></button>`;
   main.innerHTML = `<h3>${esc(u.name)}</h3><p class="mute">${esc(u.how)}</p>${u.status === "changed" ? `<p class="warn">This screen looks different from when you reviewed it. Look at it again, then mark it reviewed.</p>` : ""}
-    <div class="rvsplit"><div><div class="doit"><button class="b" id="rv-prev"${i === 0 ? "disabled" : ""}>Previous</button><span class="mute">Screen ${i + 1} of ${rv.units.length}${any ? ` · ${count} picture${count === 1 ? "" : "s"}` : ""}</span><button class="b" id="rv-next" ${i === rv.units.length - 1 ? "disabled" : ""}>Next</button>${any ? `<label for="rv-view" class="mute">View</label><select id="rv-view"><option value="desktop"${rv.view === "desktop" ? " selected" : ""}>Desktop</option><option value="phone"${rv.view === "phone" ? " selected" : ""}>Phone</option><option value="all"${rv.view === "all" ? " selected" : ""}>All</option></select><span style="white-space:nowrap"><label for="rv-theme" class="mute">Theme</label> <select id="rv-theme"><option value="light"${rv.theme === "light" ? " selected" : ""}>Light</option><option value="dark"${rv.theme === "dark" ? " selected" : ""}>Dark</option><option value="all"${rv.theme === "all" ? " selected" : ""}>All</option></select></span>` : ""}</div>
+    <div class="rvsplit${any ? "" : " nopic"}"><div><div class="doit"><button class="b" id="rv-prev"${i === 0 ? "disabled" : ""}>Previous</button><span class="mute">Screen ${i + 1} of ${rv.units.length}${any ? `, ${count} picture${count === 1 ? "" : "s"}` : ""}</span><button class="b" id="rv-next" ${i === rv.units.length - 1 ? "disabled" : ""}>Next</button>${any ? `<label for="rv-view" class="mute">View</label><select id="rv-view"><option value="desktop"${rv.view === "desktop" ? " selected" : ""}>Desktop</option><option value="phone"${rv.view === "phone" ? " selected" : ""}>Phone</option><option value="all"${rv.view === "all" ? " selected" : ""}>All</option></select><span style="white-space:nowrap"><label for="rv-theme" class="mute">Theme</label> <select id="rv-theme"><option value="light"${rv.theme === "light" ? " selected" : ""}>Light</option><option value="dark"${rv.theme === "dark" ? " selected" : ""}>Dark</option><option value="all"${rv.theme === "all" ? " selected" : ""}>All</option></select></span>` : ""}</div>
+     <div class="doit" style="justify-content:flex-end"><button class="b${u.status === "done" ? "" : " main"}" id="rv-done">${u.status === "done" ? "Reviewed (undo)" : "Mark reviewed"}</button></div>
     ${!any ? "" : shots.length ? Object.values(pictures).map(p => `<p class="mute" style="margin:8px 0 4px;font-size:13px">${esc(shotLabel(p[0]))}</p>` + (p.length > 1 ? `<div class="parts">${p.map(shotButton).join("")}</div>` : shotButton(p[0]))).join("") +`<p class="mute">Click a picture to pin what should change.</p><div id="rv-history" hidden></div>` : `<p class="mute">No picture of this screen.</p>`}</div><div>
     ${u.purpose ? `<div class="card"><b>What this screen is for</b><p>${esc(u.purpose)}</p>${(u.actions || []).length ? `<ul>${u.actions.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}</div>` : ""}
     <h3>Suggestions and faults here</h3>${u.issues.length ? (() => {
@@ -989,7 +998,7 @@ function drawReview() {
     })() : `<p class="mute">Nothing found on this screen yet.</p>`}
     ${u.understood ? `<div class="card"><b>What Claude understood</b>${u.understood.split(/\n+/).filter(l => l && !l.startsWith("# ")).map(l => `<p>${esc(l.replace(/\*\*/g, ""))}</p>`).join("")}</div>` : ""}
     <div class="card"><label for="rv-ask"><b>Ask for a change</b></label><p class="mute">The screenshot goes with it.</p><textarea id="rv-ask">${esc(rv.asks[u.key])}</textarea><div class="doit"><button class="b" id="rv-send">Send to Aside</button>${rv.sent[u.key] ? '<span class="mute" id="rv-sent" role="status">Sent to the Aside queue.</span>' : ""}</div></div>
-    <div class="doit"><button class="b" id="rv-done">${u.status === "done" ? "Reviewed (undo)" : "Mark reviewed"}</button></div></div></div>`;
+    </div></div>`;
   const first = shots.length ? pictures[stem(shots[0])] : [];
   if (shots.length) Promise.all(first.map(f => fetch("/api/history?file=" + encodeURIComponent(f)).then(r => r.json()))).then(hs => {
     const lists = hs.map(h => h.versions || []), all = lists.flat();
@@ -1002,11 +1011,11 @@ function drawReview() {
     const box = $("rv-history");
     if (!box || vs.length < 2 || rv.key !== u.key) return;
     box.hidden = false;
-    box.innerHTML = `<details><summary><b>History (${vs.length})</b></summary><ul class="plain" style="display:flex;gap:12px;margin:0;padding:8px 0;overflow-x:auto;max-width:960px;scroll-snap-type:x mandatory">${vs.map((v, k) => `<li style="list-style:none;margin:0;flex:0 0 150px;scroll-snap-align:start"><button type="button" data-k="${k}" class="shot" aria-label="Open the look from ${esc(v.label)} large"><img src="${v.urls[0]}" alt="" loading="lazy" style="display:block;width:150px;height:191px;object-fit:cover;object-position:top"></button><span class="mute" style="font-size:13px">${esc(v.label)}${v.now ? " · now" : ""}</span></li>`).join("")}</ul>${u.key === "flow-02-screens" ? `<a class="b" style="line-height:32px" id="old-link" href="#old-reviews"${ideas && ideas.features.some(f => f.old) ? "" : " hidden"}>Earlier reviews</a>` : ""}</details>`;
+    box.innerHTML = `<details><summary><b>History (${vs.length})</b></summary><ul class="plain" style="display:flex;gap:12px;margin:0;padding:8px 0;overflow-x:auto;max-width:960px;scroll-snap-type:x mandatory">${vs.map((v, k) => `<li style="list-style:none;margin:0;flex:0 0 150px;scroll-snap-align:start"><button type="button" data-k="${k}" class="shot" aria-label="Open the look from ${esc(v.label)} large"><img src="${v.urls[0]}" alt="" loading="lazy" style="display:block;width:150px;height:191px;object-fit:cover;object-position:top"></button><span class="mute" style="font-size:13px">${esc(v.label)}${v.now ? " (now)" : ""}</span></li>`).join("")}</ul>${u.key === "flow-02-screens" ? `<a class="b" style="line-height:32px" id="old-link" href="#old-reviews"${ideas && ideas.features.some(f => f.old) ? "" : " hidden"}>Earlier reviews</a>` : ""}</details>`;
     if ($("old-link")) $("old-link").onclick = e => { e.preventDefault(); const fold = $("old-reviews"); $("feat-box").open = fold.open = true; fold.scrollIntoView(); fold.firstElementChild.focus(); }; // the address hash holds the step, so it is left alone
     box.firstElementChild.ontoggle = e => { const ul = e.target.querySelector("ul"); if (e.target.open) ul.scrollLeft = ul.scrollWidth; }; // the latest look is last; scroll back one by one
     let at = 0;
-    const show = k => { at = k; const v = vs[k]; tall(v.urls).catch(() => ({url: v.urls[0]})).then(t => { if (at === k) $("hist-img").src = t.url; }); $("hist-img").alt = "Look from " + v.label; $("hist").classList.toggle("actual", v.urls.length > 1);$("hist-date").textContent = `${v.label}${v.now && v.label !== "now" ? " · now" : ""} (${k + 1} of ${vs.length})`; $("hist-prev").disabled = k === 0; $("hist-next").disabled = k === vs.length - 1; };
+    const show = k => { at = k; const v = vs[k]; tall(v.urls).catch(() => ({url: v.urls[0]})).then(t => { if (at === k) $("hist-img").src = t.url; }); $("hist-img").alt = "Look from " + v.label; $("hist").classList.toggle("actual", v.urls.length > 1);$("hist-date").textContent = `${v.label}${v.now && v.label !== "now" ? ", now" : ""} (${k + 1} of ${vs.length})`; $("hist-prev").disabled = k === 0; $("hist-next").disabled = k === vs.length - 1; };
     box.querySelectorAll("[data-k]").forEach(b => { b.onclick = () => { show(+b.dataset.k); $("hist").showModal(); }; });
     $("hist-prev").onclick = () => { if (at > 0) show(at - 1); };
     $("hist-next").onclick = () => { if (at < vs.length - 1) show(at + 1); };
