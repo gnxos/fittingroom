@@ -28,6 +28,7 @@ import (
 	"github.com/gnxos/fittingroom/internal/datadir"
 	"github.com/gnxos/fittingroom/internal/design"
 	"github.com/gnxos/fittingroom/internal/detect"
+	"github.com/gnxos/fittingroom/internal/docs"
 	"github.com/gnxos/fittingroom/internal/doctor"
 	"github.com/gnxos/fittingroom/internal/fresh"
 	"github.com/gnxos/fittingroom/internal/jobs"
@@ -54,7 +55,8 @@ const usage = `fitting-room ` + version + `
   design  list | themes | suggest FILE | preview NAME --base URL | apply NAME   choose a design system and see it on your own site
   readlog add|list|pending                         what was read on each screen; pending = new or changed screens only
   changed [--project DIR]                          which screens changed since the last capture (kept as dated snapshots, last 5)
-  brief   [--project DIR] [--force]                draft the design brief from the confirmed points (kept if already saved)
+  brief   [--project DIR] [--force] [--report]     draft the design brief from the confirmed points (kept if already saved);
+                                                   --report prints the Design Report for people instead
   design-slop --base URL /page ...                 check a proposed page for a generic look and accessibility faults (exit 1 if any)
   recheck [--project DIR]                          add the faults the capture measured as fixes, then test every fix again
   claim   add|list|rm [--project DIR] ...          what Claude believes about the app's users and design
@@ -445,10 +447,15 @@ func main() {
 		fs := flag.NewFlagSet("brief", flag.ExitOnError)
 		project := fs.String("project", ".", "project directory")
 		force := fs.Bool("force", false, "replace the saved brief with a fresh draft")
+		report := fs.Bool("report", false, "print the Design Report instead")
 		_ = fs.Parse(os.Args[2:])
 		abs, err := filepath.Abs(*project)
 		if err != nil {
 			fatal(err)
+		}
+		if *report {
+			fmt.Print(docs.Build(abs))
+			return
 		}
 		path, err := brief.Write(abs, *force)
 		if err != nil {

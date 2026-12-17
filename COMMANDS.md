@@ -100,7 +100,7 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | reviewer comments | ✅ | **Fix reviewer comments** | Queues a fix on top of the change you have not kept yet. One undo takes back both. |
 |  |  |  | files that ask first | ✅ | **Allow these edits** | Says yes to code, Markdown or settings files for one note. |
 |  |  |  | past notes | ✅ | **History**; **Queue again**; **Trash** | Everything approved, denied, failed or cancelled. |
-| **Design report** |  |  |  | ✅ | **Design Report**; **Download** | Points, what is still open, then finished work folded; downloadable as Markdown. |
+| **Design report** |  | `fitting-room brief --report` |  | ✅ | **Design Report**; **Download** | Points, what is still open, then finished work folded; downloadable as Markdown. |
 | **Earlier versions of a screen** |  |  |  | ✅ | **History** (on a screen) | Page through how the screen looked in earlier captures. |
 | **Notifications** |  |  |  | ✅ | the bell | What needs your attention, and the jobs that finished. Queued and rejected changes also show on the page. |
 | **Usage** |  |  |  | ✅ | the bar at the bottom | Calls, turns, time, tokens and estimated cost of board jobs and Aside. |
