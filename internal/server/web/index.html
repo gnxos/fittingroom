@@ -146,10 +146,14 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);bor
 @media (prefers-color-scheme:dark){:root{--bg:#0a0d1a;--panel:#131830;--paper:#0a0d1a;--ink:#e8e6dc;--mute:#9a9894;--line:#e8e6dc;--field:#e8e6dc;--accent:#6b8eff;--dots:#e8e6dc14}}
 body{background-image:radial-gradient(var(--dots) 1px,transparent 1px);background-size:16px 16px}
 h1,h2,h3{font-family:var(--head)}
+h2{font-size:26px}h3{font-size:22px}
 .card,figure,dialog,select,.work,.warn,.empty,.stepbtn,.b,dialog button,textarea,input[type=text],.chip,.tag,.flag{border-radius:0}
 .card,figure,select,textarea,input[type=text],dialog button,.b{border:2px solid var(--ink)}
 .card,figure,dialog{box-shadow:3px 3px 0 0 var(--ink)}
-.b,dialog button{box-shadow:2px 2px 0 0 var(--ink)}
+.b.main,dialog button.main{box-shadow:2px 2px 0 0 var(--ink)}
+/* a pointed-at button looks like the primary one; touch screens would keep it stuck, so only with a mouse */
+@media(hover:hover){.b:hover:not(:disabled):not(#foot-btn),dialog button:hover:not(:disabled){background:var(--accent);color:var(--bg);border-color:var(--accent);box-shadow:2px 2px 0 0 var(--ink)}
+#rv-list button:hover span{color:inherit}.b.main:hover:not(:disabled){filter:brightness(1.12)}.b:active:hover{box-shadow:none}}
 button:active,.b:active{transform:translate(2px,2px);box-shadow:none}
 .stepbtn[aria-current=true]{border:2px solid var(--ink);box-shadow:2px 2px 0 0 var(--ink)}
 #panel{padding-right:8px}
@@ -538,7 +542,7 @@ function drawIdeas() {
     // A flow review's screens are the mock-ups named <slug>--step-N; they are shown with the review, not as a screen's looks.
     const review = f => {
       const steps = d.mockups.filter(n => n.startsWith(f.slug + "--step-")).sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
-      return `<h3>${esc(f.title)}${f.old ? ` (${esc(f.date)}, written before the current screens)` : ""}</h3>` + (steps.length ? `<div class="mockgrid">${steps.map((n, i) => `<figure class="tile"><figcaption><b>Step ${i + 1}</b>${full(n)}</figcaption>${view(n, `${f.title}, step ${i + 1}`)}</figure>`).join("")}</div>${f.old ? "" : `<div class="doit"><button class="b main" data-flow="${esc(f.slug)}">Make this change</button></div>`}` : "") + `<details><summary>Steps, pain points and proposals</summary><pre style="white-space:pre-wrap;font:inherit">${esc(f.text)}</pre></details>`;
+      return `<h3>${esc(f.title)}${f.old ? ` (${esc(f.date)}, written before the current screens)` : ""}</h3>` + (steps.length ? `<div class="mockgrid">${steps.map((n, i) => `<figure class="tile"><figcaption><b>Step ${i + 1}</b>${full(n)}</figcaption>${view(n, `${f.title}, step ${i + 1}`)}</figure>`).join("")}</div>${f.old ? "" : `<div class="doit"><button class="b" data-flow="${esc(f.slug)}">Make this change</button></div>`}` : "") + `<details><summary>Steps, pain points and proposals</summary><pre style="white-space:pre-wrap;font:inherit">${esc(f.text)}</pre></details>`;
     };
     const old = features.filter(f => f.old);
     const flows = (features.length > old.length ? features.filter(f => !f.old).map(review).join("") : old.length ? "<p class='mute'>No current reviews.</p>" : "<p class='mute'>None yet. Ask Claude to run <code>/fitting-room:design feature</code> for a feature you mark.</p>")
@@ -611,6 +615,7 @@ function loadApplied() { fetch("/api/applied").then(r => r.json()).then(d => {
 // One line of counts beside Capture the app: how much was captured, and what changed since the capture before.
 function loadChanged() { Promise.all(["/api/changed", "/api/screens", "/api/fresh"].map(u => fetch(u).then(r => r.json()))).then(([{diff: d}, sc, fr]) => {
   const pics = sc.screens.length, screens = new Set(sc.screens.map(s => s.page)).size;
+  document.querySelector('.doit [data-job="recheck"]').classList.toggle("main", !pics);
   if (!pics) { $("capline").textContent = ""; return; }
   const t = fr.capturedAt ? new Date(fr.capturedAt * 1000) : null, p = n => String(n).padStart(2, "0");
   const when = t ? `, captured ${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}` : "";
@@ -648,7 +653,7 @@ const noteLabel = c => ({queued: "queued, press Send in Aside", later: "parked i
 function changeButtons(c) {
   if (c.status === "done" || c.status === "fixed") return '<div class="acts"><button class="b" data-act="open">Reopen</button><button class="b" data-act="dismiss">Remove</button></div>';
   if (c.status === "queued") return '<div class="acts"><button class="b" data-act="openaside">Open Aside</button><button class="b" data-act="open">Take back</button></div>';
-  return '<div class="acts"><button class="b main" data-act="make">Make this change</button><button class="b" data-act="dismiss">Not wanted</button></div>';
+  return '<div class="acts"><button class="b" data-act="make">Make this change</button><button class="b" data-act="dismiss">Not wanted</button></div>';
 }
 function claimCard(c) {
   if (editing === c.id) return `<div class="card claim" data-id="${c.id}"><textarea id="edit-text" aria-label="Edit this point">${esc(draft)}</textarea>
@@ -661,7 +666,7 @@ function claimCard(c) {
     ${c.evidence && done ? `<details class="ev" data-ev="${c.id}" ${openEvidence.has(c.id) ? "open" : ""}><summary>Evidence</summary>${esc(c.evidence)}</details>` : ""}
     ${c.question ? `<div class="meta"><b>Claude asks:</b> ${esc(c.question)}</div><div class="acts"><input type="text" size="40" data-answer aria-label="Your answer" value="${esc(c.answer)}" placeholder="Your answer"><button class="b" data-act="answer">Send answer</button></div>` : ""}
     ${done || c.status === "struck" || c.status === "wrong" ? `<div class="acts">${stale ? '<button class="b small" data-act="kept">Still true</button>' : ""}${done ? '<button class="b small" data-act="edit">Edit</button>' : ""}<button class="b small" data-act="unreviewed">Reopen</button>${done ? '<button class="b small" data-act="struck" title="Keep it on record, but mark it as out of date">No longer true</button>' : ""}</div>`
-    : `<div class="acts"><button class="b main" data-act="kept">Keep</button><button class="b" data-act="edit">Edit</button><button class="b wrong" data-act="wrong">Wrong</button><button class="lnk" data-act="unsure">Not sure</button>${c.kind === "design" ? '<button class="b" data-act="redesign">Suggest a change</button>' : ""}</div>`}
+    : `<div class="acts"><button class="b" data-act="kept">Keep</button><button class="b" data-act="edit">Edit</button><button class="b wrong" data-act="wrong">Wrong</button><button class="lnk" data-act="unsure">Not sure</button>${c.kind === "design" ? '<button class="b" data-act="redesign">Suggest a change</button>' : ""}</div>`}
     ${sentTo[c.id] ? `<div class="meta" role="status">Added to Design, ${esc(sentTo[c.id].name)}. <a href="#review" data-act="gotoscreen" data-key="${esc(sentTo[c.id].key)}">Open</a></div>` : ""}</div>`;
 }
 const sentTo = {}; // point id -> the Screens entry its suggestion landed on
@@ -947,7 +952,7 @@ function drawReview() {
       return open.map(card).join("") + (sentList.length ? `<details id="rv-showsent"${shown ? " open" : ""}><summary>Sent to Aside (${sentList.length})</summary>${sentList.map(card).join("")}</details>` : "");
     })() : `<p class="mute">Nothing found on this screen yet.</p>`}
     ${u.understood ? `<div class="card"><b>What Claude understood</b>${u.understood.split(/\n+/).filter(l => l && !l.startsWith("# ")).map(l => `<p>${esc(l.replace(/\*\*/g, ""))}</p>`).join("")}</div>` : ""}
-    <div class="card"><label for="rv-ask"><b>Ask for a change</b></label><p class="mute">The screenshot goes with it.</p><textarea id="rv-ask">${esc(rv.asks[u.key])}</textarea><div class="doit"><button class="b main" id="rv-send">Send to Aside</button>${rv.sent[u.key] ? '<span class="mute" id="rv-sent" role="status">Sent to the Aside queue.</span>' : ""}</div></div>
+    <div class="card"><label for="rv-ask"><b>Ask for a change</b></label><p class="mute">The screenshot goes with it.</p><textarea id="rv-ask">${esc(rv.asks[u.key])}</textarea><div class="doit"><button class="b" id="rv-send">Send to Aside</button>${rv.sent[u.key] ? '<span class="mute" id="rv-sent" role="status">Sent to the Aside queue.</span>' : ""}</div></div>
     <div class="doit"><button class="b" id="rv-done">${u.status === "done" ? "Reviewed (undo)" : "Mark reviewed"}</button></div></div></div>`;
   const first = shots.length ? pictures[stem(shots[0])] : [];
   if (shots.length) Promise.all(first.map(f => fetch("/api/history?file=" + encodeURIComponent(f)).then(r => r.json()))).then(hs => {
