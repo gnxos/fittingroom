@@ -4,7 +4,7 @@
 function loadStyles() {
   fetch("/api/styles").then(r => r.json()).then(d => {
     const cur = $("b-style").value;
-    $("b-style").innerHTML = `<option value="">Hallmark (default)</option>` + d.styles.filter(s => s.name !== "hallmark").map(s => `<option value="${esc(s.name)}">${esc(s.name)}${s.installed ? "" : " (installs on first use)"}</option>`).join("") + `<option value="compare">Compare all five</option>`;
+    $("b-style").innerHTML = `<option value="">Hallmark (default)</option>` + d.styles.filter(s => s.name !== "hallmark").map(s => `<option value="${esc(s.name)}">${esc(s.name)}${s.installed ? "" : " (installs on first use)"}</option>`).join("") + `<option value="compare">Compare all ${d.styles.length}</option>`;
     $("b-style").value = cur;
   });
 }
