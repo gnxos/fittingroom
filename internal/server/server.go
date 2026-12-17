@@ -38,8 +38,9 @@ type Server struct {
 	port    int
 	token   string // required on every change, known only to the page this server serves
 	// Jobs runs Claude for the board; tests may set it, otherwise one is made for the project on first use.
-	Jobs     *jobs.Runner
-	jobsOnce sync.Once
+	Jobs      *jobs.Runner
+	archiveMu sync.Mutex
+	jobsOnce  sync.Once
 	// The side panel (aside), when it is running: where it is, and the queue the board hands fixes to.
 	AsideURL   string
 	AsideQueue *queue.Manager
@@ -138,6 +139,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/chat", s.chatAPI)
 	mux.HandleFunc("POST /api/chat", s.chatAsk)
 	mux.HandleFunc("GET /api/mockups", s.mockupsAPI)
+	mux.HandleFunc("POST /api/mockups/archive", s.archiveMockup)
 	mux.HandleFunc("GET /mockups/{file}", s.mockupFile)
 	mux.HandleFunc("GET /previews/{system}/{file}", s.previewFile)
 	return s.guard(mux)
