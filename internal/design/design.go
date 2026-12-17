@@ -108,7 +108,7 @@ type Choice struct {
 
 // Choose records the choice in .fitting-room/design.json.
 func Choose(project, name string) (Choice, error) {
-	if _, err := Get(name); err != nil {
+	if _, err := Find(project, name); err != nil {
 		return Choice{}, err
 	}
 	dir, err := datadir.Ensure(project)

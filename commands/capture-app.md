@@ -132,6 +132,24 @@ fitting-room claim add --project . --kind fix --text "The Month view cuts entry 
 ```
 Add `--files path1,path2` (project files, globs allowed) naming every file the fix needs to change, found by reading the code: Aside tells Claude these are the files it should need and flags any other file it changes in the review, so list them all and no more. Add `--check screen:<name>:<device>` or `--check audit:<metric>:<device>` only when one of those can really test it (metrics: noFocus, overflowX, brokenImages, smallTargets, noFavicon, errors, lowContrast, unlabelled, tinyText, headingSkips). Without a check I mark it fixed by hand on the board. Keep each fix to one plain sentence about what is wrong, never a long design opinion. Then load `fitting-room:design-slop` to check the design for faults and a generic, machine-made look (those fixes start with "Looks generic:"), and after it `fitting-room:design`, which adds redesign suggestions for the sidebar, header, panels and pages, with mock-ups gated by the design-slop check.
 
+### C5b. Suggest looks for this app
+Run `fitting-room design themes --project .`. Its last line says `suggestions: none`, `current` or `out of date`. If `current`, skip this step. If it lists no themes, run `fitting-room styles add hallmark --project .` once, then list again.
+
+Do three things, in this order, and be polite and plain about it:
+1. **Judge the current look** from the screenshots and the audit: readability, hierarchy (can a person tell what to do next), consistency, and tone.
+2. **Weigh it against the users** in my confirmed points (or, before any are confirmed, your own reading): who they are, their device, what they are trying to do, and whether this look would win them over.
+3. **Decide, then recommend**, in `view` and `picks`. **The current look is worth keeping only if both are true: it is not generic or AI slop (no open "Looks generic" fix, and a person could tell this app from any other), and it suits these users.** Start `view` with that verdict, politely. If either fails, say you would change it and why, and give at least one pick or a `custom` look, even if I said I like the current one. `view` says what works and, honestly, what may not work for these users. My own unusual idea is credited where it works, and never used as a reason to leave out a real concern. `picks` are options to try, up to three themes, each with what it would do better **for the users**. Judge themes by type and keywords, and open the pictures in `.fitting-room/styles/hallmark/references/themes/` only for the few you are considering. **Never pick a theme just to fill three places.** Many apps, such as developer tools or dense screens used all day, are not served by a landing-page look: then pick fewer or none, say why in `none`, and if useful give a `custom` look made for this app.
+
+Write `.fitting-room/suggest.json` and run `fitting-room design suggest .fitting-room/suggest.json --project .`:
+```
+{"view": "what works for the users today and what may not, under 500 characters",
+ "picks": [{"theme": "hallmark-console", "why": "one sentence, in plain words"}],
+ "none": "only when fewer than one fits: why, and what would suit instead",
+ "custom": {"why": "one sentence", "tokens": {"bg": "#101114", "surface": "#181a1f", "text": "#e8e8e8", "muted": "#9aa0aa", "line": "#2a2d34",
+   "accent": "#5aa9ff", "on-accent": "#05070a", "font-display": "ui-monospace, monospace", "font-body": "system-ui, sans-serif", "radius": "4px", "border": "1px"}}}
+```
+Leave out `custom` when a theme fits. Colours, font lists and lengths only; every `custom` token is required.
+
 ### C6. Refresh
 The app changes over time, and so may who uses it and how it should feel. A confirmed point stays mine: never edit or delete it, and never ask me to confirm it again unless the app clearly contradicts it. Look only at the claims the board flags as changed since (their `commit` differs from the latest capture's name, the stamp the board uses) and at what changed in the screens since that capture (`fitting-room readlog pending --project .`). Then:
 - If a confirmed claim still fits, leave it. I press "Still true" on the board when I have looked.
