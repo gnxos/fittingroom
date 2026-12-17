@@ -186,9 +186,9 @@ a,a:visited{color:var(--accent)}
 .bellwrap{position:relative;display:inline-block}
 #bell{display:inline-flex;align-items:center;gap:8px;padding:4px 12px}
 #bellN{font:700 12px/1 var(--font);min-width:18px;padding:4px;text-align:center;background:var(--accent);color:var(--bg)}
-#notices{display:none;position:absolute;right:0;top:100%;z-index:40;min-width:min(420px,90vw);padding:12px;background:var(--panel);border:2px solid var(--ink);box-shadow:3px 3px 0 0 var(--ink)}
+#notices{max-height:calc(100dvh - 160px);overflow:auto;display:none;position:absolute;right:0;top:100%;z-index:40;min-width:min(420px,90vw);padding:12px;background:var(--panel);border:2px solid var(--ink);box-shadow:3px 3px 0 0 var(--ink)}
 .bellwrap:hover #notices,.bellwrap:focus-within #notices{display:block}
-.nrow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:4px 0}
+.nrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}.nrow span{flex:1;min-width:0}
 #foot{position:sticky;bottom:0;z-index:30;margin-top:auto;background:var(--bg);border-top:2px solid var(--ink)}
 #foot-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 16px;background:var(--panel);text-align:left;overflow-x:auto;white-space:nowrap}
 #foot-line{display:flex;gap:8px;align-items:center}
@@ -217,6 +217,7 @@ a,a:visited{color:var(--accent)}
     <div class="doit" style="margin:0 0 0 auto"><button class="b" id="readpage">Design Report</button><span class="bellwrap"><button class="b" id="bell" aria-haspopup="true" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6M4 17h16M10 21h4"/></svg><span id="bellN" hidden></span></button><div id="notices" role="region" aria-label="Notifications"><ul class="plain" id="nlist"></ul></div></span><button class="b main" id="toggle" aria-expanded="false" aria-controls="dock" hidden>Aside <span id="asideN" hidden></span></button></div></div>
   <nav class="steps" aria-label="Design steps"><button class="stepbtn" data-go="understand">1 Understand</button><button class="stepbtn" data-go="review">2 Design</button></nav>
   <div class="work" id="work" role="status" aria-live="polite" hidden></div>
+  <div class="work" id="queuedbar" role="status" hidden><span id="queuedtext"></span><button class="b main" id="queuedopen">Open Aside</button></div>
   <div class="layout" id="layout">
     <div>
       <div class="stepbox" data-step="understand">
@@ -311,7 +312,7 @@ let asideUrl = "", asidePage = "", asideWaiting = 0; // asidePage: the screen As
 function syncAside() {
   if (!asideUrl) return;
   // one screen only while you are looking at one: elsewhere (Understand, Design system, App-wide) show all pages,
-  // and also while notes wait for review, so none hide
+  // and also while notes are queued or wait for review, so none hide
   const onScreen = asidePage && asidePage !== "app-wide" && !$("sub-screens").hidden && !$("sub-screens").closest(".stepbox").hidden;
   const u = asideUrl + (asideWaiting || !onScreen ? "" : "?screen=" + encodeURIComponent(asidePage)), f = $("aside-frame");
   if (f.dataset.u !== u) { f.dataset.u = u; f.dataset.loaded = ""; f.src = u; }
@@ -348,10 +349,18 @@ grip.onkeydown = e => { const step = {ArrowLeft: 24, ArrowRight: -24}[e.key]; if
 fetch("/api/aside").then(r => r.json()).then(d => { asideUrl = d.url || ""; asideShots = d.shots || ""; $("toggle").hidden = !asideUrl; if (asideUrl && localStorage.frDock) showDock(true); drawPending(d); drawReading(); });
 // Changes waiting for you in Aside: a count on its button and a line under the bell.
 function drawPending(d) {
-  asideWaiting = d.review; if (!$("dock").hidden) syncAside();
   const n = d.review + d.queued, text = [d.review && `${d.review} waiting for your review`, d.queued && `${d.queued} queued, not sent yet`].filter(Boolean).join(", ");
+  asideWaiting = n; if (!$("dock").hidden) syncAside();
   $("asideN").textContent = n; $("asideN").hidden = !n; $("toggle").title = text;
-  notice("pending", null, n ? `<b>Aside:</b> ${text}.` : null, "Changes waiting in Aside");
+  const to = d.review ? "review" : "queue"; // a decision comes before sending more
+  const open = () => { $("queuedbar").hidden = true; toAside(to, ""); $("dock-close").focus(); };
+  notice("pending", null, n ? `<b>Aside:</b> ${text}.` : null, "Changes waiting in Aside", `${text}.`, "Open Aside", open);
+  // said on the page, not only under the bell: nothing in the queue runs until Send is pressed
+  $("queuedbar").hidden = !(d.queued || d.rejected) || !$("dock").hidden;
+  const line = [d.rejected && "The reviewer rejected a change: read why before you keep it.", d.queued && `${d.queued} action item${d.queued === 1 ? " is" : "s are"} waiting in the Aside queue. Press Send there to start.`].filter(Boolean).join(" ");
+  if ($("queuedtext").textContent !== line) $("queuedtext").textContent = line; // unchanged text is not read out again
+  $("queuedopen").textContent = d.review ? "Open review" : "Open queue";
+  $("queuedopen").onclick = open;
 }
 setInterval(() => fetch("/api/aside").then(r => r.json()).then(drawPending).catch(() => {}), 3000);
 $("readpage").onclick = () => window.open("/report", "_blank", "noopener");
@@ -364,20 +373,30 @@ function drawBell() {
   $("bellN").textContent = shown; $("bellN").hidden = !shown; $("bell").setAttribute("aria-label", `Notifications${shown ? `, ${shown} new` : ""}`);
   $("nlist").innerHTML = ids.length ? ids.map(i => {
     const h = isHushed(i), n = live[i];
-    return `<li class="nrow"><span${h ? ' class="mute"' : ""}>${h || n.box ? esc(n.title) : n.html}</span><button class="b" data-n="${i}">${h ? "Show" : "Dismiss"}</button></li>`;
+    return `<li class="nrow"><span${h ? ' class="mute"' : ""}><b>${esc(n.title)}</b>${h ? "" : `<br>${esc(n.line)}`}</span>${h || !n.go ? "" : `<button class="b" data-go-n="${i}">${esc(n.label)}</button>`}<button class="b small" data-n="${i}">${h ? "Show" : "Dismiss"}</button></li>`;
   }).join("") : '<li class="mute">Nothing to show.</li>';
   $("nlist").querySelectorAll("[data-n]").forEach(b => { b.onclick = () => { const i = b.dataset.n; isHushed(i) ? undismiss(i) : dismiss(i); }; });
+  $("nlist").querySelectorAll("[data-go-n]").forEach(b => { b.onclick = () => live[b.dataset.goN].go(); });
   $("bell").title = shown ? `${shown} new` : "No new notifications";
   const nb = ids.filter(i => live[i].box && !isHushed(i)).length; // banners still showing: one line with a count, opened on demand
   $("banners").hidden = !nb; $("banners-sum").textContent = `${nb} notice${nb === 1 ? "" : "s"} about your app and these points`;
 }
 function dismiss(id) { hushed[id] = live[id].html; localStorage.frDismissed = JSON.stringify(hushed); if (live[id].box) live[id].box.hidden = true; drawBell(); }
 function undismiss(id) { delete hushed[id]; localStorage.frDismissed = JSON.stringify(hushed); const b = live[id].box; if (b) { b.hidden = false; b.scrollIntoView({block: "nearest"}); } drawBell(); }
+// goTo opens a step and brings one thing on it into view, unfolding it if it is a fold.
+function goTo(step, sel) {
+  showStep(step);
+  const el = document.querySelector(sel); if (!el) return;
+  if (el.tagName === "DETAILS") el.open = true;
+  el.scrollIntoView({block: "start"}); (el.querySelector("summary") || el).focus();
+}
+const goCapture = () => goTo("understand", "#recapture");
 // notice shows html under a name, in box (a banner) or only in the list (box null); html null removes it.
-function notice(id, box, html, title) {
+// In the list it is its title, one line, and a button (label) that runs go.
+function notice(id, box, html, title, line, label, go) {
   if (html == null) { if (live[id]) { delete live[id]; if (box) box.hidden = true; drawBell(); } return; }
   if (live[id] && live[id].html === html) return; // nothing new: leave the list alone, so a click on it is not lost to a redraw
-  live[id] = {box, html, title};
+  live[id] = {box, html, title, line, label, go};
   if (box) {
     box.innerHTML = html + '<div class="doit"><button class="b" data-x>Dismiss</button></div>';
     box.querySelector("[data-x]").onclick = () => dismiss(id);
@@ -639,16 +658,16 @@ function loadClaims() {
     if (moved) loadReview(); // a change moved on in Aside: the screen's cards say so
   });
   fetch("/api/next").then(r => r.json()).then(n => {
-    notice("next", $("next"), `<b>Next:</b> ${esc(n.next)} ${n.claudeNext ? 'In Claude Code run <code>/fitting-room:fitting-room</code>.' : ""}`, "What to do next");
+    const [label, go] = n.stage === "review" ? ["Go to the points", () => goTo("understand", "#reading [data-sec^=tocheck]")]
+      : n.stage === "confirmed" ? ["Go to Design", () => { showSub("system"); goTo("review", '[data-sub="system"]'); }]
+      : n.stage === "applied" ? ["See the changes", () => goTo("review", "#apply-box")]
+      : ["Go to capture", goCapture];
+    notice("next", $("next"), `<b>Next:</b> ${esc(n.next)} ${n.claudeNext ? 'In Claude Code run <code>/fitting-room:fitting-room</code>.' : ""}`, "What to do next", n.next, label, go);
     const row = $("next").querySelector(".doit");
     if (n.stage === "review" && row && !row.querySelector("[data-points]")) {
       const go = document.createElement("button");
       go.className = "b main"; go.dataset.points = "1"; go.textContent = "Go to the points";
-      go.onclick = () => {
-        showStep("understand");
-        const sec = document.querySelector("#reading [data-sec^=tocheck]");
-        if (sec) { sec.open = true; sec.scrollIntoView({block: "start"}); }
-      };
+      go.onclick = () => goTo("understand", "#reading [data-sec^=tocheck]");
       row.prepend(go);
     }
   });
@@ -708,7 +727,7 @@ function drawReading() {
   foldOverview();
   if (refocus && $("edit-text")) { $("edit-text").focus(); $("edit-text").setSelectionRange(sel, sel); }
   const edited = claims.some(c => c.kind === "users" && c.original && c.original !== c.text);
-  notice("usersedited", $("editedBanner"), edited && claims.some(c => c.kind === "fix" || c.kind === "redesign") ? `<b>You changed who uses the app.</b> Suggestions were written for the earlier reading. In Claude Code run <code>/fitting-room:capture-app</code> to re-check them.` : null, "Suggestions may be out of date");
+  notice("usersedited", $("editedBanner"), edited && claims.some(c => c.kind === "fix" || c.kind === "redesign") ? `<b>You changed who uses the app.</b> Suggestions were written for the earlier reading. In Claude Code run <code>/fitting-room:capture-app</code> to re-check them.` : null, "Suggestions may be out of date", "You changed who uses the app after they were written.", "Go to capture", goCapture);
 }
 $("reading").addEventListener("input", e => { if (e.target.id === "edit-text") draft = e.target.value; });
 $("reading").addEventListener("toggle", e => { const id = e.target.dataset && e.target.dataset.ev; if (id) e.target.open ? openEvidence.add(id) : openEvidence.delete(id); const k = e.target.dataset && e.target.dataset.sec;if (k) e.target.open ? minimised.delete(k) : minimised.add(k); }, true);
@@ -796,7 +815,7 @@ function refreshAll() { loadUsage(); loadStatus(); load(); loadClaims(); loadSty
 const opened = Math.floor(Date.now() / 1000);
 const jobName = x => esc(x.title) + (x.screen ? ` (${esc(x.screen)})` : "");
 function jobRows(d) {
-  const word = {done: "Done", failed: "Did not work", cancelled: "Stopped"};
+  const word = {failed: "Did not work", cancelled: "Stopped"}; // what finished well is a line under the bell
   return (d.waiting || []).map(w => `<div class="jobrow">Waiting: ${jobName(w)}<button class="b small" data-unqueue="${esc(w.id)}">Cancel</button></div>`)
     .concat((d.recent || []).filter(x => word[x.status] && x.ended >= opened && x.id !== d.current.id).slice(0, 3).map(x => `<div class="mute">${word[x.status]}: ${jobName(x)}</div>`)).join("");
 }
@@ -813,6 +832,8 @@ async function pollJobs() {
     refreshAll();
   }
   lastJob = j;
+  const done = (d.recent || []).filter(x => x.status === "done" && x.ended >= opened).map(jobName).join(", ");
+  notice("done", null, done ? `<b>Finished:</b> ${done}` : null, "Finished", (d.recent || []).filter(x => x.status === "done" && x.ended >= opened).map(x => x.title).join(", "));
   if (!j || (j.status !== "running" && dismissed === j.id)) { box.hidden = true; return; }
   box.hidden = false;
   const secs = Math.max(0, Math.round(Date.now() / 1000 - j.started));
@@ -1092,7 +1113,7 @@ function loadFresh() {
     const box = $("stale");
     if (!d.changed) { notice("stale", box, null); return; }
     const names = d.files.slice(0, 4).join(", ") + (d.total > 4 ? ` and ${d.total - 4} more` : "");
-    notice("stale", box, `<b>Your app changed since the last capture</b> <span class="mute">(${d.total} file${d.total === 1 ? "" : "s"}: ${esc(names)}). The screenshots, readings and overview may be out of date.</span><div class="doit"><button class="b main" data-job="recheck">Capture again</button></div>`, "The app changed since the last capture");
+    notice("stale", box, `<b>Your app changed since the last capture</b> <span class="mute">(${d.total} file${d.total === 1 ? "" : "s"}: ${esc(names)}). The screenshots, readings and overview may be out of date.</span><div class="doit"><button class="b main" data-job="recheck">Capture again</button></div>`, "The app changed since the last capture", "The screenshots and readings may be out of date.", "Go to capture", goCapture);
     box.querySelectorAll("[data-job]").forEach(b => { b.onclick = () => { dismiss("stale"); runJob(b.dataset.job, {}, b); }; });
   });
 }
