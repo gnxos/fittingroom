@@ -51,7 +51,7 @@ const usage = `fitting-room ` + version + `
                                                    finds the app and its pages itself when not given.
                                                    Stops (exit 3) if pages show personal data unless --allow-user-data.
                                                    --flow FILE adds screens reached by clicking (see the capture-app command).
-  design  list | preview NAME --base URL | apply NAME   choose a design system and see it on your own site
+  design  list | themes | suggest FILE | preview NAME --base URL | apply NAME   choose a design system and see it on your own site
   readlog add|list|pending                         what was read on each screen; pending = new or changed screens only
   changed [--project DIR]                          which screens changed since the last capture (kept as dated snapshots, last 5)
   brief   [--project DIR] [--force]                draft the design brief from the confirmed points (kept if already saved)
@@ -153,7 +153,7 @@ func main() {
 		runClaim(os.Args[2:])
 	case "design":
 		if len(os.Args) < 3 {
-			fatal(fmt.Errorf("usage: design list | design preview NAME --base URL [--flow FILE] | design apply NAME"))
+			fatal(fmt.Errorf("usage: design list | design themes | design suggest FILE | design preview NAME --base URL [--flow FILE] | design apply NAME"))
 		}
 		sub := os.Args[2]
 		fs := flag.NewFlagSet("design", flag.ExitOnError)
@@ -186,10 +186,34 @@ func main() {
 			}
 			return
 		}
+		if sub == "themes" { // what Claude chooses its suggestions from
+			for _, t := range design.Themes(abs) {
+				fmt.Printf("%s | %s | %s\n", t.Name, t.Feel, t.Keywords)
+			}
+			state := "none"
+			if s, ok := design.LoadSuggestions(abs); ok {
+				if state = "current"; s.Points != design.PointsStamp(abs) {
+					state = "out of date"
+				}
+			}
+			fmt.Println("suggestions:", state)
+			return
+		}
+		if sub == "suggest" {
+			data, err := os.ReadFile(name)
+			if err != nil {
+				fatal(err)
+			}
+			if err := design.SaveSuggestions(abs, data); err != nil {
+				fatal(err)
+			}
+			fmt.Println("Saved: the board shows them on the Design system tab.")
+			return
+		}
 		if name == "" {
 			fatal(fmt.Errorf("name a design system: fitting-room design list"))
 		}
-		sys, err := design.Get(name)
+		sys, err := design.Find(abs, name)
 		if err != nil {
 			fatal(err)
 		}

@@ -112,6 +112,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/claims/{id}/make", s.makeChange)
 	mux.HandleFunc("GET /screens/{file}", s.screenFile)
 	mux.HandleFunc("GET /api/design", s.designInfo)
+	mux.HandleFunc("GET /themes/{file}", s.themeFile)
 	mux.HandleFunc("GET /api/map", s.screenMapAPI)
 	mux.HandleFunc("GET /api/readlog", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"log": readlog.List(s.Project), "pending": readlog.Pending(s.Project)})
