@@ -34,10 +34,11 @@
       </div>
       <div class="stepbox" data-step="review" hidden>
         <div class="doit" style="margin-top:20px"><div class="rvtabs" role="group" aria-label="What to design" style="margin:0;gap:16px"><button class="stepbtn" data-sub="system" aria-current="true">Design system <span class="sysmark" id="sysdone" role="img" aria-label="complete" hidden></span></button><button class="stepbtn" data-sub="screens" aria-current="false">Screens <span class="sysmark" id="scrdone" role="img" aria-label="complete" hidden></span></button></div>
-          <div class="doit rvhead" id="rvhead" hidden><span class="mute" id="rv-progress"></span><button class="b main" data-job="suggest">Suggest improvements for all screens</button></div></div>
+          </div>
         <details class="about" id="apply-box" hidden open><summary>Changes on a branch</summary><div id="applied"></div></details>
         <div id="sub-system"><div id="design"></div></div>
         <div id="sub-screens" hidden>
+        <div class="doit rvhead" id="rvhead" hidden><button class="b main" data-job="suggest">Suggest improvements for all screens</button><span class="mute" id="rv-progress"></span></div>
         <div class="rvgrid"><nav id="rv-list" aria-label="Screens to review"></nav><select id="rv-pick" aria-label="Screens to review"></select><div><div id="rv-head"></div><div class="rvtabs" id="rv-tabs" role="group" aria-label="Views of this screen"></div><div id="rv-main"></div>
           <div id="rv-looks" hidden>
           <details id="build-fold" open><summary class="b main">Redesign this screen</summary>
@@ -82,7 +83,7 @@
 <div class="zmid"><p class="mute" style="margin:0 0 8px" id="zoom-help">Pin: click the screenshot to pin what should change. Or draw on it with the tools.</p>
 <div id="zoom-wrap"><img id="zoom-img" alt="Enlarged screenshot" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="><canvas id="zoom-canvas" style="position:absolute;left:0;top:0;pointer-events:none;touch-action:none"></canvas></div>
 </div>
-<div class="zfoot"><label for="z-note">What I mean</label><input type="text" id="z-note" size="40" placeholder="What I mean: for example, make this the main button"><button class="b main" id="z-queue">Add to the queue</button><button class="b" id="z-chat">Discuss in Aside</button><span class="mute" id="z-status" role="status"></span></div></dialog>
+<div class="zfoot"><label for="z-note">What I mean</label><input type="text" id="z-note" size="40" placeholder="For example: make this the main button"><button class="b main" id="z-queue">Add to the queue</button><button class="b" id="z-chat">Discuss in Aside</button><span class="mute" id="z-status" role="status"></span></div></dialog>
 <script>
 /*@js*/
 </script>
