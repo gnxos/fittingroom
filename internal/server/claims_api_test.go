@@ -145,3 +145,10 @@ func TestRedesignMarksStartOpenAndShowInTheBrief(t *testing.T) {
 		t.Errorf("the brief should list the mark: %s", got)
 	}
 }
+
+func TestTheAcceptedChangeGoesWithTheNote(t *testing.T) {
+	c := claims.Claim{Kind: "fix", Text: "The subtitle shows a web path", Evidence: "screen: a.png", Change: "Say it in words"}
+	if got := noteText(c); got != "The subtitle shows a web path Change to make: Say it in words (screen: a.png)" {
+		t.Errorf("note = %q", got)
+	}
+}

@@ -74,6 +74,9 @@ func noteText(c claims.Claim) string {
 		return "Make the real page match the mock-up that was chosen. First open .fitting-room/mockups/" + m[1] + ".html and copy its layout, words, sizes and states exactly. " +
 			"Keep what the page already has that the mock-up does not show, and change nothing else. (" + c.Text + ")"
 	}
+	if c.Change != "" { // the wording the user accepted or wrote
+		return c.Text + " Change to make: " + c.Change + " (" + c.Evidence + ")"
+	}
 	return c.Text + " (" + c.Evidence + ")"
 }
 

@@ -87,8 +87,8 @@ func (s *Server) updateClaim(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Status, Text, Answer *string
-		Delete               bool
+		Status, Text, Answer, Change *string
+		Delete                       bool
 	}
 	if !decode(w, r, &in) {
 		return
@@ -113,7 +113,7 @@ func (s *Server) updateClaim(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"id": id})
 		return
 	}
-	c, err := cs.Update(id, claims.Patch{Status: in.Status, Text: in.Text, Answer: in.Answer})
+	c, err := cs.Update(id, claims.Patch{Status: in.Status, Text: in.Text, Answer: in.Answer, Change: in.Change})
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return

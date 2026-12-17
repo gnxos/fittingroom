@@ -33,6 +33,7 @@ type Claim struct {
 	Commit     string `json:"commit,omitempty"`   // the project's git commit when the user confirmed it, so the board can say the app has changed since
 	Files      string `json:"files,omitempty"`    // comma-separated project files a fix or redesign should need; Aside tells Claude and flags others in the review
 	Note       string `json:"note,omitempty"`     // the Aside note carrying out this fix or redesign
+	Change     string `json:"change,omitempty"`   // what would be done about a fix or redesign; the user can reword it before it is sent
 	At         int64  `json:"at"`
 }
 
@@ -56,7 +57,7 @@ func (c Claim) Confirmed() bool { return c.Status == "kept" || c.Status == "edit
 
 // Patch lists the fields to change; nil means leave it alone.
 type Patch struct {
-	Text, Evidence, Confidence, Question, Answer, Status, Check, Note, Files *string
+	Text, Evidence, Confidence, Question, Answer, Status, Check, Note, Files, Change *string
 }
 
 // Store is the claims file of one project.
@@ -134,7 +135,7 @@ func validate(c Claim) error {
 		return fmt.Errorf("status must be one of %v, not %q", Statuses, c.Status)
 	case c.Text == "" && c.Question == "":
 		return errors.New("a claim needs a text or a question")
-	case len(c.Text) > maxText || len(c.Check) > maxText || len(c.Evidence) > maxText || len(c.Answer) > maxText || len(c.Original) > maxText:
+	case len(c.Text) > maxText || len(c.Check) > maxText || len(c.Evidence) > maxText || len(c.Answer) > maxText || len(c.Original) > maxText || len(c.Change) > maxText:
 		return fmt.Errorf("text, evidence and answer are limited to %d characters", maxText)
 	case len(c.Question) > maxQuestion:
 		return fmt.Errorf("a question is limited to %d characters", maxQuestion)
@@ -230,6 +231,7 @@ func (s *Store) Update(id string, p Patch) (Claim, error) {
 		set(&c.Check, p.Check)
 		set(&c.Note, p.Note)
 		set(&c.Files, p.Files)
+		set(&c.Change, p.Change)
 		if p.Answer != nil {
 			c.Answer = *p.Answer
 			if *p.Answer != "" && p.Status == nil {
