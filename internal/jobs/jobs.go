@@ -56,6 +56,7 @@ type Request struct {
 	Words   string `json:"words"`   // for a redesign: what the person wants, in their words
 	Area    string `json:"area"`    // for a redesign: "left,top,width,height" in percent, to change only that part
 	Fresh   bool   `json:"fresh"`   // for a redesign: start from a blank page, not from today's layout
+	Point   string `json:"point"`   // for a redesign: the id of one "more like this" or "tweak" point to do
 	System  string `json:"system"`  // for a preview: the design system to try
 	Confirm bool   `json:"confirm"` // required for an apply, which changes the user's project
 }
@@ -69,6 +70,7 @@ var (
 
 	areaRe   = regexp.MustCompile(`^(\d{1,3},){3}\d{1,3}$`)
 	screenRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._ -]{0,80}$`)
+	pointRe  = regexp.MustCompile(`^[0-9a-f]{8}$`)
 	kinds    = map[string]string{"preview": "Preview a design system", "scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Design a screen", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Capture the app", "recapture": "Capture anyway", "capture-data": "Capture with personal data", "rework": "Rework the points", "suggest": "Suggest improvements", "apply": "Apply the chosen look to my project"}
 )
 
@@ -137,6 +139,13 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 	edits := []string{"Bash(fitting-room:*)", "Bash(git:*)", "Bash(npm test:*)", "Bash(go test:*)", "Bash(pytest:*)", "Bash(make test:*)", "Read", "Glob", "Grep", "Write", "Edit"}
 	switch q.Kind {
 	case "redesign":
+		if q.Point != "" {
+			if !pointRe.MatchString(q.Point) {
+				return "", "", nil, fmt.Errorf("not a point id: %q", q.Point)
+			}
+			text = "/fitting-room:design screen." + notes + " Do only step 0b, for the point with id " + q.Point + "."
+			break
+		}
 		args := strings.TrimSpace(q.Screen + " " + q.Style)
 		text = "/fitting-room:design screen " + args + "." + notes
 		if len([]rune(q.Words)) > 600 || q.Area != "" && !areaRe.MatchString(q.Area) {
