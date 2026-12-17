@@ -20,7 +20,7 @@ async () => { await document.fonts.ready;
     return null; };
   const lum = ({r, g, b}) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126*f(r) + 0.7152*f(g) + 0.0722*f(b); };
   const bgOf = (e) => { for (let n = e; n; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c && c.a > 0.5) return c; } return {r: 255, g: 255, b: 255, a: 1}; }; // approximation: ignores background images
-  const seen = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+  const seen = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && e.checkVisibility(); // a closed <details> still gives its content boxes
   let lowContrast = 0, tinyText = 0;
   q('body *').forEach(e => { if (!hasText(e) || !seen(e)) return; const cs = getComputedStyle(e), fg = rgba(cs.color), bg = bgOf(e), size = parseFloat(cs.fontSize);
     if (size < 11) tinyText++;

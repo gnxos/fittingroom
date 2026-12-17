@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -98,6 +99,11 @@ func (s Screen) on(device string) bool {
 		}
 	}
 	return false
+}
+
+// clicks says whether the screen is reached by clicking, not by its address alone.
+func (s Screen) clicks() bool {
+	return slices.ContainsFunc(s.Actions, func(a string) bool { return strings.HasPrefix(a, "click:") })
 }
 
 // clickJS clicks the first visible element for a selector, but only if it is plain
