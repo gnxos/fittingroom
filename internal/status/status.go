@@ -128,7 +128,7 @@ func Compute(project string) Report {
 		r.Next = fmt.Sprintf("Check %s on the Understand step of the board: keep, edit, mark wrong, or answer the questions.", plural(r.Unreviewed, "point", "points"))
 	default:
 		r.Stage = Confirmed
-		r.Next = fmt.Sprintf("Your reading is confirmed (%s). Next: mark what to redesign, pick a look with /fitting-room:design system, then put it in your project with /fitting-room:apply.", plural(r.Confirmed, "point", "points"))
+		r.Next = fmt.Sprintf("You have checked every point (%s). Next: mark what to redesign, pick a look with /fitting-room:design system, then put it in your project with /fitting-room:apply.", plural(r.Confirmed, "point", "points"))
 	}
 	return r
 }
