@@ -10,12 +10,14 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/gnxos/aside/queue"
 	"github.com/gnxos/fittingroom/internal/claims"
 	"github.com/gnxos/fittingroom/internal/datadir"
 	"github.com/gnxos/fittingroom/internal/docs"
+	"github.com/gnxos/fittingroom/internal/jobs"
 )
 
 // The side panel is the aside program running next to the board: the board only links to it (in a frame) and
@@ -190,7 +192,7 @@ h1,h2{font-family:"VT323",ui-monospace,"SF Mono",Menlo,monospace;text-transform:
 @font-face{font-family:"VT323";font-weight:400;font-display:swap;src:url(/fonts/vt323-400.woff2) format("woff2")}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .dl{font:inherit;padding:6px 14px;color:var(--ink);background:var(--bg);border:2px solid var(--ink);box-shadow:2px 2px 0 0 var(--ink);text-decoration:none}
-.foot{margin-top:48px;padding-top:12px;border-top:1px solid var(--mute);color:var(--mute);font-size:15px}li{margin:10px 0}em{color:var(--mute)}code{overflow-wrap:anywhere}
+.foot{margin-top:48px;padding-top:12px;border-top:1px solid var(--mute);color:var(--mute);font-size:15px}li{margin:10px 0}summary{cursor:pointer;padding:10px 0}em{color:var(--mute)}code{overflow-wrap:anywhere}
 </style><main><div class="top"><h1>Design report</h1><a class="dl" href="/api/report" download>Download</a></div>{{.Body}}<p class="foot">{{.Usage}}</p></main></html>`))
 
 var (
@@ -251,28 +253,50 @@ func markdownHTML(md string) template.HTML {
 	return template.HTML(b.String())
 }
 
+// reFixed finds the list of fixed faults; the text inside is escaped, so "</ul>" can only be the list's own end.
+var reFixed = regexp.MustCompile(`(?s)(<h2>Faults found and fixed</h2>\n)(<ul>.*?</ul>\n)`)
+
+// foldFixed puts the fixed faults behind one line with their count, so what follows is not buried.
+func foldFixed(body template.HTML) template.HTML {
+	return template.HTML(reFixed.ReplaceAllStringFunc(string(body), func(found string) string {
+		m := reFixed.FindStringSubmatch(found)
+		return fmt.Sprintf("%s<details><summary>Fixed faults (%d)</summary>%s</details>\n", m[1], strings.Count(m[2], "<li>"), m[2])
+	}))
+}
+
 // reportHTML is the design report as a page, with a button to download it.
 func (s *Server) reportHTML(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_ = reportPage.Execute(w, struct {
 		Body  template.HTML
 		Usage string
-	}{markdownHTML(docs.Build(s.Project)), s.usageLine()})
+	}{foldFixed(markdownHTML(docs.Build(s.Project))), s.usageLine()})
+}
+
+// usageRuns is every Claude call on this project: Aside's and the board's own jobs, oldest first.
+func (s *Server) usageRuns() []queue.UsageRun {
+	runs := jobs.Usage(s.Project)
+	if s.AsideQueue != nil {
+		runs = append(runs, s.AsideQueue.Usage()...)
+	}
+	slices.SortStableFunc(runs, func(a, b queue.UsageRun) int { return strings.Compare(a.At, b.At) })
+	return runs
 }
 
 // usageLine is what Claude has used on this project, the same sum as the board's footer.
 func (s *Server) usageLine() string {
-	if s.AsideQueue == nil || len(s.AsideQueue.Usage()) == 0 {
+	runs := s.usageRuns()
+	if len(runs) == 0 {
 		return "Usage: none yet"
 	}
-	var turns, tok int
+	var turns, tok, cached int
 	var ms int64
 	var cost float64
-	runs := s.AsideQueue.Usage()
 	for _, r := range runs {
 		turns, tok, ms, cost = turns+r.Turns, tok+r.In+r.Out, ms+r.Ms, cost+r.Cost
+		cached += r.CacheRead + r.CacheWrite
 	}
-	return fmt.Sprintf("Usage: %d calls, %d turns, %d min agent time, %dk tokens, $%.2f", len(runs), turns, ms/60000, tok/1000, cost)
+	return fmt.Sprintf("Usage: %d calls, %d turns, %d min agent time, %dk new tokens and %dk cached, about $%.2f", len(runs), turns, ms/60000, tok/1000, cached/1000, cost)
 }
 
 // frameSrc is the CSP source that lets the board show the side panel, or "'none'" when there is none.
@@ -283,11 +307,11 @@ func (s *Server) frameSrc() string {
 	return "'self'"
 }
 
-// usage hands the page what Aside recorded for every Claude call (tokens, cost, time); the page adds it up.
+// usage hands the page every Claude call (tokens, cost, time); the page adds it up.
 func (s *Server) usage(w http.ResponseWriter, _ *http.Request) {
-	runs := []queue.UsageRun{}
-	if s.AsideQueue != nil {
-		runs = s.AsideQueue.Usage()
+	runs := s.usageRuns()
+	if runs == nil {
+		runs = []queue.UsageRun{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"runs": runs})
 }
