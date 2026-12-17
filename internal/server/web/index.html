@@ -684,17 +684,19 @@ function changeButtons(c) {
 function claimCard(c) {
   if (editing === c.id) return `<div class="card claim" data-id="${c.id}"><textarea id="edit-text" aria-label="Edit this point">${esc(draft)}</textarea>
     <div class="acts"><button class="b main" data-act="save">Save</button><button class="b" data-act="cancel">Cancel</button></div></div>`;
-  const done = c.status === "kept" || c.status === "edited", stale = done && c.commit && head && c.commit !== head;
+  const done = c.status === "kept" || c.status === "edited", stale = isStale(c);
   return `<div class="card claim" data-id="${c.id}">
     <div ${c.status === "struck" ? 'style="text-decoration:line-through;opacity:.65"' : ""}>${c.text ? esc(c.text) : '<i class="mute">(no answer yet)</i>'}</div>
     ${c.original && c.original !== c.text ? `<div class="was">Claude wrote: ${esc(c.original)}</div>` : ""}
-    <div class="meta"><span class="tag ${esc(c.confidence)}">${esc(c.confidence)} confidence</span><span class="tag ${esc(c.status)}">${esc(c.status)}</span>${stale ? `<span class="tag low" title="Confirmed at ${esc(c.commit)}; the project is now at ${esc(head)}">app changed since</span>` : ""}${c.evidence && !done ? `<span>evidence: ${esc(c.evidence)}</span>` : ""}</div>
+    ${done ? "" : `<div class="meta"><span class="tag ${esc(c.confidence)}">${esc(c.confidence)} confidence</span><span class="tag ${esc(c.status)}">${esc(c.status)}</span>${c.evidence ? `<span>evidence: ${esc(c.evidence)}</span>` : ""}</div>`}
     ${c.evidence && done ? `<details class="ev" data-ev="${c.id}" ${openEvidence.has(c.id) ? "open" : ""}><summary>Evidence</summary>${esc(c.evidence)}</details>` : ""}
     ${c.question ? `<div class="meta"><b>Claude asks:</b> ${esc(c.question)}</div><div class="acts"><input type="text" size="40" data-answer aria-label="Your answer" value="${esc(c.answer)}" placeholder="Your answer"><button class="b" data-act="answer">Send answer</button></div>` : ""}
     ${done || c.status === "struck" || c.status === "wrong" ? `<div class="acts">${stale ? '<button class="b small" data-act="kept">Still true</button>' : ""}${done ? '<button class="b small" data-act="edit">Edit</button>' : ""}<button class="b small" data-act="unreviewed">Reopen</button>${done ? '<button class="b small" data-act="struck" title="Keep it on record, but mark it as out of date">No longer true</button>' : ""}</div>`
     : `<div class="acts"><button class="b" data-act="kept">Keep</button><button class="b" data-act="edit">Edit</button><button class="b wrong" data-act="wrong">Wrong</button><button class="lnk" data-act="unsure">Not sure</button>${c.kind === "design" ? '<button class="b" data-act="redesign">Suggest a change</button>' : ""}</div>`}
     ${sentTo[c.id] ? `<div class="meta" role="status">Added to Design, ${esc(sentTo[c.id].name)}. <a href="#review" data-act="gotoscreen" data-key="${esc(sentTo[c.id].key)}">Open</a></div>` : ""}</div>`;
 }
+// a confirmed point checked before the latest commit
+const isStale = c => (c.kind === "users" || c.kind === "design") && (c.status === "kept" || c.status === "edited") && c.commit && head && c.commit !== head;
 const sentTo = {}; // point id -> the Screens entry its suggestion landed on
 const openEvidence = new Set(); // confirmed points whose evidence is unfolded, kept across the 3-second refresh
 // pageOf says which page a change is about: the page of a screenshot its evidence names, else "App" (it is about all of it).
@@ -711,17 +713,17 @@ function drawReading() {
     return (list.length ? part("users", "Who uses this and what they need") + part("design", "How it feels and where it falls short") : `<p class="mute">${empty}</p>`);
   };
   const left = points.filter(tocheck), right = points.filter(c => !tocheck(c));
-  const fold = (key, title, list, empty) => `<details class="sec points" data-sec="${key}" ${minimised.has(key) ? "" : "open"}><summary><h3>${title} (${list.length})</h3></summary><div>${side(list, empty)}</div></details>`;
+  const fold = (key, title, list, empty, top = "") => `<details class="sec points" data-sec="${key}" ${minimised.has(key) ? "" : "open"}><summary><h3>${title} (${list.length})</h3></summary><div>${top}${side(list, empty)}</div></details>`;
   const open = points.filter(c => c.status === "unreviewed").length;
-  const stale = points.filter(c => (c.status === "kept" || c.status === "edited") && c.commit && head && c.commit !== head).length;
-  notice("check", null, points.length ? `<b>Check this before anything is designed.</b> This is what Claude understood from your app. It may have picked the wrong users or misread the design. Choose <b>Keep</b>, <b>Edit</b>, <b>Wrong</b> or <b>Not sure</b> on each point; only points you keep or edit count as facts.` : null, "Check what Claude understood first");
-  notice("claimstale", null, stale ? `<b>The app has changed since ${stale} confirmed point${stale === 1 ? "" : "s"} ${stale === 1 ? "was" : "were"} checked.</b> Skim ${stale === 1? "it" : "them"} and press <b>Still true</b> on each that holds. Nothing is changed for you.` : null, "Confirmed points may be out of date");
+  const stale = points.filter(isStale).length;
+  notice("check", null, points.length ? `<b>Check this before anything is designed.</b> This is what Claude understood from your app. It may have picked the wrong users or misread the design. Choose <b>Keep</b>, <b>Edit</b>, <b>Wrong</b> or <b>Not sure</b> on each point; only points you keep or edit count as facts.` : null, "Check what Claude understood first", "Only points you keep or edit count as facts.", "Check points", () => goTo("understand", "#reading [data-sec^=tocheck]"));
+  notice("claimstale", null, stale ? `<b>The app has changed since ${stale} confirmed point${stale === 1 ? "" : "s"} ${stale === 1 ? "was" : "were"} checked.</b> Skim ${stale === 1? "it" : "them"} and press <b>All still true</b>, or <b>Still true</b> on each that holds. Nothing is changed for you.` : null, "Confirmed points may be out of date", "The app changed after you checked them.", "See points", () => goTo("understand", "#reading [data-sec^=confirmed]"));
   box.innerHTML = (points.length ? `<div class="acts">${open ? `<button class="b main" data-act="keepall">Keep all ${open} unchecked</button>` : ""}<span class="mute">${points.filter(c => c.status === "kept" || c.status === "edited").length} of ${points.length} confirmed</span></div>`
     : '<div class="empty">No reading yet. Run <code>/fitting-room:capture-app</code> in Claude Code.</div>')
     + (points.length ? (left.length ? '<p>Keep what is right, Edit what is nearly right, press Wrong on what is not. Claude never changes a confirmed point.</p>'
       : '<div class="acts"><b>All points confirmed</b><button class="b main" data-act="gotoscreens">Go to Design</button></div>')
       + fold(left.length ? "tocheck" : "tocheck-empty", "To check", left, "Nothing left to check.")
-      + fold(left.length ? "confirmed-waiting" : "confirmed", "Confirmed", right, "Nothing confirmed yet.") : "")
+      + fold(left.length ? "confirmed-waiting" : "confirmed", "Confirmed", right, "Nothing confirmed yet.", stale ? `<div class="acts"><span class="mute">The app changed since ${stale === 1 ? "1 point was" : `${stale} points were`} checked.</span><button class="b" data-act="stillall">All still true</button></div>` : "") : "")
     + `<details class="sec" data-sec="add" ${minimised.has("add") ? "" : "open"}><summary><b>Add a point yourself</b></summary><div class="acts"><select id="new-kind" aria-label="Kind of point"><option value="users">Users and what they need</option><option value="design">Design</option></select><input type="text" id="new-text" aria-label="Add a point yourself" size="30" placeholder="Something Claude missed or got wrong"><button class="b" data-act="add">Add</button></div><div class="no" id="read-err" role="alert"></div></details>`;
   $("where-next").textContent = !points.length ? "Next: capture the app." : left.length ? `Next: check ${left.length} point${left.length === 1 ? "" : "s"}.` : "Next: go to Design.";
   foldOverview();
@@ -751,6 +753,7 @@ $("reading").addEventListener("click", async e => {
     else if (act === "openaside") { showDock(true); return; }
     else if (act === "make") await makeChange(id);
     else if (act === "keepall") { for (const c of claims.filter(c => c.status === "unreviewed")) await send("/api/claims/" + c.id, {status: "kept"}); }
+    else if (act === "stillall") { for (const c of claims.filter(isStale)) await send("/api/claims/" + c.id, {status: "kept"}); }
     else await send("/api/claims/" + id, {status: act});
     loadClaims();
   } catch (err) { drawReading(); $("read-err").textContent = err.message; }
