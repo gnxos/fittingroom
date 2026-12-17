@@ -1,5 +1,6 @@
 let ideas = null; // the last flow reviews, mock-ups and screens fetched
 const buildErr = {}; // look name -> why it could not be queued, kept across redraws
+const lookNotes = {}; // look name -> the comment being typed, kept across redraws
 function loadIdeas() {
   Promise.all(["/api/features", "/api/mockups", "/api/review"].map(p => fetch(p).then(r => r.json()))).then(([{features}, d, {units}]) => { ideas = {features, d, units}; drawIdeas(); });
 }
@@ -35,7 +36,7 @@ function drawIdeas() {
     const pending = new Set(claims.filter(c => c.kind === "redesign" && /^mockup: /.test(c.evidence || "") && c.status !== "done").map(c => c.evidence.slice(8)));
     const lookClaims = status => new Set(claims.filter(c => c.kind === "redesign" && /^mockup: /.test(c.evidence || "") && status.includes(c.status)).map(c => c.evidence.slice(8)));
     const queued = lookClaims(["queued"]), built = lookClaims(["queued", "done"]); // a choice not queued yet (failed, or taken back) can be pressed again
-    const grid = l =>`<div class="mockgrid">` + l.map(n => `<figure class="tile${chosen.has(n) ? " chosen" : ""}"><figcaption><b>${esc(label(n))}</b><button class="b" data-choose="${esc(n)}" ${built.has(n) ? "disabled" : ""}>${built.has(n) ? "Chosen" : "Build this design"}</button>${queued.has(n) ? '<span class="mute" role="status">Queued in Aside: build this design.</span>' : ""}${buildErr[n] ? `<span class="mute" role="alert">${esc(buildErr[n])}</span>` : ""}${pending.has(n) ? `<button class="b" data-apply="${esc(n)}">Apply to my project</button>` : ""}<button class="b" data-more="${esc(n)}">More like this</button><button class="b" data-archive="${esc(n)}">Archive</button>${full(n)}</figcaption>${view(n, "Mock-up " + label(n))}</figure>`).join("") + "</div>";
+    const grid = l =>`<div class="mockgrid">` + l.map(n => `<figure class="tile${chosen.has(n) ? " chosen" : ""}"><figcaption><b>${esc(label(n))}</b><button class="b" data-choose="${esc(n)}" ${built.has(n) ? "disabled" : ""}>${built.has(n) ? "Chosen" : "Build this design"}</button>${queued.has(n) ? '<span class="mute" role="status">Queued in Aside: build this design.</span>' : ""}${buildErr[n] ? `<span class="mute" role="alert">${esc(buildErr[n])}</span>` : ""}${pending.has(n) ? `<button class="b" data-apply="${esc(n)}">Apply to my project</button>` : ""}<button class="b" data-archive="${esc(n)}">Archive</button>${full(n)}</figcaption>${view(n, "Mock-up " + label(n))}<label for="note-${esc(n)}">What should change or stay?</label><textarea id="note-${esc(n)}" data-note="${esc(n)}" rows="2" maxlength="450"></textarea><div class="doit"><button class="b" data-more="${esc(n)}">More like this</button><button class="b" data-tweak="${esc(n)}">Tweak this</button></div></figure>`).join("") + "</div>";
     const html = (mine.length || other.length ? `<p class="mute">View: <select id="mockview" aria-label="Mock-up view"><option value="desktop"${phone ? "" : " selected"}>Desktop</option><option value="phone"${phone ? " selected" : ""}>Phone</option></select> Pick the one you like, or ask for more like it.</p><p class="mute">Build this design queues the change. You still press Send in Aside.</p>` : "")
       + (mine.length ? grid(mine) : "<p class='mute'>No designs for this screen yet.</p>")
       + (other.length ? `<h2>Other designs</h2>${grid(other)}` : "")
@@ -58,7 +59,15 @@ function drawIdeas() {
       });
       box.querySelectorAll("[data-archive],[data-restore]").forEach(el => el.onclick = async () => { try { await send("/api/mockups/archive", {name: el.dataset.archive || el.dataset.restore, archived: !!el.dataset.archive}); loadIdeas(); } catch (err) { showErr(el, err.message); } });
       box.querySelectorAll("[data-apply]").forEach(el => el.onclick = async () => { if (await ask("Apply this design?", "Claude will edit your project's files on your open Fitting Room branch (or a new one) to apply this design. Nothing is merged or pushed.", "Apply to my project")) runJob("apply", {confirm: true, screen: el.dataset.apply}, el); });
-      box.querySelectorAll("[data-more]").forEach(el => el.onclick = async () => { const n = el.dataset.more; try { await send("/api/claims", {kind: "redesign", text: "More like: " + label(n), evidence: "more: " + n}); loadClaims(); el.textContent = "Asked. Run /fitting-room:design screen"; el.disabled = true; } catch (err) { showErr(el, err.message); } });
+      box.querySelectorAll("[data-note]").forEach(el => { el.value = lookNotes[el.dataset.note] || ""; el.oninput = () => { lookNotes[el.dataset.note] = el.value; }; });
+      box.querySelectorAll("[data-more],[data-tweak]").forEach(el => el.onclick = async () => {
+        const tweak = !!el.dataset.tweak, n = el.dataset.tweak || el.dataset.more, words = (lookNotes[n] || "").trim();
+        if (tweak && !words) { showErr(el, "Write what should change first."); return; }
+        try {
+          const c = await send("/api/claims", {kind: "redesign", text: (tweak ? "Tweak: " : "More like: ") + label(n) + (words ? ". " + words : ""), evidence: (tweak ? "tweak: " : "more: ") + n});
+          loadClaims(); await runJob("redesign", {point: c.id}, el);
+        } catch (err) { showErr(el, err.message); }
+      });
     }
     drawTabs();
 }

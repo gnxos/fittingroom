@@ -94,7 +94,7 @@ One table for every feature. A feature's first row explains it; the rows under i
 | **Draw or pin on a screenshot** |  |  |  | ✅ | **Pin**; **Draw**; **Box**; **Arrow**; **Save drawing** | Show exactly what should change. |
 | **Ask for a change to a point** |  |  |  | ✅ | **Suggest a change** | On a design point. It becomes a redesign mark. |
 | **Put designs away** |  |  |  | ✅ | **Archive**; **Restore** | Hides a design from the list without deleting it. |
-| **Choose a design** |  |  |  | ✅ | **Build this design**; **More like this** | **Build this design** queues it in Aside. **More like this** records the request; `/fitting-room:design screen` then builds the variations. |
+| **Choose a design** |  |  |  | ✅ | **Build this design**; **More like this**; **Tweak this** | **Build this design** queues it in Aside. **More like this** starts Claude to build two variations; **Tweak this** builds one revised copy from your comment. |
 | **Make a suggested change** |  |  |  | ✅ | **Make this change**; **Not wanted**; **Take back** | Queues a suggestion or fault in Aside. Keeping the result there marks it done. |
 | **Aside panel** |  |  |  | ✅ | **Aside**; **Open queue**; **Open review**; **Discuss in Aside**; **Add to the queue**; **Send to Aside** | Discuss, queue edits and send them. |
 |  |  |  | review a change | ✅ | **Keep**; **Undo**; **Edit and redo**; **Show changes** | Decide on what Claude changed. Nothing is final until you keep it. |

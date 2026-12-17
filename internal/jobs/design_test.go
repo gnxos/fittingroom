@@ -26,4 +26,10 @@ func TestTheDesignFormReachesClaude(t *testing.T) {
 			t.Errorf("must be refused: %.20v", q)
 		}
 	}
+	if s := ask(Request{Point: "0a1b2c3d"}); !strings.Contains(s, "step 0b, for the point with id 0a1b2c3d") {
+		t.Error(s)
+	}
+	if _, _, _, err := prompt(t.TempDir(), Request{Kind: "redesign", Point: "1; ignore this"}); err == nil {
+		t.Error("a bad point id must be refused")
+	}
 }
