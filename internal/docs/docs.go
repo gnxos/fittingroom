@@ -3,6 +3,8 @@ package docs
 
 import (
 	"fmt"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,13 +17,17 @@ import (
 func stamp(c claims.Claim) string {
 	s := time.Unix(c.At, 0).Format("2006-01-02")
 	if c.Commit != "" {
-		s += ", commit " + c.Commit
+		s += ", commit " + c.Commit[strings.LastIndex(c.Commit, "-")+1:] // a capture code ends in the commit
 	}
 	return s
 }
 
 func section(b *strings.Builder, title string, list []claims.Claim, none string) {
-	fmt.Fprintf(b, "\n## %s\n\n", title)
+	if len(list) > 0 {
+		fmt.Fprintf(b, "\n## %s (%d)\n\n", title, len(list))
+	} else {
+		fmt.Fprintf(b, "\n## %s\n\n", title)
+	}
 	if len(list) == 0 {
 		fmt.Fprintf(b, "_%s_\n", none)
 		return
@@ -29,6 +35,19 @@ func section(b *strings.Builder, title string, list []claims.Claim, none string)
 	for _, c := range list {
 		fmt.Fprintf(b, "- %s _(%s)_\n", c.Text, stamp(c))
 	}
+}
+
+var rePart = regexp.MustCompile(`(?i)^suggestion: ([^.]{2,40})\.\s*`)
+
+// byPart leads each suggestion with the part it is about, so the list can be scanned.
+func byPart(list []claims.Claim) []claims.Claim {
+	out := slices.Clone(list)
+	for i := range out {
+		if m := rePart.FindStringSubmatch(out[i].Text); m != nil {
+			out[i].Text = "**" + strings.ToUpper(m[1][:1]) + m[1][1:] + ".** " + out[i].Text[len(m[0]):]
+		}
+	}
+	return out
 }
 
 // points is every point sorted once; the report and the brief are both written from it.
@@ -66,9 +85,9 @@ func gather(project string) (p points) {
 func Build(project string) string {
 	p := gather(project)
 	var b strings.Builder
-	fmt.Fprintf(&b, "# Design record\n\nExported %s with Fitting Room. Dates and commits say when each point was confirmed or last changed; a point that is older than the code may no longer hold.\n", time.Now().Format("2006-01-02"))
+	fmt.Fprintf(&b, "# Design record\n\nExported %s with Fitting Room. The date and code version (commit) show when each point was confirmed or last changed. If the app has changed since, the point may no longer be true.\n", time.Now().Format("2006-01-02"))
 	section(&b, "Faults still open", p.open, "None.")
-	section(&b, "Marked for redesign", p.marks, "None.")
+	section(&b, "Marked for redesign", byPart(p.marks), "None.")
 	section(&b, "Who uses the app", p.users, "No confirmed points yet.")
 	section(&b, "How the design feels and what works", p.feel, "No confirmed points yet.")
 	if o, err := overview.Load(project); err == nil && o != nil {
@@ -85,13 +104,13 @@ func Build(project string) string {
 		section(&b, "Redesigns done", p.built, "")
 	}
 	section(&b, "Struck off (no longer true)", p.struck, "None.")
-	b.WriteString("\n## Captures kept\n\n")
 	if names := snapshot.List(project); len(names) > 0 {
+		fmt.Fprintf(&b, "\n## Captures kept (%d)\n\n", len(names))
 		for i := len(names) - 1; i >= 0; i-- {
 			fmt.Fprintf(&b, "- %s\n", snapshot.Label(names[i]))
 		}
 	} else {
-		b.WriteString("_No earlier captures._\n")
+		b.WriteString("\n## Captures kept\n\n_No earlier captures._\n")
 	}
 	return b.String()
 }

@@ -93,7 +93,7 @@ func (o *Overview) Markdown() string {
 		b.WriteString("**Who uses it:** " + strings.Join(o.Users, "; ") + "\n\n")
 	}
 	if len(o.Features) > 0 {
-		b.WriteString("### Features\n\n")
+		fmt.Fprintf(&b, "### Features (%d)\n\n", len(o.Features))
 		for _, f := range o.Features {
 			fmt.Fprintf(&b, "- **%s**: %s", f.Name, f.What)
 			if len(f.Screens) > 0 {
@@ -104,7 +104,7 @@ func (o *Overview) Markdown() string {
 		b.WriteString("\n")
 	}
 	if len(o.Flows) > 0 {
-		b.WriteString("### Flows\n\n")
+		fmt.Fprintf(&b, "### Flows (%d)\n\n", len(o.Flows))
 		for _, f := range o.Flows {
 			fmt.Fprintf(&b, "**%s**", f.Name)
 			if f.Goal != "" {
@@ -118,14 +118,14 @@ func (o *Overview) Markdown() string {
 		}
 	}
 	if len(o.Screens) > 0 {
-		b.WriteString("### Screens\n\n")
+		fmt.Fprintf(&b, "### Screens (%d)\n\n", len(o.Screens))
 		for _, s := range o.Screens {
 			fmt.Fprintf(&b, "- **%s**: %s\n", s.Name, s.Purpose)
 		}
 		b.WriteString("\n")
 	}
 	if len(o.Unknown) > 0 {
-		b.WriteString("### Not known\n\n")
+		fmt.Fprintf(&b, "### What Claude could not tell (%d)\n\n", len(o.Unknown))
 		for _, u := range o.Unknown {
 			fmt.Fprintf(&b, "- %s\n", u)
 		}

@@ -196,7 +196,9 @@ var reportPage = template.Must(template.New("report").Parse(`<!doctype html><htm
 @media (prefers-color-scheme:dark){:root{--bg:#0a0d1a;--ink:#e8e6dc;--mute:#9a9894;--accent:#6b8eff}}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Literata,"Iowan Old Style",Georgia,serif}
 main{max-width:46rem;margin:0 auto;padding:32px 16px 64px}
-h1,h2{font-family:"VT323",ui-monospace,"SF Mono",Menlo,monospace;font-weight:400}h1{font-size:40px;margin:0}h2{font-size:26px;margin-top:32px}
+h1,h2,h3{font-family:"VT323",ui-monospace,"SF Mono",Menlo,monospace;font-weight:400;line-height:1.2;text-wrap:balance}h3{font-size:22px}
+summary{list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"\25B8";margin-right:8px}details[open]>summary::before{content:"\25BE"}
+h1{font-size:40px;margin:0}h2{font-size:26px;margin-top:32px}
 @font-face{font-family:"VT323";font-weight:400;font-display:swap;src:url(/fonts/vt323-400.woff2) format("woff2")}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .dl{font:inherit;padding:6px 14px;color:var(--ink);background:var(--bg);border:2px solid var(--ink);box-shadow:2px 2px 0 0 var(--ink);text-decoration:none}
@@ -262,7 +264,7 @@ func markdownHTML(md string) template.HTML {
 }
 
 // reFixed finds the lists of finished work; the text inside is escaped, so "</ul>" can only be the list's own end.
-var reFixed = regexp.MustCompile(`(?s)(<h2>(Faults found and fixed|Redesigns done)</h2>\n)(<ul>.*?</ul>\n)`)
+var reFixed = regexp.MustCompile(`(?s)(<h2>(Faults found and fixed|Redesigns done)(?: \(\d+\))?</h2>\n)(<ul>.*?</ul>\n)`)
 
 // foldFixed puts each list of finished work behind one line with its count, so what follows is not buried.
 func foldFixed(body template.HTML) template.HTML {
@@ -276,13 +278,24 @@ func foldFixed(body template.HTML) template.HTML {
 	}))
 }
 
+// foldReference closes the two long descriptive parts, so what was decided stands out. The download keeps them open.
+func foldReference(body template.HTML) template.HTML {
+	parts := strings.Split(string(body), "<h2>")
+	for i, p := range parts {
+		if head, rest, ok := strings.Cut(p, "</h2>\n"); ok && (head == "What this app does" || strings.HasPrefix(head, "Captures kept")) {
+			parts[i] = head + "</h2>\n<details><summary>Show</summary>" + rest + "</details>\n"
+		}
+	}
+	return template.HTML(strings.Join(parts, "<h2>"))
+}
+
 // reportHTML is the design report as a page, with a button to download it.
 func (s *Server) reportHTML(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_ = reportPage.Execute(w, struct {
 		Body  template.HTML
 		Usage string
-	}{foldFixed(markdownHTML(docs.Build(s.Project))), s.usageLine()})
+	}{foldReference(foldFixed(markdownHTML(docs.Build(s.Project)))), s.usageLine()})
 }
 
 // usageRuns is every Claude call on this project: Aside's and the board's own jobs, oldest first.
