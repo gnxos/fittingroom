@@ -143,5 +143,53 @@ func Merge(project string) (Record, error) {
 		return r, fmt.Errorf("merging into %s would conflict, so nothing was changed: %s", r.Base, out)
 	}
 	_, _ = git(project, "branch", "-d", r.Branch)
+	if sha, err := git(project, "rev-parse", "HEAD"); err == nil {
+		b, _ := json.Marshal(Merged{Commit: sha, Base: r.Base, Branch: r.Branch})
+		_ = os.WriteFile(keptFile(project), b, 0o644) // lost only means no Revert button; git still has the merge
+	}
 	return r, Close(project)
+}
+
+// Merged is the last change that was kept, so it can still be taken back.
+type Merged struct {
+	Commit string `json:"commit"`
+	Base   string `json:"base"`
+	Branch string `json:"branch"`
+}
+
+func keptFile(project string) string { return filepath.Join(datadir.Path(project), "kept.json") }
+
+// LastKept returns the last kept change, or false when there is none to take back.
+func LastKept(project string) (Merged, bool) {
+	var m Merged
+	b, err := os.ReadFile(keptFile(project))
+	if err != nil || json.Unmarshal(b, &m) != nil || !shaRe.MatchString(m.Commit) {
+		return m, false
+	}
+	return m, true
+}
+
+var shaRe = regexp.MustCompile(`^[0-9a-f]{40,64}$`)
+
+// Revert takes back the last kept change with a new commit, so history is not rewritten.
+// A conflict is undone and reported, and nothing changes.
+func Revert(project string) (Merged, error) {
+	m, ok := LastKept(project)
+	if !ok {
+		return m, fmt.Errorf("there is no kept change to take back")
+	}
+	if _, open := Load(project); open {
+		return m, fmt.Errorf("another change is open; keep or undo it first")
+	}
+	if out, _ := git(project, "status", "--porcelain", "--untracked-files=no"); out != "" {
+		return m, fmt.Errorf("you have uncommitted changes; commit or stash them first so they stay yours")
+	}
+	if cur, _ := git(project, "rev-parse", "--abbrev-ref", "HEAD"); cur != m.Base {
+		return m, fmt.Errorf("switch to %s first: that is where the change was kept", m.Base)
+	}
+	if out, err := git(project, "revert", "-m", "1", "--no-edit", m.Commit); err != nil {
+		_, _ = git(project, "revert", "--abort")
+		return m, fmt.Errorf("reverting would conflict with later changes, so nothing was changed: %s", out)
+	}
+	return m, os.Remove(keptFile(project))
 }

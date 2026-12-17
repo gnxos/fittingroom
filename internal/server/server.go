@@ -135,6 +135,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/applied", s.appliedAPI)
 	mux.HandleFunc("POST /api/applied/merge", s.mergeApplied)
 	mux.HandleFunc("POST /api/applied/undo", s.undoApplied)
+	mux.HandleFunc("POST /api/applied/revert", s.revertApplied)
 	mux.HandleFunc("GET /snapshots/{snap}/{file}", s.snapshotFile)
 	mux.HandleFunc("GET /api/features", s.featuresAPI)
 	mux.HandleFunc("GET /api/chat", s.chatAPI)
