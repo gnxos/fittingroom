@@ -1,5 +1,5 @@
 function loadClaims() {
-  loadBrief(); loadDesign(); loadMap(); loadChanged(); loadLog(); loadApplied();
+  loadDesign(); loadMap(); loadChanged(); loadLog(); loadApplied();
   const loaded = fetch("/api/claims").then(r => r.json()).then(d => {
     const moved = JSON.stringify(d.notes) !== JSON.stringify(notes);
     claims = d.claims; notes = d.notes; loadIdeas(); if (!typing()) drawReading();

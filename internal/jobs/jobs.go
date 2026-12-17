@@ -69,7 +69,7 @@ var (
 
 	areaRe   = regexp.MustCompile(`^(\d{1,3},){3}\d{1,3}$`)
 	screenRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._ -]{0,80}$`)
-	kinds    = map[string]string{"preview": "Preview a design system", "brief": "Write the design brief", "scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Design a screen", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Capture the app", "recapture": "Capture anyway", "capture-data": "Capture with personal data", "rework": "Rework the points", "suggest": "Suggest improvements", "apply": "Apply the chosen look to my project"}
+	kinds    = map[string]string{"preview": "Preview a design system", "scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Design a screen", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Capture the app", "recapture": "Capture anyway", "capture-data": "Capture with personal data", "rework": "Rework the points", "suggest": "Suggest improvements", "apply": "Apply the chosen look to my project"}
 )
 
 // Runner runs jobs for one project.
@@ -136,11 +136,6 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 	// the jobs that edit the project, each only after the person has confirmed it
 	edits := []string{"Bash(fitting-room:*)", "Bash(git:*)", "Bash(npm test:*)", "Bash(go test:*)", "Bash(pytest:*)", "Bash(make test:*)", "Read", "Glob", "Grep", "Write", "Edit"}
 	switch q.Kind {
-	case "brief":
-		text = "/fitting-room:brief." + inBoard
-		if q.Confirm {
-			text += " I confirmed replacing the saved brief: add --force to the fitting-room brief command."
-		}
 	case "redesign":
 		args := strings.TrimSpace(q.Screen + " " + q.Style)
 		text = "/fitting-room:design screen " + args + "." + notes

@@ -45,7 +45,7 @@ function loadUsage() {
 loadUsage(); setInterval(loadUsage, 10000);
 
 let lastJob = null, dismissed = "";
-function refreshAll() { loadUsage(); loadStatus(); load(); loadClaims(); loadStyles(); loadOverview(); loadReview(); loadApplied(); loadFresh(); loadDesign(); loadBrief(); }
+function refreshAll() { loadUsage(); loadStatus(); load(); loadClaims(); loadStyles(); loadOverview(); loadReview(); loadApplied(); loadFresh(); loadDesign(); }
 // Jobs show in the bar above the page: the running one, those waiting, and what finished since this page opened.
 const opened = Math.floor(Date.now() / 1000);
 const jobName = x => esc(x.title) + (x.screen ? ` (${esc(x.screen)})` : "");
