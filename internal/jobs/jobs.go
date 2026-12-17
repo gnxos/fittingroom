@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/gnxos/fittingroom/internal/datadir"
+	"github.com/gnxos/fittingroom/internal/design"
 	"github.com/gnxos/fittingroom/internal/fresh"
 	"github.com/gnxos/fittingroom/internal/styles"
 )
@@ -55,6 +56,7 @@ type Request struct {
 	Words   string `json:"words"`   // for a redesign: what the person wants, in their words
 	Area    string `json:"area"`    // for a redesign: "left,top,width,height" in percent, to change only that part
 	Fresh   bool   `json:"fresh"`   // for a redesign: start from a blank page, not from today's layout
+	System  string `json:"system"`  // for a preview: the design system to try
 	Confirm bool   `json:"confirm"` // required for an apply, which changes the user's project
 }
 
@@ -67,7 +69,7 @@ var (
 
 	areaRe   = regexp.MustCompile(`^(\d{1,3},){3}\d{1,3}$`)
 	screenRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._ -]{0,80}$`)
-	kinds    = map[string]string{"scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Design a screen", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Capture the app", "recapture": "Capture anyway", "capture-data": "Capture with personal data", "rework": "Rework the points", "suggest": "Suggest improvements", "apply": "Apply the chosen look to my project"}
+	kinds    = map[string]string{"preview": "Preview a design system", "brief": "Write the design brief", "scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Design a screen", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Capture the app", "recapture": "Capture anyway", "capture-data": "Capture with personal data", "rework": "Rework the points", "suggest": "Suggest improvements", "apply": "Apply the chosen look to my project"}
 )
 
 // Runner runs jobs for one project.
@@ -131,7 +133,14 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 	tools = []string{"Bash(fitting-room:*)", "Read", "Glob", "Grep", "Write(.fitting-room/**)", "Edit(.fitting-room/**)"}
 	inBoard := " You are running inside the Fitting Room board and I am looking at it now: do not start, stop or restart the board, and give no board address."
 	notes := inBoard + " My words are in .fitting-room/intent.md, my notes for each screen are in .fitting-room/review.json, and my drawings are pictures in .fitting-room/annotations/; read them first if they exist."
+	// the jobs that edit the project, each only after the person has confirmed it
+	edits := []string{"Bash(fitting-room:*)", "Bash(git:*)", "Bash(npm test:*)", "Bash(go test:*)", "Bash(pytest:*)", "Bash(make test:*)", "Read", "Glob", "Grep", "Write", "Edit"}
 	switch q.Kind {
+	case "brief":
+		text = "/fitting-room:brief." + inBoard
+		if q.Confirm {
+			text += " I confirmed replacing the saved brief: add --force to the fitting-room brief command."
+		}
 	case "redesign":
 		args := strings.TrimSpace(q.Screen + " " + q.Style)
 		text = "/fitting-room:design screen " + args + "." + notes
@@ -147,6 +156,13 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 		if w := strings.TrimSpace(q.Words); w != "" {
 			text += " What I want (step 0a): " + w
 		}
+	case "preview": // screenshots with the look injected; the project's files are not touched
+		sys, err := design.Find(project, q.System)
+		if err != nil {
+			return "", "", nil, err
+		}
+		title = "Preview " + sys.Name
+		text = "/fitting-room:design system " + sys.Name + ". Preview only: map the variables and run the preview (steps 2 and 3), and do not apply it." + inBoard
 	case "scan":
 		text = "/fitting-room:fitting-room." + inBoard
 	case "overview":
@@ -173,7 +189,7 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 			return "", "", nil, errors.New("applying changes your project: confirm it first")
 		}
 		text = strings.TrimSpace("/fitting-room:apply "+q.Screen) + "." + inBoard + " I confirmed in the board that you may edit my project on a new git branch."
-		tools = []string{"Bash(fitting-room:*)", "Bash(git:*)", "Bash(npm test:*)", "Bash(go test:*)", "Bash(pytest:*)", "Bash(make test:*)", "Read", "Glob", "Grep", "Write", "Edit"}
+		tools = edits
 	}
 	return title, text, tools, nil
 }

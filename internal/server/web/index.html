@@ -212,7 +212,7 @@ a,a:visited{color:var(--accent)}
           <div id="reading"></div>
         </div>
         <div id="overview"></div>
-        <details class="about" id="brief-box"><summary>Design brief</summary><p class="mute">Drafted from the points you confirmed and the screens you marked. Ask Claude in chat to change it, or run <code>/fitting-room:brief</code>.</p><pre id="brief" style="white-space:pre-wrap;font:inherit"></pre></details>
+        <details class="about" id="brief-box"><summary>Design brief</summary><p class="mute">Drafted from the points you confirmed and the screens you marked. Ask Claude in chat to change any line.</p><p><button class="b" id="brief-go">Write the brief</button></p><pre id="brief" style="white-space:pre-wrap;font:inherit"></pre></details>
       </div>
       <div class="stepbox" data-step="review" hidden>
         <h2>Design</h2>
@@ -543,7 +543,8 @@ function loadChanged() { Promise.all(["/api/changed", "/api/screens", "/api/fres
   $("capline").textContent = `${screens} screen${screens === 1 ? "" : "s"}, ${pics} picture${pics === 1 ? "" : "s"}${when}.` + (d.snapshot ? ` Since the previous capture: ${d.new.length} new, ${d.changed.length} changed, ${d.removed.length} gone.` : "");
 }); }
 function loadLog() { fetch("/api/readlog").then(r => r.json()).then(d => { $("readlog").innerHTML = (d.pending.length ? `<p class="mute">${d.pending.length} screen${d.pending.length === 1 ? "" : "s"} not read yet, or changed since: the next reading looks at only these.</p>` : `<p class="mute">Every screen has been read.</p>`) + (d.log.length ? `<ul>${d.log.map(e => `<li><b>${esc(e.screen)}</b> (${esc(e.at)}): ${esc(e.note)}</li>`).join("")}</ul>` : ""); }); }
-function loadBrief() { fetch("/api/brief").then(r => r.json()).then(d => { const el = $("brief"); if (el.textContent !== d.brief) el.textContent = d.brief; }); }
+function loadBrief() { fetch("/api/brief").then(r => r.json()).then(d => { const el = $("brief"); if (el.textContent !== d.brief) el.textContent = d.brief; $("brief-go").textContent = d.brief ? "Write it again" : "Write the brief"; }); }
+$("brief-go").onclick = async () => { const had = !!$("brief").textContent; if (!had || await ask("Write the brief again?", "It replaces the saved brief, including any lines you had changed.", "Write it again")) runJob("brief", {confirm: had}, $("brief-go")); };
 function loadClaims() {
   loadBrief(); loadDesign(); loadMap(); loadChanged(); loadLog(); loadApplied();
   const loaded = fetch("/api/claims").then(r => r.json()).then(d => {
