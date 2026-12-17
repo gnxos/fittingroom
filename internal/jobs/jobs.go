@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -39,24 +40,34 @@ type Job struct {
 	CostUSD  float64 `json:"costUsd,omitempty"`
 	Skipped  bool    `json:"skipped,omitempty"` // a capture that was not needed: no file changed, so Claude was not run
 	Err      string  `json:"error,omitempty"`
+	Screen   string  `json:"screen,omitempty"`
+	Blocked  bool    `json:"blocked,omitempty"` // a capture stopped by the personal-data check
 }
+
+// BlockedFile is written by a capture that the personal-data check stopped, and removed by one that works.
+const BlockedFile = "capture-blocked"
 
 // Request says what to run. Every field is checked before anything starts.
 type Request struct {
 	Kind    string `json:"kind"`
 	Screen  string `json:"screen"`  // for a redesign: the screen name; empty uses the marked screens
 	Style   string `json:"style"`   // for a redesign: a style name, "compare", or empty for the default
+	Words   string `json:"words"`   // for a redesign: what the person wants, in their words
+	Area    string `json:"area"`    // for a redesign: "left,top,width,height" in percent, to change only that part
+	Fresh   bool   `json:"fresh"`   // for a redesign: start from a blank page, not from today's layout
 	Confirm bool   `json:"confirm"` // required for an apply, which changes the user's project
 }
 
 var (
 	// ErrBusy means a job is already running; the board runs one at a time so two Claudes never edit the same files.
-	ErrBusy = errors.New("a job is already running")
+	// Others wait their turn; ErrBusy is only for asking the same thing twice.
+	ErrBusy = errors.New("that job is already running or waiting")
 	// ErrNoClaude means the Claude Code command-line tool was not found.
 	ErrNoClaude = errors.New("Claude Code was not found on this machine (the `claude` command)")
 
+	areaRe   = regexp.MustCompile(`^(\d{1,3},){3}\d{1,3}$`)
 	screenRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._ -]{0,80}$`)
-	kinds    = map[string]string{"scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Build looks", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Capture the app", "recapture": "Capture anyway", "rework": "Rework the points", "suggest": "Suggest improvements", "apply": "Apply the chosen look to my project"}
+	kinds    = map[string]string{"scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Design a screen", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Capture the app", "recapture": "Capture anyway", "capture-data": "Capture with personal data", "rework": "Rework the points", "suggest": "Suggest improvements", "apply": "Apply the chosen look to my project"}
 )
 
 // Runner runs jobs for one project.
@@ -67,9 +78,18 @@ type Runner struct {
 
 	mu  sync.Mutex
 	cur *run
+	// shortcut: the waiting list lives in memory, so a board restart drops it; save it if that starts to hurt
+	waiting []waiting
+	lastID  int64
+}
+
+type waiting struct {
+	job Job
+	req Request
 }
 
 type run struct {
+	req    Request
 	job    Job
 	cancel context.CancelFunc
 	cmd    *exec.Cmd
@@ -115,6 +135,18 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 	case "redesign":
 		args := strings.TrimSpace(q.Screen + " " + q.Style)
 		text = "/fitting-room:design screen " + args + "." + notes
+		if len([]rune(q.Words)) > 600 || q.Area != "" && !areaRe.MatchString(q.Area) {
+			return "", "", nil, errors.New("keep your words under 600 characters, and mark the part on the picture")
+		}
+		switch {
+		case q.Fresh:
+			text += " Start from a blank page (step 0a)."
+		case q.Area != "":
+			text += " Change only this part of the screen (step 0a), as left,top,width,height in percent: " + q.Area + "."
+		}
+		if w := strings.TrimSpace(q.Words); w != "" {
+			text += " What I want (step 0a): " + w
+		}
 	case "scan":
 		text = "/fitting-room:fitting-room." + inBoard
 	case "overview":
@@ -127,6 +159,11 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 		text = "/fitting-room:capture-app." + inBoard
 	case "recapture": // the capture was skipped because no project file changed, but the app's data may have
 		text = "/fitting-room:capture-app --force. Capture even though no project file changed: add --force to the capture command." + inBoard
+	case "capture-data": // only after the person has said yes to personal data in the screenshots
+		if !q.Confirm {
+			return "", "", nil, errors.New("screenshots may show personal data: confirm it first")
+		}
+		text = "/fitting-room:capture-app --force --allow-user-data. I typed --allow-user-data: I pressed the button on the board and confirmed that the screenshots may show personal data." + inBoard
 	case "rework": // the points I marked wrong or not sure; no new capture
 		text = "/fitting-room:capture-app. Do only part C4 (rework): fix the points I marked wrong or not sure from my words, and do not capture again or write other new points." + inBoard
 	case "suggest":
@@ -141,8 +178,32 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 	return title, text, tools, nil
 }
 
-// Start begins a job in the background.
+// Start begins a job in the background, or puts it in line behind the running one.
 func (r *Runner) Start(q Request) (Job, error) {
+	title, _, _, err := prompt(r.Project, q)
+	if err != nil {
+		return Job{}, err
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.cur == nil || r.cur.job.Status != "running" {
+		return r.launch(q)
+	}
+	if r.cur.req == q || slices.ContainsFunc(r.waiting, func(w waiting) bool { return w.req == q }) {
+		return Job{}, ErrBusy
+	}
+	j := Job{ID: r.newID(), Kind: q.Kind, Title: title, Screen: q.Screen, Status: "queued"}
+	r.waiting = append(r.waiting, waiting{j, q})
+	return j, nil
+}
+
+func (r *Runner) newID() string {
+	r.lastID = max(time.Now().UnixMilli(), r.lastID+1)
+	return fmt.Sprintf("%d", r.lastID)
+}
+
+// launch starts q now. The caller holds r.mu and nothing is running.
+func (r *Runner) launch(q Request) (Job, error) {
 	title, text, tools, err := prompt(r.Project, q)
 	if err != nil {
 		return Job{}, err
@@ -156,11 +217,6 @@ func (r *Runner) Start(q Request) (Job, error) {
 	if err != nil {
 		return Job{}, err
 	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.cur != nil && r.cur.job.Status == "running" {
-		return Job{}, ErrBusy
-	}
 	if _, err := datadir.Ensure(r.Project); err != nil {
 		return Job{}, err
 	}
@@ -172,7 +228,7 @@ func (r *Runner) Start(q Request) (Job, error) {
 		timeout = 25 * time.Minute
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	id := fmt.Sprintf("%d", time.Now().UnixMilli())
+	id := r.newID()
 	args := []string{"-p", text, "--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits", "--allowedTools"}
 	args = append(args, tools...)
 	cmd := exec.CommandContext(ctx, claude, args...)
@@ -191,7 +247,7 @@ func (r *Runner) Start(q Request) (Job, error) {
 		cancel()
 		return Job{}, err
 	}
-	rn := &run{job: Job{ID: id, Kind: q.Kind, Title: title, Status: "running", Started: time.Now().Unix(), Activity: "Starting"}, cancel: cancel, cmd: cmd}
+	rn := &run{req: q, job: Job{ID: id, Kind: q.Kind, Title: title, Screen: q.Screen, Status: "running", Started: time.Now().Unix(), Activity: "Starting"}, cancel: cancel, cmd: cmd}
 	r.cur = rn
 	r.save(rn.job)
 	go r.watch(rn, stdout, logf)
@@ -200,16 +256,11 @@ func (r *Runner) Start(q Request) (Job, error) {
 
 // skip records a capture that was not needed, as a finished job that cost nothing.
 func (r *Runner) skip(title, at string) (Job, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.cur != nil && r.cur.job.Status == "running" {
-		return Job{}, ErrBusy
-	}
 	if err := os.MkdirAll(dir(r.Project), 0o755); err != nil {
 		return Job{}, err
 	}
 	now := time.Now()
-	j := Job{ID: fmt.Sprintf("%d", now.UnixMilli()), Kind: "recheck", Title: title, Status: "done", Started: now.Unix(), Ended: now.Unix(), Skipped: true,
+	j := Job{ID: r.newID(), Kind: "recheck", Title: title, Status: "done", Started: now.Unix(), Ended: now.Unix(), Skipped: true,
 		Summary: "Nothing in the project changed since the last capture (" + at + "), so no new screenshots were taken."}
 	r.cur = &run{job: j, cancel: func() {}}
 	r.save(j)
@@ -234,6 +285,10 @@ func (r *Runner) watch(rn *run, stdout io.Reader, logf *os.File) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	rn.job.Ended = time.Now().Unix()
+	// fitting-room leaves this file when the check stops a capture; Claude's words are not relied on
+	if st, err := os.Stat(filepath.Join(datadir.Path(r.Project), BlockedFile)); err == nil && st.ModTime().Unix() >= rn.job.Started {
+		rn.job.Blocked = true
+	}
 	switch {
 	case rn.killed:
 		rn.job.Status = "cancelled"
@@ -243,6 +298,30 @@ func (r *Runner) watch(rn *run, stdout io.Reader, logf *os.File) {
 		rn.job.Status = "done"
 	}
 	r.save(rn.job)
+	r.next()
+}
+
+// next starts the first waiting job that can start. The caller holds r.mu.
+func (r *Runner) next() {
+	for len(r.waiting) > 0 && r.cur.job.Status != "running" {
+		w := r.waiting[0]
+		r.waiting = r.waiting[1:]
+		if _, err := r.launch(w.req); err != nil {
+			w.job.Status, w.job.Err, w.job.Ended = "failed", err.Error(), time.Now().Unix()
+			r.save(w.job)
+		}
+	}
+}
+
+// Waiting lists the jobs in line, first one next.
+func (r *Runner) Waiting() []Job {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := []Job{}
+	for _, w := range r.waiting {
+		out = append(out, w.job)
+	}
+	return out
 }
 
 // apply folds one stream event into the job.
@@ -313,9 +392,14 @@ func (r *Runner) save(j Job) {
 	_ = os.WriteFile(filepath.Join(dir(r.Project), j.ID+".json"), b, 0o644)
 }
 
-// Cancel stops the running job.
+// Cancel stops the running job, or takes a waiting one out of the line.
 func (r *Runner) Cancel(id string) error {
 	r.mu.Lock()
+	if i := slices.IndexFunc(r.waiting, func(w waiting) bool { return w.job.ID == id }); i >= 0 {
+		r.waiting = slices.Delete(r.waiting, i, i+1)
+		r.mu.Unlock()
+		return nil
+	}
 	rn := r.cur
 	if rn == nil || rn.job.ID != id || rn.job.Status != "running" {
 		r.mu.Unlock()

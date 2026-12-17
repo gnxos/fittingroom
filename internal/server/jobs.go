@@ -47,7 +47,7 @@ func (s *Server) startJob(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listJobs(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"current": s.runner().Current(), "recent": s.runner().Recent(8)})
+	writeJSON(w, http.StatusOK, map[string]any{"current": s.runner().Current(), "waiting": s.runner().Waiting(), "recent": s.runner().Recent(8)})
 }
 
 func (s *Server) cancelJob(w http.ResponseWriter, r *http.Request) {
