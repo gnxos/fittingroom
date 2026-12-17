@@ -51,6 +51,20 @@ p,li{text-wrap:pretty}
 .doit{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
 .rvtabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}.rvtabs .stepbtn{min-height:44px}
 #rv-looks[hidden],#rv-main[hidden]{display:none}
+.syscards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:20px}
+.syscard{margin:0;display:flex;flex-direction:column;border:2px solid var(--ink)}
+.syssample{flex:1;padding:16px;background:var(--s-bg);color:var(--s-text);font-family:var(--s-font-body);border-bottom:2px solid var(--ink)}
+.syssample .st{font:700 26px/1.2 var(--s-font-display)}.syssample p{margin:8px 0 12px}
+.syssample .sbox{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px;background:var(--s-surface);border:var(--s-border) solid var(--s-line);border-radius:var(--s-radius)}
+.syssample small{color:var(--s-muted)}.syssample .sbtn{padding:6px 12px;background:var(--s-accent);color:var(--s-on-accent);border-radius:var(--s-radius);font-weight:700}
+.syscard figcaption{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 16px}.syscard figcaption .b{margin-top:8px}.syscard[hidden]{display:none}
+.themepic{padding:0;border:0;border-bottom:2px solid var(--ink);background:none;cursor:pointer}.themepic img{display:block;width:100%;height:220px;object-fit:cover;object-position:top}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cmp figure{margin:0}.cmp img{display:block;width:100%}#cmp-view .cmp{align-items:start}#cmp-view img{width:100%;height:auto;max-width:none;max-height:none;object-fit:contain}
+.cmppic{display:block;width:100%;height:70dvh;padding:0;border:0;background:none;cursor:zoom-in;overflow:hidden}.cmppic img{height:100%;object-fit:cover;object-position:top}
+#cmp-view{width:98vw;max-width:98vw;height:96dvh;max-height:96dvh;overflow:auto}
+@media(max-width:700px){.cmp{grid-template-columns:minmax(0,1fr)}}
+#design p{max-width:80ch}.syshead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}.syshead p{flex:1 1 320px}.syshead .b{margin:16px 0 0 auto}
+#theme-view{width:min(1000px,96vw);max-height:92dvh;overflow:auto}
 #b-words{width:100%}
 .jobrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
 #b-pick{position:relative;max-width:560px;cursor:crosshair;touch-action:none;user-select:none;margin-bottom:12px}#b-pick img{display:block;width:100%}
@@ -215,9 +229,11 @@ a,a:visited{color:var(--accent)}
         <details class="about" id="brief-box"><summary>Design brief</summary><p class="mute">Drafted from the points you confirmed and the screens you marked. Ask Claude in chat to change any line.</p><p><button class="b" id="brief-go">Write the brief</button></p><pre id="brief" style="white-space:pre-wrap;font:inherit"></pre></details>
       </div>
       <div class="stepbox" data-step="review" hidden>
-        <h2>Design</h2>
+        <div class="rvtabs" role="group" aria-label="What to design" style="margin-top:20px;gap:16px"><button class="stepbtn" data-sub="system" aria-current="true">Design system</button><button class="stepbtn" data-sub="screens" aria-current="false">Screens</button></div>
+        <details class="about" id="apply-box" hidden open><summary>Changes on a branch</summary><div id="applied"></div></details>
+        <div id="sub-system"><div id="design"></div></div>
+        <div id="sub-screens" hidden>
         <div class="doit rvhead"><button class="b main" data-job="suggest">Suggest improvements for all screens</button><span class="mute" id="rv-progress"></span></div>
-        <h3>Screens</h3>
         <div class="rvgrid"><nav id="rv-list" aria-label="Screens to review"></nav><select id="rv-pick" aria-label="Screens to review"></select><div><div class="rvtabs" id="rv-tabs" role="group" aria-label="Views of this screen"></div><div id="rv-main"></div>
           <div id="rv-looks" hidden>
           <h3>Redesign this screen</h3>
@@ -231,13 +247,12 @@ a,a:visited{color:var(--accent)}
           </div>
           <div id="mockups"></div></div>
           </div></div>
-        <details class="about" id="apply-box" hidden open><summary>Changes on a branch</summary><div id="applied"></div></details>
         <details class="about" id="feat-box" open><summary>Flow reviews</summary><div id="features"></div></details>
-        <details class="about" id="design-box"><summary>Design systems</summary><div id="design"></div></details>
         <div id="skipped" hidden><h2>Screens that could not be captured</h2><div class="card" id="skipped-list"></div></div>
         <details class="about" id="facts-wrap" hidden><summary>What the audit found</summary><div class="facts" id="facts"></div></details>
         <details class="about" id="log-box"><summary>What was read on each screen</summary><div id="readlog"></div></details>
         <details class="about" id="map-box"><summary>How you reach each screen</summary><ul id="map"></ul></details>
+        </div>
       </div>
     </div>
   </div>
@@ -258,6 +273,8 @@ a,a:visited{color:var(--accent)}
 </section>
 <dialog id="ask" aria-labelledby="ask-title"><form method="dialog"><b id="ask-title"></b><p id="ask-text"></p><div class="doit" style="margin:0"><button class="b main" id="ask-ok" value="ok"></button><button class="b" id="ask-cancel" value="cancel">Cancel</button></div></form></dialog>
 <dialog id="hist" aria-label="Earlier look" style="width:96vw;height:96dvh;max-width:96vw;max-height:96dvh;padding:0;flex-direction:column"><div class="zbar"><button class="b" id="hist-prev">Previous</button><button class="b" id="hist-next">Next</button><span id="hist-date" role="status"></span><button class="b" id="hist-close" aria-label="Close" style="margin-left:auto" onclick="$('hist').close()">&#x2715;</button></div><div class="zmid"><img id="hist-img" alt="Earlier look" tabindex="0" role="button" title="Switch between fitted and real size" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=" onclick="$('hist').classList.toggle('actual')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"></div></dialog>
+<dialog id="theme-view" aria-labelledby="theme-name"><form method="dialog" class="doit" style="margin:0 0 8px"><b id="theme-name"></b><button class="b" aria-label="Close" style="margin-left:auto">&#x2715;</button></form><img id="theme-img" alt="" style="display:block;max-width:100%"></dialog>
+<dialog id="cmp-view" aria-labelledby="cmp-title"><form method="dialog" class="doit" style="margin:0 0 8px"><b id="cmp-title"></b><button class="b" aria-label="Close" style="margin-left:auto">&#x2715;</button></form><div class="cmp big"><figure><img id="cmp-now" alt="Current screen"><figcaption>Now</figcaption></figure><figure><img id="cmp-next" alt="Preview"><figcaption id="cmp-next-name"></figcaption></figure></div></dialog>
 <dialog id="zoom" aria-label="Screenshot"><div class="zbar"><div class="doit" role="toolbar" aria-label="Drawing tools" style="margin:0"><button class="b" data-tool="pin" aria-pressed="true">Pin</button><button class="b" data-tool="pen" aria-pressed="false">Draw</button><button class="b" data-tool="box" aria-pressed="false">Box</button><button class="b" data-tool="arrow" aria-pressed="false">Arrow</button><button class="b" id="z-undo">Undo</button><button class="b" id="z-clear">Clear</button></div><div class="doit" role="toolbar" aria-label="Zoom and close" style="margin:0 0 0 auto"><button class="b" data-zoom="fit" aria-pressed="true">Fit width</button><button class="b" data-zoom="actual" aria-pressed="false">100%</button><button class="b main" id="z-save" hidden>Save drawing</button><button class="b" id="z-close" aria-label="Close">&#x2715;</button></div></div>
 <div class="zmid"><p class="mute" style="margin:0 0 8px" id="zoom-help">Pin: click the screenshot to pin what should change. Or draw on it with the tools.</p>
 <div id="zoom-wrap"><img id="zoom-img" alt="Enlarged screenshot" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="><canvas id="zoom-canvas" style="position:absolute;left:0;top:0;pointer-events:none;touch-action:none"></canvas></div>
@@ -438,17 +455,68 @@ async function send(path, body, method = "POST") {
 }
 let designData = null, designPick = {sys: "", file: ""};
 function loadDesign() { fetch("/api/design").then(r => r.json()).then(d => { designData = d; renderDesign(); }); }
+// A small sample page drawn in the system's own colours, fonts, corners and borders.
+function sysCard(s, d) {
+  const style = Object.entries(s.tokens).map(([k, v]) => `--s-${k}:${v}`).join(";"), font = k => s.tokens[k].split(",")[0].replace(/'/g, "");
+  return `<figure class="syscard"><div class="syssample" style="${esc(style)}" aria-hidden="true"><div class="st">Title text</div><p>Content looks like this, on the background colour.</p>
+    <div class="sbox"><small>A quieter note</small><span class="sbtn">Main button</span></div></div>
+    <figcaption><b>${esc(s.name)}</b>${s.name === d.chosen ? " (chosen)" : d.previews[s.name] ? " (previewed)" : ""}<span class="mute">${esc(s.feel.split(":")[0])}</span>${s.why ? `<span>${esc(s.why)}</span>` : ""}<span class="mute">${esc([...new Set([font("font-display"), font("font-body")])].join(" + "))}</span>
+    <button class="b" data-preview="${esc(s.name)}" aria-label="Preview ${esc(s.name)}">Preview</button>${d.previews[s.name] ? `<button class="b small" data-sysapply="${esc(s.name)}" aria-label="Apply ${esc(s.name)}">Apply to my project</button>` : ""}</figcaption></figure>`;
+}
+// Claude's picks from the confirmed points; the built-in looks stand in until there are some.
+function suggestedCards(d) {
+  const s = d.suggested;
+  if (!s) return `<p class="mute">Capture the app to get looks suggested for it. Until then, these four are built in.</p><div class="syscards">${d.systems.map(x => sysCard(x, d)).join("")}</div>`;
+  return `${s.stale ? `<p class="mute">Your points changed since this was written. <b>Capture the app</b> looks again.</p>` : ""}${s.view ? `<h3>Your look and your users</h3><p>${esc(s.view)}</p>` : ""}${s.none ? `<p>${esc(s.none)}</p>` : ""}
+  ${s.picks.length ? `<h3>If you would like to try something else</h3><p class="mute">Yours stays as it is unless you apply one.</p><div class="syscards">${s.picks.map(x => sysCard(x, d)).join("")}</div>` : ""}`;
+}
+// Hallmark's themes, shown as its own sample pages: a quick look that costs nothing.
+let themesOpen = false, themeQuery = "";
+function themeGallery(d) {
+  if (!d.themes.length) return `<p class="mute">More themes appear here once the Hallmark style is installed. It installs the first time you redesign a screen with it.</p>`;
+  return `<div id="themes"${themesOpen ? "" : " hidden"}><p class="mute">Sample pages for made-up products: judge the colour, type and shape, not the layout.</p>
+  <div class="field"><label for="theme-q">Search</label><input type="text" id="theme-q" placeholder="data, editorial, dark" value="${esc(themeQuery)}"></div>
+  <div class="syscards">${d.themes.map(t => `<figure class="syscard" data-words="${esc([t.title, t.feel, t.keywords].join(" ").toLowerCase())}">
+    <button class="themepic" data-theme="${esc(t.picture)}" data-title="${esc(t.title)}"><img src="/themes/${encodeURIComponent(t.picture)}" alt="${esc(t.title)} sample page" loading="lazy"></button>
+    <figcaption><b>${esc(t.title)}</b>${t.name === d.chosen ? " (chosen)" : d.previews[t.name] ? " (previewed)" : ""}<span class="mute">${esc(t.feel)}</span>
+    <button class="b" data-preview="${esc(t.name)}" aria-label="Preview ${esc(t.title)}">Preview</button>${d.previews[t.name] ? `<button class="b small" data-sysapply="${esc(t.name)}" aria-label="Apply ${esc(t.title)}">Apply to my project</button>` : ""}</figcaption></figure>`).join("")}</div></div>`;
+}
+function filterThemes() { document.querySelectorAll("#themes .syscard").forEach(c => { c.hidden = !c.dataset.words.includes(themeQuery.trim().toLowerCase()); }); }
+// "flow-03-design-tab-desktop-light.png" reads as "design tab, desktop, light".
+function shotLabel(f) { const m = f.replace(/(-1)?\.png$/, "").match(/^(?:flow-\d+-)?(.*)-(desktop|mobile)-(light|dark)$/); return m ? `${m[1].replace(/-/g, " ")}, ${m[2] === "mobile" ? "phone" : "desktop"}, ${m[3]}` : f; }
+// The screen as it is and as previewed, first on the tab because it is what gets reviewed.
+function previewCompare(have, files) {
+  if (!have.length) return "";
+  const pic = (src, alt, cap) => `<figure><button class="cmppic" data-big aria-label="See ${esc(cap)} full screen"><img src="${src}" alt="${esc(alt)}" onerror="this.alt='not captured in the current set'"></button><figcaption>${esc(cap)}</figcaption></figure>`;
+  return `<div class="doit"><label for="dsys">Look</label><select id="dsys">${have.map(n => `<option ${n === designPick.sys ? "selected" : ""}>${esc(n)}</option>`).join("")}</select><label for="dfile">Screen</label><select id="dfile">${files.map(f => `<option value="${esc(f)}" ${f === designPick.file ? "selected" : ""}>${esc(shotLabel(f))}</option>`).join("")}</select><button class="b" data-big>See full screen</button></div>
+  <div class="cmp">${pic("/screens/" + encodeURIComponent(designPick.file), "Current screen", "Now")}${pic(`/previews/${encodeURIComponent(designPick.sys)}/${encodeURIComponent(designPick.file)}`, "Preview " + designPick.sys, designPick.sys + " (preview)")}</div>`;
+}
+// Previews open when asked for; suggestions stay as you last left them.
+const folds = {previews: false, sug: localStorage.frSuggestions !== "closed"};
+const fold = (key, title, body) => `<details class="about" data-fold="${key}" ${folds[key] ? "open" : ""}><summary><b>${title}</b></summary>${body}</details>`;
 function renderDesign() {
   const d = designData, el = $("design"); if (!d) return;
   const have = Object.keys(d.previews);
   if (!designPick.sys || !have.includes(designPick.sys)) designPick.sys = have[0] || "";
   const files = d.previews[designPick.sys] || [];
-  if (!files.includes(designPick.file)) designPick.file = files[0] || "";
-  el.innerHTML = `<p class="mute">${d.chosen ? `Chosen: <b>${esc(d.chosen)}</b>. ` : ""}Ask Claude to run <code>/fitting-room:design system</code> to preview one of these on your own site.</p>
-   <ul>${d.systems.map(s => `<li><b>${esc(s.name)}</b>${s.name === d.chosen ? " (chosen)" : ""}${d.previews[s.name] ? "" : " <span class='mute'>(no preview yet)</span>"}: ${esc(s.feel)}</li>`).join("")}</ul>
-   ${have.length ? `<div>System <select id="dsys" aria-label="System">${have.map(n => `<option ${n === designPick.sys ? "selected" : ""}>${esc(n)}</option>`).join("")}</select> Screen <select id="dfile" aria-label="Screen">${files.map(f => `<option ${f === designPick.file ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></div>
-   <div class="grid"><figure><img src="/screens/${encodeURIComponent(designPick.file)}" alt="Current: ${esc(designPick.file)}" onerror="this.alt='not captured in the current set'"><figcaption>Now</figcaption></figure>
-   <figure><img src="/previews/${encodeURIComponent(designPick.sys)}/${encodeURIComponent(designPick.file)}" alt="Preview: ${esc(designPick.sys)}"><figcaption>${esc(designPick.sys)} (preview)</figcaption></figure></div>` : ""}`;
+  if (!files.includes(designPick.file)) designPick.file = files.find(f => f.includes("-desktop-light")) || files[0] || "";
+  el.innerHTML = `<div class="syshead"><p class="mute">${d.chosen ? `Chosen: <b>${esc(d.chosen)}</b>. ` : ""}One look for the whole app. <b>Preview</b> tries it on your screens and changes none of your files. After a preview you can <b>Apply to my project</b>: it asks first and works on a separate branch, so you can revert.</p>${d.themes.length ? `<button class="b" id="themes-btn" aria-expanded="${themesOpen}" aria-controls="themes">${themesOpen ? "Close the themes" : `Browse ${d.themes.length} more themes`}</button>` : ""}</div>
+   ${themeGallery(d)}
+   ${have.length ? fold("previews", `Your previews (${have.length})`, previewCompare(have, files)) : ""}
+   ${fold("sug", "Suggestions for your app", suggestedCards(d))}`;
+
+  el.querySelectorAll("[data-fold]").forEach(x => { x.ontoggle = () => { folds[x.dataset.fold] = x.open; if (x.dataset.fold === "sug") localStorage.frSuggestions = x.open ? "open" : "closed"; }; });
+  el.querySelectorAll("[data-preview]").forEach(b => { b.onclick = () => { folds.previews = true; runJob("preview", {system: b.dataset.preview}, b); }; });
+  el.querySelectorAll("[data-sysapply]").forEach(b => { b.onclick = async () => { const n = b.dataset.sysapply; if (await ask(`Apply ${n}?`, `This reapplies your app's design in ${n}. Don't worry: Claude does it on a separate branch, so you can revert. Nothing is merged or pushed.`, "Apply to my project")) runJob("apply", {confirm: true, screen: n}, b); }; });
+  if ($("themes-btn")) {
+    $("themes-btn").onclick = () => { themesOpen = !themesOpen; renderDesign(); };
+    $("theme-q").oninput = e => { themeQuery = e.target.value; filterThemes(); };
+    el.querySelectorAll("[data-theme]").forEach(b => { b.onclick = () => { $("theme-img").src = "/themes/" + encodeURIComponent(b.dataset.theme); $("theme-img").alt = b.dataset.title + " sample page"; $("theme-name").textContent = b.dataset.title; $("theme-view").showModal(); }; });
+    filterThemes();
+  }
+  el.querySelectorAll("[data-big]").forEach(b => { b.onclick = () => {
+    const now = "/screens/" + encodeURIComponent(designPick.file), next = `/previews/${encodeURIComponent(designPick.sys)}/${encodeURIComponent(designPick.file)}`;
+    $("cmp-title").textContent = `${shotLabel(designPick.file)}: now and ${designPick.sys}`; $("cmp-now").src = now; $("cmp-next").src = next; $("cmp-next-name").textContent = designPick.sys; $("cmp-view").showModal(); }; });
   if ($("dsys")) { $("dsys").onchange = e => { designPick.sys = e.target.value; renderDesign(); }; $("dfile").onchange = e => { designPick.file = e.target.value; renderDesign(); }; }
 }
 function loadMap() { fetch("/api/map").then(r => r.json()).then(d => { $("map").innerHTML = d.map.length ? d.map.map(m => `<li><b>${esc(m.name)}</b> (${esc(m.devices.join(", "))}): ${esc(m.how)}${m.skipped ? ` <span class="tag low">skipped: ${esc(m.skipped)}</span>` : ""}</li>`).join("") : "<li class='mute'>No click-through screens yet. Capture with a flow to see how each screen is reached.</li>"; }); }
@@ -640,7 +708,7 @@ $("reading").addEventListener("click", async e => {
     if (act === "cancel") { editing = null; draft = ""; drawReading(); return; }
     if (act === "save") { await send("/api/claims/" + id, {text: $("edit-text").value.trim(), status: "edited"}); editing = null; draft = ""; }
     else if (act === "gotoscreens") { showStep("review"); return; }
-    else if (act === "gotoscreen") { e.preventDefault(); rv.key = b.dataset.key; showStep("review"); loadReview(); return; }
+    else if (act === "gotoscreen") { e.preventDefault(); rv.key = b.dataset.key; showStep("screens"); loadReview(); return; }
     else if (act === "redesign") {
       const c = claims.find(x => x.id === id), made = await send("/api/claims", {kind: "redesign", text: "Redesign: " + c.text.slice(0, 300), evidence: "point: " + c.id});
       const d = await (await fetch("/api/review")).json(), u = d.units.find(u => u.issues.some(i => i.id === made.id));
@@ -667,13 +735,22 @@ setInterval(() => { if (!typing()) loadClaims(); }, 3000);
 // ---- steps, work bar and the buttons that start Claude ----
 const STEPS = ["understand", "review"]; // Tell Claude lives in the Aside panel
 function showStep(n) {
+  if (n === "screens") { showSub("screens"); n = "review"; } // #screens goes straight to the screen list
   if (!STEPS.includes(n)) n = "understand";
   document.querySelectorAll(".stepbox").forEach(e => { e.hidden = e.dataset.step !== n; });
-  document.querySelectorAll(".stepbtn").forEach(b => b.setAttribute("aria-current", b.dataset.go === n ? "true" : "false"));
+  document.querySelectorAll(".steps .stepbtn").forEach(b => b.setAttribute("aria-current", b.dataset.go === n ? "true" : "false"));
   try { history.replaceState(null, "", "#" + n); } catch (e) { /* the address bar is not essential */ }
   fitViews(); // previews drawn while the step was hidden have no size yet
 }
 document.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => showStep(b.dataset.go); });
+// Design has two parts: one look for the whole app, which comes first, or one screen at a time.
+function showSub(name) {
+  document.querySelectorAll("[data-sub]").forEach(x => x.setAttribute("aria-current", String(x.dataset.sub === name)));
+  $("sub-screens").hidden = name !== "screens"; $("sub-system").hidden = name !== "system";
+  if (!$("dock").hidden) syncAside();
+  fitViews();
+}
+document.querySelectorAll("[data-sub]").forEach(b => { b.onclick = () => showSub(b.dataset.sub); });
 showStep(location.hash.slice(1));
 window.addEventListener("hashchange", () => showStep(location.hash.slice(1)));
 
@@ -701,7 +778,7 @@ function loadUsage() {
 loadUsage(); setInterval(loadUsage, 10000);
 
 let lastJob = null, dismissed = "";
-function refreshAll() { loadUsage(); loadStatus(); load(); loadClaims(); loadStyles(); loadOverview(); loadReview(); loadApplied(); loadFresh(); }
+function refreshAll() { loadUsage(); loadStatus(); load(); loadClaims(); loadStyles(); loadOverview(); loadReview(); loadApplied(); loadFresh(); loadDesign(); loadBrief(); }
 // Jobs show in the bar above the page: the running one, those waiting, and what finished since this page opened.
 const opened = Math.floor(Date.now() / 1000);
 const jobName = x => esc(x.title) + (x.screen ? ` (${esc(x.screen)})` : "");
