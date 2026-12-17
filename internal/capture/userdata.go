@@ -17,12 +17,14 @@ type Hit struct {
 var (
 	emailRe   = regexp.MustCompile(`[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}`)
 	isoDateRe = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2}\b`)
-	phoneRe   = regexp.MustCompile(`\+?\d[\d\s().\-]{7,}\d`)
-	cardRe    = regexp.MustCompile(`\b(?:\d[ \-]?){12,18}\d\b`)
-	ssnRe     = regexp.MustCompile(`\b(\d{3})-(\d{2})-(\d{4})\b`)
-	ibanRe    = regexp.MustCompile(`\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}\b`)
-	dateRe    = regexp.MustCompile(`^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}$`)
-	ipRe      = regexp.MustCompile(`^\d{1,3}(?:\.\d{1,3}){3}$`)
+	// stampRe is a date and time written as digits ("20261216-162410"), as in the names of saved captures.
+	stampRe = regexp.MustCompile(`\b20\d\d(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])-([01]\d|2[0-3])[0-5]\d[0-5]\d\b`)
+	phoneRe = regexp.MustCompile(`\+?\d[\d\s().\-]{7,}\d`)
+	cardRe  = regexp.MustCompile(`\b(?:\d[ \-]?){12,18}\d\b`)
+	ssnRe   = regexp.MustCompile(`\b(\d{3})-(\d{2})-(\d{4})\b`)
+	ibanRe  = regexp.MustCompile(`\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}\b`)
+	dateRe  = regexp.MustCompile(`^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}$`)
+	ipRe    = regexp.MustCompile(`^\d{1,3}(?:\.\d{1,3}){3}$`)
 )
 
 // Addresses that are reserved for examples and tests are treated as sample data.
@@ -152,7 +154,7 @@ func ScanText(text string) []Hit {
 		}
 	}
 	// A date next to a time or another date ("2026-12-15 12:10") would read as one long phone number.
-	for _, p := range phoneRe.FindAllString(isoDateRe.ReplaceAllString(rest, " "), -1) {
+	for _, p := range phoneRe.FindAllString(stampRe.ReplaceAllString(isoDateRe.ReplaceAllString(rest, " "), " "), -1) {
 		d := digitsOf(p)
 		if len(d) < 9 || len(d) > 15 || dateRe.MatchString(strings.TrimSpace(p)) || ipRe.MatchString(strings.TrimSpace(p)) || strings.Contains(p, "  ") {
 			continue

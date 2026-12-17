@@ -70,9 +70,8 @@ type view struct {
 var views = []view{{"desktop", 1440, 900, false}, {"mobile", 390, 844, true}}
 
 const (
-	maxDesktopHeight = 3600 // taller pages are cut here so screenshots stay readable
-	maxMobileSlices  = 3
-	settle           = 1500 * time.Millisecond
+	maxHeight = 3600 // taller pages are cut here so screenshots stay readable
+	settle    = 1500 * time.Millisecond
 )
 
 var nonWord = regexp.MustCompile(`\W+`)
@@ -157,8 +156,9 @@ func scanPages(ctx context.Context, o Options) ([]PageHits, error) {
 	return found, nil
 }
 
-// linkJS lists the same-site pages a page links to, in document order.
-const linkJS = `(() => [...document.querySelectorAll('a[href]')].map(a => { try { const u = new URL(a.href, location.href); return u.origin === location.origin ? u.pathname : null } catch (e) { return null } }).filter(Boolean))()`
+// linkJS lists the same-site pages a page links to, in document order. A link that opens a new tab is a document or
+// preview, not a screen of the app, so it is left out.
+const linkJS = `(() => [...document.querySelectorAll('a[href]:not([target=_blank])')].map(a => { try { const u = new URL(a.href, location.href); return u.origin === location.origin ? u.pathname : null } catch (e) { return null } }).filter(Boolean))()`
 
 var assetExt = regexp.MustCompile(`(?i)\.(pdf|png|jpe?g|gif|svg|webp|ico|zip|gz|json|xml|txt|css|js|mp4|mp3|woff2?)$`)
 
@@ -356,11 +356,15 @@ func captureView(bctx context.Context, o Options, v view, scheme, dir string, au
 			tag := fmt.Sprintf("flow-%02d-%s-%s-%s", i+1, Slug(sc.Name), v.device, scheme)
 			var shots int
 			var err error
-			if v.mobile && sc.clicks() {
+			if sc.clicks() {
 				// what a click opens sits where the person is looking, not at the top of the page
 				var buf []byte
 				if err = chromedp.Run(tctx, chromedp.CaptureScreenshot(&buf)); err == nil {
-					shots, err = 1, os.WriteFile(filepath.Join(dir, tag+"-1.png"), buf, 0o644)
+					name := tag
+					if v.mobile {
+						name += "-1"
+					}
+					shots, err = 1, os.WriteFile(filepath.Join(dir, name+".png"), buf, 0o644)
 				}
 			} else {
 				shots, err = shoot(tctx, dir, tag, v)
@@ -379,29 +383,16 @@ func captureView(bctx context.Context, o Options, v view, scheme, dir string, au
 	return n, errs, nil
 }
 
-// shoot saves one screenshot on desktop, or up to three phone-height slices of the page on mobile.
+// shoot saves one screenshot of the whole page. The phone one keeps its "-1" name, which the readers expect.
 func shoot(ctx context.Context, dir, tag string, v view) (int, error) {
 	var h float64
 	if err := chromedp.Run(ctx, chromedp.Evaluate(`document.documentElement.scrollHeight`, &h)); err != nil {
 		return 0, err
 	}
-	if v.device == "desktop" {
-		return 1, clip(ctx, filepath.Join(dir, tag+".png"), 0, float64(v.w), min(h, maxDesktopHeight))
+	if v.device == "mobile" {
+		tag += "-1"
 	}
-	slices := min(int(h/float64(v.h))+1, maxMobileSlices)
-	n := 0
-	for i := 0; i < slices; i++ {
-		y := float64(i) * float64(v.h)
-		sh := min(float64(v.h), h-y)
-		if sh <= 0 {
-			break
-		}
-		if err := clip(ctx, filepath.Join(dir, fmt.Sprintf("%s-%d.png", tag, i+1)), y, float64(v.w), sh); err != nil {
-			return n, err
-		}
-		n++
-	}
-	return n, nil
+	return 1, clip(ctx, filepath.Join(dir, tag+".png"), 0, float64(v.w), min(h, maxHeight))
 }
 
 func clip(ctx context.Context, file string, y, w, h float64) error {

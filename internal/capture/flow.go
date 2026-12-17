@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/chromedp/cdproto/page"
+	"github.com/chromedp/cdproto/storage"
 	"github.com/chromedp/chromedp"
 )
 
@@ -126,6 +127,7 @@ const clickJS = `(sel) => {
   const label = [el.innerText, el.getAttribute('aria-label'), el.title, el.value].filter(Boolean).join(' ').trim();
   if (DENY.test(label) || (el.type === 'submit' && el.form)) return 'refused: "' + label.slice(0, 40) + '" looks like it changes data';
   el.scrollIntoView({block: 'center'});
+  el.focus({preventScroll: true}); // a real click focuses the button; menus that open on focus need it
   el.click();
   return '';
 }`
@@ -135,7 +137,12 @@ const clickJS = `(sel) => {
 func openScreen(ctx context.Context, base string, s Screen, css string) (reason string, err error) {
 	// Leaving through a blank page forces a real reload: navigating to the same page with
 	// only a different #hash would keep the previous screen's open dialog or panel.
-	if err := chromedp.Run(ctx, chromedp.Navigate("about:blank"), chromedp.Navigate(strings.TrimRight(base, "/")+s.Path), chromedp.Sleep(settle)); err != nil {
+	// What an earlier screen saved (an open panel, the chosen tab) must not show up in this one.
+	var origin string
+	if u, e := url.Parse(base); e == nil {
+		origin = u.Scheme + "://" + u.Host
+	}
+	if err := chromedp.Run(ctx, chromedp.Navigate("about:blank"), storage.ClearDataForOrigin(origin, "local_storage"), chromedp.Navigate(strings.TrimRight(base, "/")+s.Path), chromedp.Sleep(settle)); err != nil {
 		return "", err
 	}
 	if err := injectCSS(ctx, css); err != nil {

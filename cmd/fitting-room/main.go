@@ -523,6 +523,13 @@ func main() {
 			}
 		}
 		var screens []capture.Screen
+		// The screens reached by clicking are part of every capture: taking the pages alone first would replace
+		// their pictures, and lose them if the second run stopped.
+		if saved := filepath.Join(out, "flow.json"); *flowFile == "" {
+			if _, err := os.Stat(saved); err == nil {
+				*flowFile = saved
+			}
+		}
 		if *flowFile != "" {
 			if screens, err = capture.LoadFlow(*flowFile); err != nil {
 				fatal(err)
