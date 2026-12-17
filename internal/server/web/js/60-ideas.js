@@ -92,7 +92,6 @@ function loadApplied() { fetch("/api/applied").then(r => r.json()).then(d => {
 // One line of counts beside Capture the app: how much was captured, and what changed since the capture before.
 function loadChanged() { Promise.all(["/api/changed", "/api/screens", "/api/fresh"].map(u => fetch(u).then(r => r.json()))).then(([{diff: d}, sc, fr]) => {
   const pics = sc.screens.length, screens = new Set(sc.screens.map(s => s.page)).size;
-  $("recapture").classList.toggle("main", !pics);
   if (!pics) { $("capline").textContent = ""; return; }
   const t = fr.capturedAt ? new Date(fr.capturedAt * 1000) : null, p = n => String(n).padStart(2, "0");
   const when = t ? `, captured ${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}` : "";
