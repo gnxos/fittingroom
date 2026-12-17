@@ -186,7 +186,7 @@ func describe(sc capture.Screen) string {
 		case strings.HasPrefix(a, "click:text="):
 			how += ", then click \u201c" + m[2] + "\u201d"
 		default:
-			how += ", then click " + m[2]
+			how += ", then click a control" // a CSS selector means nothing to most people
 		}
 	}
 	return how
