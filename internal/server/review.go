@@ -108,6 +108,17 @@ func (s *Server) reviewUnits() []ReviewUnit {
 	}
 	mockups := s.listMockups()
 	placed := map[string]bool{} // suggestions that landed under a screen
+	seen := map[string]bool{}
+	alias := map[string]string{} // click-through screen name -> the page it is the same screen as
+	if flow, err := capture.LoadFlow(filepath.Join(s.dataDir(), "flow.json")); err == nil {
+		for i, f := range flow {
+			path, _, _ := strings.Cut(f.Path, "#")
+			page := capture.Slug(path)
+			if len(f.Actions) == 0 && !seen[page] && (page != "home" || i == 0) {
+				seen[page], alias[f.Name] = true, page
+			}
+		}
+	}
 	add := func(key, name, how string, out *[]ReviewUnit) {
 		u := ReviewUnit{Key: key, Name: name, How: how, Desktop: firstShot(shots, key, "desktop"), Phone: firstShot(shots, key, "mobile"), Issues: []ReviewIssue{}, Mockups: []string{}, Status: "todo"}
 		if ov != nil {
@@ -116,7 +127,8 @@ func (s *Server) reviewUnits() []ReviewUnit {
 			}
 		}
 		for _, c := range all {
-			if related(u, c.ReviewIssue, c.hay) {
+			page := alias[name]
+			if related(u, c.ReviewIssue, c.hay) || page != "" && (strings.Contains(c.hay, page+"-desktop") || strings.Contains(c.hay, page+"-mobile") || strings.Contains(c.hay, "screen:"+page+":")) {
 				placed[c.ID] = true
 				u.Issues = append(u.Issues, c.ReviewIssue)
 			}
@@ -142,16 +154,12 @@ func (s *Server) reviewUnits() []ReviewUnit {
 		*out = append(*out, u)
 	}
 	out := []ReviewUnit{}
-	seen := map[string]bool{}
+	// A page the capture found on its own, which a click-through screen already opens without clicking
+	// anything (the home page, a report), is that same screen: listed once, keeping its faults.
 	for i, m := range s.screenMap() {
 		key := fmt.Sprintf("flow-%02d-%s", i+1, capture.Slug(m.Name))
 		seen[key] = true
 		add(key, m.Name, m.How, &out)
-	}
-	// The home page is the same screen as a first click-through screen that is just "/" (or a tab of it): list it once.
-	if flow, err := capture.LoadFlow(filepath.Join(s.dataDir(), "flow.json")); err == nil && len(flow) > 0 &&
-		len(flow[0].Actions) == 0 && (flow[0].Path == "/" || strings.HasPrefix(flow[0].Path, "/#")) {
-		seen["home"] = true
 	}
 	for _, sc := range shots {
 		if seen[sc.Page] {
