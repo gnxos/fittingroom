@@ -10,7 +10,11 @@ import (
 func (s *Server) appliedAPI(w http.ResponseWriter, _ *http.Request) {
 	r, ok := apply.Load(s.Project)
 	if !ok {
-		writeJSON(w, http.StatusOK, map[string]any{"open": false})
+		out := map[string]any{"open": false}
+		if m, kept := apply.LastKept(s.Project); kept {
+			out["kept"] = m
+		}
+		writeJSON(w, http.StatusOK, out)
 		return
 	}
 	diff, err := apply.Diff(s.Project)

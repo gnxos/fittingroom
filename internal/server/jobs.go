@@ -155,6 +155,23 @@ func (s *Server) undoApplied(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, rec)
 }
 
+// revertApplied takes back the last kept change with a new commit.
+func (s *Server) revertApplied(w http.ResponseWriter, r *http.Request) {
+	if !s.writable(w, r) {
+		return
+	}
+	if s.runner().Busy() {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "Claude is still working; wait for it to finish"})
+		return
+	}
+	m, err := apply.Revert(s.Project)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, m)
+}
+
 // freshAPI says whether the app's files changed after the last capture.
 func (s *Server) freshAPI(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, fresh.Check(s.Project))
