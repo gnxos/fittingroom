@@ -43,5 +43,14 @@
     "subpath": "skills/anti-ui-slop",
     "license": "MIT",
     "starter": false
+  },
+  {
+    "name": "impeccable",
+    "feel": "director-led craft: a clear point of view, restrained in app screens, bold on landing pages",
+    "repo": "https://github.com/pbakaus/impeccable",
+    "sha": "c4e8ace6101d33025a047676096752e8d470cc74",
+    "subpath": ".claude/skills/impeccable",
+    "license": "Apache-2.0",
+    "starter": false
   }
 ]

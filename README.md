@@ -75,7 +75,7 @@ Fitting Room keeps a small shelf of third-party design skills ("styles"). `fitti
 - **More and tweaks:** under each design, **More like this** starts Claude to build two new variations of that style (`home--taste-skill-v2`, `-v3`), and **Tweak this** builds one revised copy from what you write in **What should change or stay?** (the comment is optional for More like this). The original is kept. Each click is a Claude run on your account; if another job is running, it waits in line.
 - **Apply:** `/fitting-room:apply` puts the chosen mock-up into your project on a branch.
 
-On the shelf: hallmark (graphic, distinctive; the default), frontend-design (refined, editorial), taste-skill (clean, bold, illustrative), ui-ux-pro-max (neo-brutalist) and anti-ui-slop (playful). Their licences are theirs; read each skill's own LICENSE before relying on its output commercially.
+On the shelf: hallmark (graphic, distinctive; the default), frontend-design (refined, editorial), taste-skill (clean, bold, illustrative), ui-ux-pro-max (neo-brutalist), anti-ui-slop (playful) and impeccable (director-led craft). Their licences are theirs; read each skill's own LICENSE before relying on its output commercially.
 
 ## Design: marks, systems, mock-ups, records
 - **Fix it:** **Make this change** on a fix puts it in the Aside queue, where you send it and keep or undo the change. `/fitting-room:design-slop --fix` repairs the visual design fixes on its own git branch after you say yes, with no board needed.
