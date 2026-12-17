@@ -33,7 +33,7 @@ func section(b *strings.Builder, title string, list []claims.Claim, none string)
 
 // Build writes the document from the project's points. Only confirmed points are stated as fact.
 func Build(project string) string {
-	var users, feel, fixed, open, marks, struck []claims.Claim
+	var users, feel, fixed, open, marks, built, struck []claims.Claim
 	if cs, err := claims.Open(project); err == nil {
 		for _, c := range cs.List() {
 			switch {
@@ -47,6 +47,8 @@ func Build(project string) string {
 				fixed = append(fixed, c)
 			case c.Kind == "fix" && (c.Status == "open" || c.Status == "queued"):
 				open = append(open, c)
+			case c.Kind == "redesign" && (c.Status == "done" || c.Status == "fixed"):
+				built = append(built, c)
 			case c.Kind == "redesign":
 				marks = append(marks, c)
 			}
@@ -54,6 +56,8 @@ func Build(project string) string {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Design record\n\nExported %s with Fitting Room. Dates and commits say when each point was confirmed or last changed; a point that is older than the code may no longer hold.\n", time.Now().Format("2006-01-02"))
+	section(&b, "Faults still open", open, "None.")
+	section(&b, "Marked for redesign", marks, "None.")
 	section(&b, "Who uses the app", users, "No confirmed points yet.")
 	section(&b, "How the design feels and what works", feel, "No confirmed points yet.")
 	if o, err := overview.Load(project); err == nil && o != nil {
@@ -66,8 +70,9 @@ func Build(project string) string {
 		b.WriteString("_None chosen._\n")
 	}
 	section(&b, "Faults found and fixed", fixed, "None yet.")
-	section(&b, "Faults still open", open, "None.")
-	section(&b, "Marked for redesign", marks, "None.")
+	if len(built) > 0 {
+		section(&b, "Redesigns done", built, "")
+	}
 	section(&b, "Struck off (no longer true)", struck, "None.")
 	b.WriteString("\n## Captures kept\n\n")
 	if names := snapshot.List(project); len(names) > 0 {

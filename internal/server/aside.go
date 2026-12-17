@@ -193,7 +193,7 @@ var reportPage = template.Must(template.New("report").Parse(`<!doctype html><htm
 @media (prefers-color-scheme:dark){:root{--bg:#0a0d1a;--ink:#e8e6dc;--mute:#9a9894;--accent:#6b8eff}}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Literata,"Iowan Old Style",Georgia,serif}
 main{max-width:46rem;margin:0 auto;padding:32px 16px 64px}
-h1,h2{font-family:"VT323",ui-monospace,"SF Mono",Menlo,monospace;text-transform:uppercase;letter-spacing:.03em;font-weight:400}h1{font-size:40px;margin:0}h2{font-size:26px;margin-top:32px}
+h1,h2{font-family:"VT323",ui-monospace,"SF Mono",Menlo,monospace;font-weight:400}h1{font-size:40px;margin:0}h2{font-size:26px;margin-top:32px}
 @font-face{font-family:"VT323";font-weight:400;font-display:swap;src:url(/fonts/vt323-400.woff2) format("woff2")}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .dl{font:inherit;padding:6px 14px;color:var(--ink);background:var(--bg);border:2px solid var(--ink);box-shadow:2px 2px 0 0 var(--ink);text-decoration:none}
@@ -258,14 +258,18 @@ func markdownHTML(md string) template.HTML {
 	return template.HTML(b.String())
 }
 
-// reFixed finds the list of fixed faults; the text inside is escaped, so "</ul>" can only be the list's own end.
-var reFixed = regexp.MustCompile(`(?s)(<h2>Faults found and fixed</h2>\n)(<ul>.*?</ul>\n)`)
+// reFixed finds the lists of finished work; the text inside is escaped, so "</ul>" can only be the list's own end.
+var reFixed = regexp.MustCompile(`(?s)(<h2>(Faults found and fixed|Redesigns done)</h2>\n)(<ul>.*?</ul>\n)`)
 
-// foldFixed puts the fixed faults behind one line with their count, so what follows is not buried.
+// foldFixed puts each list of finished work behind one line with its count, so what follows is not buried.
 func foldFixed(body template.HTML) template.HTML {
 	return template.HTML(reFixed.ReplaceAllStringFunc(string(body), func(found string) string {
 		m := reFixed.FindStringSubmatch(found)
-		return fmt.Sprintf("%s<details><summary>Fixed faults (%d)</summary>%s</details>\n", m[1], strings.Count(m[2], "<li>"), m[2])
+		label := m[2]
+		if label == "Faults found and fixed" {
+			label = "Fixed faults"
+		}
+		return fmt.Sprintf("%s<details><summary>%s (%d)</summary>%s</details>\n", m[1], label, strings.Count(m[3], "<li>"), m[3])
 	}))
 }
 
