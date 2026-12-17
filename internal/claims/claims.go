@@ -174,7 +174,7 @@ func GitHead(project string) string {
 func (s *Store) Add(c Claim) (Claim, error) {
 	if c.Kind == "fix" || c.Kind == "redesign" { // the same suggestion twice is one suggestion
 		for _, x := range s.List() {
-			if x.Kind == c.Kind && x.Text == c.Text && (x.Status == "open" || x.Status == "queued") {
+			if x.Kind == c.Kind && x.Text == c.Text && (x.Status == "open" || x.Status == "queued" || x.Status == "struck") {
 				return x, nil
 			}
 		}
@@ -256,13 +256,18 @@ func (s *Store) Update(id string, p Patch) (Claim, error) {
 	return Claim{}, fmt.Errorf("no claim with id %q", id)
 }
 
-// Remove deletes a claim.
+// Remove deletes a claim. A fault or a suggestion is struck off instead: it stays on record,
+// so the next check or design run does not bring it back.
 func (s *Store) Remove(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	all := s.load()
 	for i, c := range all {
 		if c.ID == id {
+			if c.Kind == "fix" || c.Kind == "redesign" && strings.HasPrefix(c.Text, "Suggestion:") {
+				all[i].Status = "struck"
+				return s.save(all)
+			}
 			return s.save(append(all[:i], all[i+1:]...))
 		}
 	}
