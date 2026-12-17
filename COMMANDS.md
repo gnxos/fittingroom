@@ -22,7 +22,7 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `notes` | ⬜ |  | Slash command only: anything Claude should know about the app. |
 |  |  |  | `--force` | ✅ | **Capture anyway** (after a capture was skipped) | Capture even if no project file changed. |
 |  |  |  | `--flow FILE` | ⬜ |  | Terminal only: also capture screens reached by clicking. |
-|  |  |  | `--allow-user-data` | ⬜ |  | Capture pages that show personal data. |
+|  |  |  | `--allow-user-data` | ✅ | **Capture with personal data** (after the check stops a capture; asks first) | Capture pages that show personal data. |
 |  |  |  | `--allow-remote` | ⬜ |  | Capture a deployed site you own. |
 | **Recommend improvements** | `/fitting-room:design` |  |  | ✅ | **Suggest improvements for all screens** | Suggests up to 8 redesigns, with mock-ups for the top three. |
 |  |  |  | `focus` | ⬜ |  | Words such as "the header" to narrow what is looked at. |
@@ -31,14 +31,14 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `list` | ✅ |  | Terminal: show the systems and which one is chosen. |
 |  |  |  | `preview NAME --base URL` | ⬜ |  | Terminal: screenshot your app with that look. Project files stay as they are. Also takes `--flow`, `--allow-user-data`, `--allow-remote`. |
 |  |  |  | `apply NAME` | ⬜ |  | Terminal: record the choice and print its style tokens. |
-| **Redesign one screen** | `/fitting-room:design screen` |  |  | ✅ | **Build looks** | Builds mock-ups of a screen's look. |
+| **Redesign one screen** | `/fitting-room:design screen` |  |  | ✅ | **Redesign** tab, **Redesign this screen** | Builds designs of a screen. On the board you can also mark the part to change, say what you want, and start from a blank page. |
 |  |  |  | `name` | ✅ | Screen dropdown | Which screen. Without it, the first open redesign mark. |
 |  |  |  | `style` | ✅ | Style dropdown | Which style. Say `compare` for one mock-up per style. |
 | **Redesign a feature** | `/fitting-room:design feature` |  |  | ⬜ |  | Writes today's steps, pain points and better proposals. The app shows the results. |
 |  |  |  | `description` | ⬜ |  | The flow, in a few words. |
 | **Style shelf** |  | `fitting-room styles` |  | ✅ |  | The design styles used for mock-ups. |
 |  |  |  | `list` | ✅ | Style dropdown | Show the styles and which are installed. |
-|  |  |  | `add NAME…` | ✅ | **Build looks** | Install styles. The app installs one the first time you use it. |
+|  |  |  | `add NAME…` | ✅ | **Redesign this screen** | Install styles. The app installs one the first time you use it. |
 |  |  |  | `add --starter` | ⬜ |  | Install the starter styles. |
 |  |  |  | `rm NAME` | ⬜ |  | Remove a style. |
 | **Design fault check** | `/fitting-room:design-slop` | `fitting-room design-slop` |  | ⬜ |  | Checks accessibility, layout and generic-look faults. The slash command checks your app; the terminal command checks the pages you name. |
@@ -66,7 +66,7 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `serve --allow GLOBS --ask GLOBS` | ⬜ |  | Which files the Aside panel may change, and which of those wait for your **Allow these edits** first. Else the project's `.fitting-room/aside.json` (`{"allow": [...], "ask": [...]}`, `"ask": []` asks about nothing), else a built-in list: screen files go straight through, code, Markdown and settings ask. |
 |  |  |  | `--port N` | ⬜ |  | First port to try. Default 8890. |
 |  |  |  | `--open` | ⬜ |  | Open it in the browser. |
-|  |  |  | **Stop the board** | `/fitting-room:stop-server` | `fitting-room stop` |  | ⬜ |  | Stops this project's board. |
+| **Stop the board** | `/fitting-room:stop-server` | `fitting-room stop` |  | ⬜ |  | Stops this project's board. |
 | **Next step** |  | `fitting-room status` |  | ✅ |  | Shows the stage and whose turn it is. |
 | **Find the running app** |  | `fitting-room detect` |  | ⬜ |  | Lists web apps running from this project. |
 | **What changed** |  | `fitting-room changed` |  | ✅ |  | Screens that changed since the last capture. |
@@ -88,10 +88,11 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `pending` | ⬜ |  | Screens that are new or changed and not yet read. |
 | **Check your setup** |  | `fitting-room doctor` |  | ⬜ |  | Checks the tools Fitting Room needs. |
 | **Version** |  | `fitting-room version` |  | ⬜ |  | Prints the version. |
-| **Screens** |  |  |  | ✅ | **Screens**; **Previous**; **Next**; **Mark reviewed** | Go through screens one by one, add a note, **Mark reviewed**. |
+| **Go through screens** |  |  |  | ✅ | **2 Design**; **Review**; **Previous**; **Next**; **Mark reviewed** | Each screen with its suggestions and faults, desktop or phone, light or dark. |
 | **Draw or pin on a screenshot** |  |  |  | ✅ | **Pin**; **Draw**; **Box**; **Arrow**; **Save drawing** | Show exactly what should change. |
 | **Ask for a change to a point** |  |  |  | ✅ | **Suggest a change** | On a design point. It becomes a redesign mark. |
-| **Choose a look** |  |  |  | ✅ | **Build this look**; **More like this** | **Build this look**, or **More like this** for variations. |
+| **Put designs away** |  |  |  | ✅ | **Archive**; **Restore** | Hides a design from the list without deleting it. |
+| **Choose a design** |  |  |  | ✅ | **Build this design**; **More like this** | **Build this design** queues it in Aside. **More like this** records the request; `/fitting-room:design screen` then builds the variations. |
 | **Make a suggested change** |  |  |  | ✅ | **Make this change**; **Not wanted**; **Take back** | Queues a suggestion or fault in Aside. Keeping the result there marks it done. |
 | **Aside panel** |  |  |  | ✅ | **Aside**; **Discuss in Aside**; **Add to the queue**; **Send to Aside** | Discuss, queue edits and send them. |
 |  |  |  | review a change | ✅ | **Keep**; **Undo**; **Edit and redo**; **Show changes** | Decide on what Claude changed. Nothing is final until you keep it. |
@@ -101,4 +102,5 @@ One table for every feature. A feature's first row explains it; the rows under i
 | **Design report** |  |  |  | ✅ | **Design Report**; **Download** | Points, fixes and decisions, downloadable as Markdown. |
 | **Earlier versions of a screen** |  |  |  | ✅ | **History** (on a screen) | Page through how the screen looked in earlier captures. |
 | **Notifications** |  |  |  | ✅ | the bell | What needs your attention. |
-| **Cancel a job** |  |  |  | ✅ | **Cancel** | Stops the running Claude job. |
+| **Usage** |  |  |  | ✅ | the bar at the bottom | Calls, turns, time, tokens and estimated cost of board jobs and Aside. |
+| **Cancel a job** |  |  |  | ✅ | **Cancel** | Stops the running Claude job. The running job and the ones waiting are listed in the job bar, each with **Cancel**. |
