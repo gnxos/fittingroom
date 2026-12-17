@@ -54,7 +54,7 @@ function renderDesign() {
   if (!designPick.sys || !have.includes(designPick.sys)) designPick.sys = have[0] || "";
   const files = d.previews[designPick.sys] || [];
   if (!files.includes(designPick.file)) designPick.file = files.find(f => f.includes("-desktop-light")) || files[0] || "";
-  el.innerHTML = themesOpen && d.themes.length ? themeGallery(d) : `<div class="syshead"><p class="mute">${d.chosen ? `Chosen: <b>${esc(d.chosen)}</b>. ` : ""}One look for the whole app. <b>Preview</b> tries it on your screens and changes none of your files. After a preview you can <b>Apply to my project</b>: it asks first and works on a separate branch, so you can revert.</p>${d.themes.length && !themesOpen ? `<button class="b" id="themes-btn" aria-expanded="false" aria-controls="themes">Browse ${d.themes.length} more themes</button>` : ""}</div>
+  el.innerHTML = themesOpen && d.themes.length ? themeGallery(d) : `<div class="syshead"><p class="mute">${d.chosen ? `Chosen: <b>${esc(d.chosen)}</b>. ` : ""}Pick one look for your whole app. <b>Preview</b> shows it on your screens without changing your files. <b>Apply to my project</b> asks first, then changes your files on a separate git branch, so you can undo it.</p>${d.themes.length && !themesOpen ? `<button class="b" id="themes-btn" aria-expanded="false" aria-controls="themes">Browse ${d.themes.length} more themes</button>` : ""}</div>
    ${have.length ? fold("previews", `Your previews (${have.length})`, previewCompare(have, files)) : ""}
    ${fold("sug", "Suggestions for your app", suggestedCards(d))}
    ${d.themes.length ? "" : themeGallery(d)}
