@@ -49,6 +49,7 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `--scope page\|app` | ⬜ |  | Terminal: `app` relaxes rules for dense tool screens. Default `page`. |
 |  |  |  | `--allow CHECKS` | ⬜ |  | Terminal: comma-separated checks to accept. |
 |  |  |  | `--stamp` | ⬜ |  | Terminal: also require the Hallmark stamp in the CSS. |
+| **Review in chat** | `/fitting-room:review` |  |  | ⬜ |  | Lists every open fault and suggestion in Claude Code; you pick by number and they are made in the same session. |
 | **Retest fixes** |  | `fitting-room recheck` |  | ✅ | **Capture the app** | Adds measured faults as fixes and tests every fix again. |
 | **Design brief** | `/fitting-room:brief` | `fitting-room brief` | `what to stress` | ⬜ |  | For Claude; drafted automatically before designing. The slash command writes a tidier one. |
 |  |  |  | `--force` | ⬜ |  | Terminal: replace a saved brief with a new draft. |
