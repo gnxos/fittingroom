@@ -231,13 +231,14 @@ func Run(ctx context.Context, o Options) (Result, error) {
 			return res, &UserDataError{Pages: found}
 		}
 	}
-	dir := filepath.Join(o.Out, "screens")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	// Pictures are taken aside and swapped in at the end, so the board never reads a half-written set.
+	final := filepath.Join(o.Out, "screens")
+	dir := final + ".new"
+	if err := os.RemoveAll(dir); err != nil {
 		return res, err
 	}
-	old, _ := filepath.Glob(filepath.Join(dir, "*.png"))
-	for _, f := range old {
-		_ = os.Remove(f)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return res, err
 	}
 
 	actx, cancel := allocator(ctx, o)
@@ -257,6 +258,12 @@ func Run(ctx context.Context, o Options) (Result, error) {
 		}
 	}
 	if err := restoreKept(o.Out, dir); err != nil {
+		return res, err
+	}
+	if err := os.RemoveAll(final); err != nil {
+		return res, err
+	}
+	if err := os.Rename(dir, final); err != nil {
 		return res, err
 	}
 	data, err := json.MarshalIndent(audit, "", " ")
@@ -346,7 +353,18 @@ func captureView(bctx context.Context, o Options, v view, scheme, dir string, au
 			return n, nil, fmt.Errorf("screen %q: %w", sc.Name, explain(o, err))
 		}
 		if reason == "" {
-			shots, err := shoot(tctx, dir, fmt.Sprintf("flow-%02d-%s-%s-%s", i+1, Slug(sc.Name), v.device, scheme), v)
+			tag := fmt.Sprintf("flow-%02d-%s-%s-%s", i+1, Slug(sc.Name), v.device, scheme)
+			var shots int
+			var err error
+			if v.mobile && sc.clicks() {
+				// what a click opens sits where the person is looking, not at the top of the page
+				var buf []byte
+				if err = chromedp.Run(tctx, chromedp.CaptureScreenshot(&buf)); err == nil {
+					shots, err = 1, os.WriteFile(filepath.Join(dir, tag+"-1.png"), buf, 0o644)
+				}
+			} else {
+				shots, err = shoot(tctx, dir, tag, v)
+			}
 			n += shots
 			if err != nil {
 				return n, nil, err
@@ -361,7 +379,7 @@ func captureView(bctx context.Context, o Options, v view, scheme, dir string, au
 	return n, errs, nil
 }
 
-// shoot saves one screenshot on desktop, or up to three phone-height slices on mobile.
+// shoot saves one screenshot on desktop, or up to three phone-height slices of the page on mobile.
 func shoot(ctx context.Context, dir, tag string, v view) (int, error) {
 	var h float64
 	if err := chromedp.Run(ctx, chromedp.Evaluate(`document.documentElement.scrollHeight`, &h)); err != nil {

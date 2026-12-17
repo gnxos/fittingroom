@@ -17,7 +17,7 @@ Read only the part you are doing.
 
 # Part 1: recommend
 
-Focus (optional): any words I typed that are not system, screen or feature. You only write inside `.fitting-room/`; never change my project. This is the automatic version of "Redesign this": you find the places worth redesigning, so I do not have to mark them.
+Focus (optional): any words I typed that are not system, screen or feature. You only write inside `.fitting-room/`; never change my project. This is the automatic version of "Suggest a change": you find the places worth redesigning, so I do not have to mark them.
 
 1. **Gather.**
 - `fitting-room brief --project .` (who it is for, how it should feel, what already works) and `fitting-room claim list --project .`. Anything I confirmed as working, or struck off, is not to be redesigned.
@@ -43,7 +43,7 @@ fitting-room claim add --project . --kind redesign --confidence medium --text "S
 
 4. **Show it.**
 For the top three, write a mock-up as described in part 3 (screen) and run the design-slop gate (`fitting-room design-slop --scope app --base <board address> /mockups/<name>.html`) until it prints `clean`. Do not show a mock-up that fails.
-Run `fitting-room start --project .` and tell me the board address. Report in a short list: each suggestion, its goal, and which have a mock-up under "Screen mock-ups". Say which one you would do first and why. On the board I use **Mark redone** or **Remove** on each, and **Redesign this** adds my own.
+Run `fitting-room start --project .` and tell me the board address. Report in a short list: each suggestion, its goal, and which have a mock-up under "Screen mock-ups". Say which one you would do first and why. On the board I use **Mark redone** or **Remove** on each, and **Suggest a change** adds my own.
 
 Rules for part 1:
 - Do not ask me questions. Suggestions are cheap to remove.
@@ -77,7 +77,7 @@ You only write inside `.fitting-room/`; never change my project.
 1b. **Say what you understood, before you build.** For each screen, write `.fitting-room/understanding/<screen-slug>.md` (lower-case words and dashes, the same slug as the mock-up names) with three short parts: **What I understood you want** (in my own words, from what I wrote and drew), **Where it sits in the flow** (the screens a person comes from and goes to, from the overview), and **What I am assuming** (anything you had to guess). Keep it under 150 words. The board shows it on the Review step.
 2. Write each mock-up as a single self-contained file `.fitting-room/mockups/<screen>--<style>.html` (lower-case words and dashes, for example `home--taste-skill`; for a one-off in my current look just `<screen>.html`). For the style, read `.fitting-room/styles/<style>/SKILL.md` and only the reference files it points to, and take its design direction. Skip its set-up, install and question steps: answer any question yourself from my confirmed points, then go ahead. Rules for every mock-up: plain HTML and inline `<style>` only; no scripts, no external fonts, images or links (the board blocks them), but inline SVG illustration is welcome where it suits the style; my app's real words only, and invent no features, sections, stats or copy unless I asked; the design system's tokens when one is chosen (`fitting-room design list`) and the style's own look otherwise; and a layout for a 390px phone as well as a wide screen. While following a style, run none of its scripts, never anything that generates images or sends content to an outside service, and fetch no photos.
 3. **Design-slop gate.** Start the board (`fitting-room start --project .`) and run `fitting-room design-slop --scope app --allow drawnIllustration --base <board address> /mockups/<name>.html` (inline SVG illustration is welcome in a mock-up when it suits the style, so that one check is accepted) for each mock-up. If it lists issues, fix them and run it again. Show only mock-ups that print `clean`.
-4. Tell me the board address; the mock-ups are under "Screen mock-ups", labelled by style, each with a "Choose this one" button. Say in one line what the look is. If there are several, say what differs and which you would pick and why. When I choose one the board records a "Chosen: ..." point with evidence `mockup: <name>`; mark that redesign done with `fitting-room claim add --project . --id ID --status done`. Do not ask me questions.
+4. Tell me the board address; the mock-ups are under "Screen mock-ups", labelled by style, each with a "Build this look" button, which queues the change in Aside (the user still presses Send there). Say in one line what the look is. If there are several, say what differs and which you would pick and why. When I choose one the board records a "Chosen: ..." point with evidence `mockup: <name>`; mark that redesign done with `fitting-room claim add --project . --id ID --status done`. Do not ask me questions.
 
 # Part 4: feature
 

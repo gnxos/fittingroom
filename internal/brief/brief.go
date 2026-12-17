@@ -58,7 +58,7 @@ func Build(project string) string {
 	b.WriteString("\n## How it should feel, and what already works\n")
 	list(&b, feel, "Nothing confirmed yet.")
 	b.WriteString("\n## What to change\n")
-	list(&b, marks, "Nothing marked for redesign yet. Use Redesign this on a screen or a point.")
+	list(&b, marks, "Nothing marked for redesign yet. Use Suggest a change on a design point.")
 	b.WriteString("\n## Faults to fix first\n")
 	list(&b, fixes, "No open fixes.")
 	b.WriteString("\n## Still assumptions (not yet confirmed)\n")
