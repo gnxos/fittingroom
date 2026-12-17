@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strings"
 	"sync"
 
 	"github.com/gnxos/fittingroom/internal/claims"
@@ -106,9 +107,21 @@ func (s *Server) updateClaim(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if in.Delete {
+		var turnedDown *claims.Claim // a fault or suggestion not wanted: it also shows under Denied in Aside
+		for _, c := range cs.List() {
+			if c.ID == id && (c.Kind == "fix" || c.Kind == "redesign" && strings.HasPrefix(c.Text, "Suggestion:")) {
+				turnedDown = &c
+			}
+		}
 		if err := cs.Remove(id); err != nil {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
 			return
+		}
+		if turnedDown != nil && s.AsideQueue != nil {
+			if err := s.AsideQueue.Decline(noteText(*turnedDown)); err != nil {
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "removed, but not filed in Aside: " + err.Error()})
+				return
+			}
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"id": id})
 		return

@@ -196,3 +196,22 @@ func TestTheSameOpenSuggestionIsNotAddedTwice(t *testing.T) {
 		t.Fatalf("a repeat should return the first: %v %v", a.ID, b.ID)
 	}
 }
+
+func TestARejectedFaultStaysRejected(t *testing.T) {
+	s, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	fix := Claim{Kind: "fix", Text: "More than three font families are in use.", Evidence: "measured", Check: "audit:fontFamilies:desktop"}
+	a, err := s.Add(fix)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Remove(a.ID); err != nil {
+		t.Fatal(err)
+	}
+	b, err := s.Add(fix)
+	if err != nil || b.ID != a.ID || b.Status != "struck" || len(s.List()) != 1 {
+		t.Fatalf("it came back: %+v %v", s.List(), err)
+	}
+}

@@ -519,7 +519,7 @@ func Run(project string) ([]string, error) {
 	}
 	list := cs.List()
 	for _, c := range list {
-		if c.Kind != "fix" || c.Check == "" {
+		if c.Kind != "fix" || c.Check == "" || c.Status == "struck" { // struck: the user does not want it
 			continue
 		}
 		pass, detail, known := d.Evaluate(c.Check)
