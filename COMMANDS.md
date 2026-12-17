@@ -3,7 +3,7 @@
 One table for every feature. A feature's first row explains it; the rows under it are its options.
 
 - **In app:** ✅ you can do it from the board, ⬜ you cannot. Board entries come from reading the source, not from clicking through each button.
-- **What the board cannot do yet:** choose or apply a design system, redesign a feature, run the design fault check, write the brief, start or stop the board. Use the slash command.
+- **What the board cannot do yet:** redesign a feature, fix all visual faults at once, start or stop the board. Use the slash command.
 - **Board button:** what to press on the board. A blank cell means there is no button (the board may still show the result).
 - **Slash commands** are typed in Claude Code.
 - **Terminal commands** are on the PATH inside Claude Code. In your own terminal, run `bin/fitting-room` from the plugin folder.
@@ -26,11 +26,12 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `--allow-remote` | ⬜ |  | Capture a deployed site you own. |
 | **Recommend improvements** | `/fitting-room:design` |  |  | ✅ | **Suggest improvements for all screens** | Suggests up to 8 redesigns, with mock-ups for the top three. |
 |  |  |  | `focus` | ⬜ |  | Words such as "the header" to narrow what is looked at. |
-| **Design system** | `/fitting-room:design system` | `fitting-room design` |  | ⬜ |  | One look for the whole app. The app lists the systems and shows existing previews. |
+| **Design system** | `/fitting-room:design system` | `fitting-room design` |  | ✅ | **Preview**; **Apply to my project** | One look for the whole app. On the board you preview one on your screens, or apply it. |
 |  |  |  | `system [name]` | ⬜ |  | Slash command: choose, preview and, when you say so, apply a system. |
 |  |  |  | `list` | ✅ |  | Terminal: show the systems and which one is chosen. |
-|  |  |  | `preview NAME --base URL` | ⬜ |  | Terminal: screenshot your app with that look. Project files stay as they are. Also takes `--flow`, `--allow-user-data`, `--allow-remote`. |
-|  |  |  | `apply NAME` | ⬜ |  | Terminal: record the choice and print its style tokens. |
+|  |  |  | `preview NAME --base URL` | ✅ | **Preview** (Design system tab) | Terminal: screenshot your app with that look. Project files stay as they are. Also takes `--flow`, `--allow-user-data`, `--allow-remote`. |
+|  |  |  |  | ✅ | **Browse more themes** (Design system tab) | Board only: Hallmark's themes as pictures, each with **Preview**. |
+|  |  |  | `apply NAME` | ✅ | **Apply to my project** (Design system tab) | Terminal: record the choice and print its style tokens. |
 | **Redesign one screen** | `/fitting-room:design screen` |  |  | ✅ | **Redesign** tab, **Redesign this screen** | Builds designs of a screen. On the board you can also mark the part to change, say what you want, and start from a blank page. |
 |  |  |  | `name` | ✅ | Screen dropdown | Which screen. Without it, the first open redesign mark. |
 |  |  |  | `style` | ✅ | Style dropdown | Which style. Say `compare` for one mock-up per style. |
@@ -41,7 +42,7 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `add NAME…` | ✅ | **Redesign this screen** | Install styles. The app installs one the first time you use it. |
 |  |  |  | `add --starter` | ⬜ |  | Install the starter styles. |
 |  |  |  | `rm NAME` | ⬜ |  | Remove a style. |
-| **Design fault check** | `/fitting-room:design-slop` | `fitting-room design-slop` |  | ⬜ |  | Checks accessibility, layout and generic-look faults. The slash command checks your app; the terminal command checks the pages you name. |
+| **Design fault check** | `/fitting-room:design-slop` | `fitting-room design-slop` |  | ✅ | **Capture the app** runs it | Checks accessibility, layout and generic-look faults. The slash command checks your app; the terminal command checks the pages you name. |
 |  |  |  | `notes` | ⬜ |  | Slash command: anything to look at in particular. |
 |  |  |  | `--fix [numbers]` | ⬜ |  | Slash command: list visual faults, ask once, repair on a new git branch. |
 |  |  |  | `--base URL /page …` | ⬜ |  | Terminal (required): where the page is served. |
@@ -49,9 +50,9 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `--allow CHECKS` | ⬜ |  | Terminal: comma-separated checks to accept. |
 |  |  |  | `--stamp` | ⬜ |  | Terminal: also require the Hallmark stamp in the CSS. |
 | **Retest fixes** |  | `fitting-room recheck` |  | ✅ | **Capture the app** | Adds measured faults as fixes and tests every fix again. |
-| **Design brief** | `/fitting-room:brief` | `fitting-room brief` |  | ⬜ |  | Writes a short brief from your confirmed points and marks. The app shows it. |
+| **Design brief** | `/fitting-room:brief` | `fitting-room brief` |  | ✅ | **Write the brief** / **Write it again** | Writes a short brief from your confirmed points and marks. The app shows it. |
 |  |  |  | `what to stress` | ⬜ |  | Slash command: your notes for the brief. |
-|  |  |  | `--force` | ⬜ |  | Terminal: replace a saved brief with a new draft. |
+|  |  |  | `--force` | ✅ | **Write it again** (asks first) | Terminal: replace a saved brief with a new draft. |
 | **Apply to your project** | `/fitting-room:apply` | `fitting-room apply` |  | ✅ | **Apply to my project** | Puts an approved design on its own git branch. |
 |  |  |  | `what to apply` | ✅ | **Apply to my project** | Slash command: a design system or mock-up name. |
 |  |  |  | `start NAME` | ✅ | **Apply to my project** | Terminal: open a branch. The app's apply job does this itself. |
@@ -59,6 +60,7 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `diff` | ✅ |  | Show what changed. |
 |  |  |  | `merge` | ✅ | **Keep these changes** | Keep the changes. |
 |  |  |  | `undo` | ✅ | **Undo all of it** | Delete the branch. |
+|  |  |  |  | ✅ | **Revert it** | Board only: takes back the last change you kept, with a new commit. |
 |  |  |  | `done` | ⬜ |  | Terminal: stop tracking the branch so you can merge it yourself. |
 | **Show the board** | `/fitting-room:start-server` | `fitting-room start` |  | ⬜ |  | Starts the app in the background, or reports that it is running. |
 |  |  |  | `--port N` | ⬜ |  | First port to try. Default 8890. |
