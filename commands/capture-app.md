@@ -151,6 +151,9 @@ Write `.fitting-room/suggest.json` and run `fitting-room design suggest .fitting
 ```
 Leave out `custom` when a theme fits. Colours, font lists and lengths only; every `custom` token is required.
 
+### C5b. Wording (every capture that took new pictures)
+Run the wording check, step 3b of `fitting-room:design` (read `commands/design.md` from the plugin, or load that skill and do only that step). Check the screens that are new or changed (`fitting-room readlog pending --project .`, before you log them as read), or every screen if no "Suggestion: wording" item was ever written. Read the text in the screenshots and in the project files that hold it, including messages that only appear sometimes (errors, empty and loading states). If `fitting-room:design` runs afterwards, do not check the wording twice. This also applies after repairs.
+
 ### C6. Refresh
 The app changes over time, and so may who uses it and how it should feel. A confirmed point stays mine: never edit or delete it, and never ask me to confirm it again unless the app clearly contradicts it. Look only at the claims the board flags as changed since (their `commit` differs from the latest capture's name, the stamp the board uses) and at what changed in the screens since that capture (`fitting-room readlog pending --project .`). Then:
 - If a confirmed claim still fits, leave it. I press "Still true" on the board when I have looked.

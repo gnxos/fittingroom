@@ -11,6 +11,8 @@ A quick review in this chat instead of on the board. Run `fitting-room ...` from
 1. If the app is running (`fitting-room detect --project .`), run `fitting-room capture --project . --base ADDRESS` (add `--flow .fitting-room/flow.json` if that file exists). If it says nothing changed, use the pictures already there. If the app is not running or personal data was found, tell me and stop; never start my app, and add `--allow-user-data` or `--allow-remote` only if I typed it.
 2. Run `fitting-room recheck --project .`, then `fitting-room claim list --project .`.
 
+3. Run the wording check, step 3b of part 1 in `fitting-room:design` (`commands/design.md` in the plugin; do only that step), on the screens whose pictures changed, or on every screen if no "Suggestion: wording" item was ever written. Read the text in the pictures and in the project files that hold it, including errors and empty and loading states.
+
 Do not run a full reading or new design suggestions unless I ask: this command is meant to be quick.
 
 ## 2. List

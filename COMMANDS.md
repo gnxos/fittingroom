@@ -24,7 +24,7 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `--flow FILE` | ⬜ |  | Terminal only: also capture screens reached by clicking. |
 |  |  |  | `--allow-user-data` | ✅ | **Capture with personal data** (after the check stops a capture; asks first) | Capture pages that show personal data. |
 |  |  |  | `--allow-remote` | ⬜ |  | Capture a deployed site you own. |
-| **Recommend improvements** | `/fitting-room:design` |  |  | ✅ | **Suggest improvements for all screens** | Suggests up to 8 redesigns, with mock-ups for the top three. |
+| **Recommend improvements** | `/fitting-room:design` |  |  | ✅ | **Suggest improvements for all screens** | Suggests every redesign and wording change it finds, with mock-ups for the top three redesigns. |
 |  |  |  | `focus` | ⬜ |  | Words such as "the header" to narrow what is looked at. |
 | **Design system** | `/fitting-room:design system` | `fitting-room design` |  | ✅ | **Preview**; **Apply to my project** | One look for the whole app. On the board you preview one on your screens, or apply it. |
 |  |  |  | `system [name]` | ⬜ |  | Slash command: choose, preview and, when you say so, apply a system. |
@@ -49,7 +49,7 @@ One table for every feature. A feature's first row explains it; the rows under i
 |  |  |  | `--scope page\|app` | ⬜ |  | Terminal: `app` relaxes rules for dense tool screens. Default `page`. |
 |  |  |  | `--allow CHECKS` | ⬜ |  | Terminal: comma-separated checks to accept. |
 |  |  |  | `--stamp` | ⬜ |  | Terminal: also require the Hallmark stamp in the CSS. |
-| **Review in chat** | `/fitting-room:review` |  |  | ⬜ |  | Lists every open fault and suggestion in Claude Code; you pick by number and they are made in the same session. |
+| **Review in chat** | `/fitting-room:review` |  |  | ⬜ |  | Checks the wording on changed screens, then lists every open fault and suggestion in Claude Code; you pick by number and they are made in the same session. |
 | **Retest fixes** |  | `fitting-room recheck` |  | ✅ | **Capture the app** | Adds measured faults as fixes and tests every fix again. |
 | **Design brief** | `/fitting-room:brief` | `fitting-room brief` | `what to stress` | ⬜ |  | For Claude; drafted automatically before designing. The slash command writes a tidier one. |
 |  |  |  | `--force` | ⬜ |  | Terminal: replace a saved brief with a new draft. |
