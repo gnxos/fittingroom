@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"html"
@@ -26,9 +27,13 @@ import (
 func (s *Server) asideAPI(w http.ResponseWriter, _ *http.Request) {
 	// shots is where screenshots are, as a path from the project, which is how Aside is told about a picture.
 	shots, _ := filepath.Rel(s.Project, filepath.Join(datadir.Path(s.Project), "screens"))
-	review, queued := 0, 0 // what is waiting for you: decisions and questions, and notes not sent yet
+	review, queued := 0, 0        // what is waiting for you: decisions and questions, and notes not sent yet
+	rejected := map[string]bool{} // changes the reviewer or your check failed; notes sent together are one
 	if s.AsideQueue != nil {
 		for _, it := range s.AsideQueue.List() {
+			if it.Status == queue.Review && (it.Verdict == "fail" || it.Check == "failed") {
+				rejected[cmp.Or(it.Batch, it.ID)] = true
+			}
 			switch it.Status {
 			case queue.Review, queue.Asking:
 				review++
@@ -37,7 +42,7 @@ func (s *Server) asideAPI(w http.ResponseWriter, _ *http.Request) {
 			}
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"url": s.AsideURL, "shots": shots, "review": review, "queued": queued})
+	writeJSON(w, http.StatusOK, map[string]any{"url": s.AsideURL, "shots": shots, "review": review, "queued": queued, "rejected": len(rejected)})
 }
 
 // AsideContext is what Aside's chat is told about a page: the points you confirmed, so it answers with them in mind.
