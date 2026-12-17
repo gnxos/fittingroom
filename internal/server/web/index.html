@@ -308,7 +308,10 @@ let asideUrl = "", asidePage = "", asideWaiting = 0; // asidePage: the screen As
 // The Aside panel shows only what is about the page you are on (?screen=); it follows the Screens step.
 function syncAside() {
   if (!asideUrl) return;
-  const u = asideUrl + (asideWaiting ? "" : "?screen=" + encodeURIComponent(asidePage)), f = $("aside-frame"); // all pages while notes wait for review, so none hide
+  // one screen only while you are looking at one: elsewhere (Understand, Design system, App-wide) show all pages,
+  // and also while notes wait for review, so none hide
+  const onScreen = asidePage && asidePage !== "app-wide" && !$("sub-screens").hidden && !$("sub-screens").closest(".stepbox").hidden;
+  const u = asideUrl + (asideWaiting || !onScreen ? "" : "?screen=" + encodeURIComponent(asidePage)), f = $("aside-frame");
   if (f.dataset.u !== u) { f.dataset.u = u; f.dataset.loaded = ""; f.src = u; }
 }
 let asideShots = "";
@@ -745,6 +748,7 @@ function showStep(n) {
   document.querySelectorAll(".stepbox").forEach(e => { e.hidden = e.dataset.step !== n; });
   document.querySelectorAll(".steps .stepbtn").forEach(b => b.setAttribute("aria-current", b.dataset.go === n ? "true" : "false"));
   try { history.replaceState(null, "", "#" + n); } catch (e) { /* the address bar is not essential */ }
+  if (!$("dock").hidden) syncAside();
   fitViews(); // previews drawn while the step was hidden have no size yet
 }
 document.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => showStep(b.dataset.go); });
