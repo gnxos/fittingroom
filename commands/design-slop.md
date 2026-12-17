@@ -13,7 +13,7 @@ This is the one place to check the app's design, and to fix it. "Slop" is the ge
 Run `fitting-room recheck --project .`. It adds a fix for every measured fault (see the list above), and fixes that start with "Looks generic:" for stock system fonts only, a purple-to-blue gradient, nearly all shapes sharing one corner radius, and filler or marketing words in the copy. Those are facts, not opinions. It also tests every fix again and marks the ones that pass as fixed.
 
 ## 2. What only a person can see
-Open the screenshots with Read (the `flow-NN-*` screens too, desktop and phone) and look for these signs. Add one fix per fault you really see, one plain sentence, with `--evidence` naming the screen. Visual faults of any kind belong here (for example "The word Calendar spills out of its button"); wording problems do not. Signs of the generic look:
+Open the screenshots with Read (the `flow-NN-*` screens too, desktop and phone) and look for these signs. Add one fix per fault you really see, one plain sentence, with `--evidence` naming the screen and `--change` saying in one sentence what you would do about it. Visual faults of any kind belong here (for example "The word Calendar spills out of its button"); wording problems do not. Signs of the generic look:
 - Every screen is the same grid of equal cards, with nothing to say what matters most.
 - Headings, buttons and body text are all similar in size and weight, so there is no hierarchy.
 - Stock empty states or heroes: a big centred icon and "Get started" over a blank area.

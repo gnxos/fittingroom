@@ -128,6 +128,25 @@ func TestAReviewedScreenComesBackOnlyForANewSuggestion(t *testing.T) {
 	}
 }
 
+func TestACompletedScreenComesBackOnlyForANewFault(t *testing.T) {
+	s := reviewServer(t)
+	post(t, s, "/api/review", `{"key":"flow-01-day-view","status":"done","complete":true}`, testToken)
+	cs, _ := s.claimStore()
+	cs.Add(claims.Claim{Kind: "redesign", Text: "Suggestion: the Day view could be calmer", Evidence: "screen: flow-01-day-view-desktop-light.png"})
+	if u := s.reviewUnits()[0]; u.Key != "flow-01-day-view" || !u.Complete || u.Status != "todo" {
+		t.Fatalf("a new suggestion reopens the review, not the completion: %+v", u)
+	}
+	// saving the review alone keeps the completion
+	post(t, s, "/api/review", `{"key":"flow-01-day-view","status":"done"}`, testToken)
+	if u := s.reviewUnits()[0]; !u.Complete {
+		t.Fatalf("completion lost: %+v", u)
+	}
+	cs.Add(claims.Claim{Kind: "fix", Text: "The Day view button is too small"})
+	if u := s.reviewUnits()[0]; u.Complete {
+		t.Fatalf("a new fault must reopen it: %+v", u)
+	}
+}
+
 func TestFreshnessIsServed(t *testing.T) {
 	s := reviewServer(t)
 	if body := get(t, s, "/api/fresh").Body.String(); !strings.Contains(body, `"changed"`) {
@@ -157,5 +176,26 @@ func TestASuggestionAboutNoScreenShowsUnderAppWide(t *testing.T) {
 	more.Add(claims.Claim{Kind: "redesign", Text: "Another thing about everything"})
 	if u := s.reviewUnits()[0]; u.Status != "todo" {
 		t.Fatalf("a new suggestion must reopen App-wide: %+v", u)
+	}
+}
+
+func TestAnAddedScreenKeepsThePicturesAndMarksOfTheOthers(t *testing.T) {
+	s := reviewServer(t)
+	post(t, s, "/api/review", `{"key":"flow-01-day-view","status":"done","complete":true}`, testToken)
+	// a screen is added in front, and nothing is captured yet
+	path := filepath.Join(s.Project, ".fitting-room", "flow.json")
+	b, _ := os.ReadFile(path)
+	os.WriteFile(path, []byte(strings.Replace(string(b), "[", `[{"name":"New one","path":"/"},`, 1)), 0o644)
+	n := 0
+	for _, u := range s.reviewUnits() {
+		if u.Name == "Day view" || u.Name == "flow-01-day-view" {
+			n++
+			if !u.Complete || u.Status != "done" || u.Desktop == "" {
+				t.Fatalf("pictures and marks must follow the name: %+v", u)
+			}
+		}
+	}
+	if n != 1 {
+		t.Fatalf("listed %d times", n)
 	}
 }

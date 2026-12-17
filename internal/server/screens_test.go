@@ -132,13 +132,17 @@ func TestNextEndpointReportsTheStage(t *testing.T) {
 func TestScreenMapSaysHowToReachEachScreen(t *testing.T) {
 	s := &Server{Project: t.TempDir(), Version: "test", port: 8787}
 	dir, _ := datadir.Ensure(s.Project)
-	os.WriteFile(filepath.Join(dir, "flow.json"), []byte(`{"screens":[{"name":"Week","path":"/#week"},{"name":"Create menu","path":"/","actions":["click:#createBtn","wait:300"],"devices":["desktop"]},{"name":"Settings","path":"/","actions":["click:text=Settings"]}]}`), 0o644)
+	os.WriteFile(filepath.Join(dir, "flow.json"), []byte(`{"screens":[{"name":"Week","path":"/#week"},{"name":"Create menu","path":"/","actions":["click:#createBtn","wait:300"],"devices":["desktop"]},{"name":"Settings","path":"/","actions":["click:text=Settings"]},{"name":"Redesign","path":"/#review","trail":"Design > Screens > Redesign"}]}`), 0o644)
 	os.WriteFile(filepath.Join(dir, "flows.json"), []byte(`{"screens":[{"name":"Settings","device":"mobile","ok":false,"reason":"not visible"}]}`), 0o644)
-	body := get(t, s, "/api/map").Body.String()
-	for _, want := range []string{"Open /#week", "Open /, then click a control", "then click \u201cSettings\u201d", `"skipped":"not visible"`} {
+	b, _ := json.Marshal(s.screenMap())
+	body := strings.ReplaceAll(string(b), `\u003e`, ">")
+	for _, want := range []string{"Open the week page", "Open the home page", "then click \u201cSettings\u201d", "Open: Design \u203a Screens \u203a Redesign", `"skipped":"not visible"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s in %s", want, body)
 		}
+	}
+	if strings.Contains(body, "click a control") {
+		t.Error("an unnamed click should be left out")
 	}
 	if strings.Contains(body, "wait") {
 		t.Error("a pause is not a step the person takes")

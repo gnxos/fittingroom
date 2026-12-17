@@ -134,3 +134,26 @@ func Chosen(project string) (Choice, bool) {
 func PreviewDir(project, name string) string {
 	return filepath.Join(datadir.Path(project), "previews", name)
 }
+
+// The mark that the design system is settled: the board then opens Design straight at the screens.
+func donePath(project string) string { return filepath.Join(datadir.Path(project), "design-done") }
+
+// Done reports whether the design system was marked complete.
+func Done(project string) bool {
+	_, err := os.Stat(donePath(project))
+	return err == nil
+}
+
+// SetDone marks the design system complete, or opens it again.
+func SetDone(project string, done bool) error {
+	if !done {
+		if err := os.Remove(donePath(project)); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}
+	if _, err := datadir.Ensure(project); err != nil {
+		return err
+	}
+	return os.WriteFile(donePath(project), nil, 0o644)
+}

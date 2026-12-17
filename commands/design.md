@@ -25,6 +25,8 @@ Focus (optional): any words I typed that are not system, screen or feature. You 
 - If a design system is chosen (`fitting-room design list`, marked `[chosen]`), suggestions must fit it.
 
 2. **Look region by region.**
+Skip every screen I marked complete (`"complete": true` in `.fitting-room/review.json`): I want no new suggestions for it.
+Also compare the screens with each other: headings (page part, section, item), fold arrows and fonts should match. A mismatch belongs to no single screen, so name no screen in its `--evidence`; the board then lists it under App-wide.
 For each screen, look at its regions separately: the sidebar or menu, the header, the main area, panels and dialogs, empty states. For each, ask only these three questions, using what the users points say about who is in a hurry and on what device:
 - **Easier to reach:** is the thing people do most buried, small, far from the thumb, or behind extra taps?
 - **Easier to read:** is the hierarchy unclear, the density too tight or too loose, the grouping weak, the text hard to scan?
@@ -36,6 +38,7 @@ At most 8 in total, the most valuable first. One command each, one plain sentenc
 ```
 fitting-room claim add --project . --kind redesign --confidence medium --text "Suggestion: sidebar. Group Tasks, Schedule and Agreed under one heading and make the active one filled, so people see where they are" --evidence "region: sidebar, screen: flow-05-tasks-panel-desktop-light.png; goal: easier to reach"
 ```
+- Add `--change`: one plain sentence saying exactly what you would change. `--text` says what is weak and why it matters.
 - Start the text with "Suggestion:" and the region, put the goal (easier to reach / easier to read / nicer to look at) and the screen in `--evidence`.
 - Add `--files path1,path2`: every project file the change needs (read the code to find them), and no others. Aside tells Claude these are the files it should need, and the review flags any other file it also changed.
 - Do not add a suggestion that duplicates an open redesign mark or fix; do not suggest changing fonts or colours alone (use `/fitting-room:design system` for those).

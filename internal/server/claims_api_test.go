@@ -2,12 +2,14 @@ package server
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/gnxos/fittingroom/internal/claims"
+	"github.com/gnxos/fittingroom/internal/design"
 	"github.com/gnxos/fittingroom/internal/docs"
 )
 
@@ -150,5 +152,18 @@ func TestTheAcceptedChangeGoesWithTheNote(t *testing.T) {
 	c := claims.Claim{Kind: "fix", Text: "The subtitle shows a web path", Evidence: "screen: a.png", Change: "Say it in words"}
 	if got := noteText(c); got != "The subtitle shows a web path Change to make: Say it in words (screen: a.png)" {
 		t.Errorf("note = %q", got)
+	}
+}
+
+func TestTheDesignSystemCanBeMarkedCompleteAndReopened(t *testing.T) {
+	s, _ := claimServer(t)
+	if rec := post(t, s, "/api/design/done", `{"done":true}`, ""); rec.Code != http.StatusForbidden || design.Done(s.Project) {
+		t.Fatalf("no token, no change: %d", rec.Code)
+	}
+	for _, want := range []bool{true, false} {
+		rec := post(t, s, "/api/design/done", fmt.Sprintf(`{"done":%v}`, want), testToken)
+		if rec.Code != 200 || design.Done(s.Project) != want {
+			t.Fatalf("done=%v: %d %s", want, rec.Code, rec.Body)
+		}
 	}
 }

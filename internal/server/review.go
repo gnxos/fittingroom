@@ -33,8 +33,10 @@ type ReviewUnit struct {
 	Actions []string      `json:"actions,omitempty"`
 	Issues  []ReviewIssue `json:"issues"`
 	Mockups []string      `json:"mockups"`
-	Status  string        `json:"status"` // todo or done
-	Note    string        `json:"note"`
+	Status  string        `json:"status"` // todo or done: reviewed
+	// Complete: you are happy with its look, so no more suggestions are wanted for it.
+	Complete bool   `json:"complete"`
+	Note     string `json:"note"`
 	// Understood is what Claude said it understood before building looks for this screen.
 	Understood string `json:"understood,omitempty"`
 }
@@ -43,13 +45,20 @@ type reviewState struct {
 	Status string `json:"status"`
 	Note   string `json:"note"`
 	Seen   string `json:"seen,omitempty"` // the ids of the suggestions that were there when it was marked reviewed
+	// Complete and what was there when it was marked so.
+	Complete     bool   `json:"complete,omitempty"`
+	CompleteSeen string `json:"completeSeen,omitempty"`
 }
 
-// reopened says whether a reviewed screen has an open suggestion that was not there when it was reviewed. The
-// picture is not compared: shared parts such as a usage bar change it on every capture.
-func reopened(st reviewState, issues []ReviewIssue) bool {
+// reopened says whether there is an open item that was not there when the screen was marked. With faultsOnly,
+// for a completed screen, Claude's own suggestions ("Suggestion: ...") do not count: there is always another idea.
+// The picture is not compared: shared parts such as a usage bar change it on every capture.
+func reopened(seen string, issues []ReviewIssue, faultsOnly bool) bool {
 	for _, c := range issues {
-		if c.Status == "open" && !strings.Contains(" "+st.Seen+" ", " "+c.ID+" ") {
+		if faultsOnly && c.Kind != "fix" && strings.HasPrefix(c.Text, "Suggestion:") {
+			continue
+		}
+		if c.Status == "open" && !strings.Contains(" "+seen+" ", " "+c.ID+" ") {
 			return true
 		}
 	}
@@ -63,12 +72,37 @@ var reAfterShot = regexp.MustCompile(`(?s)(screen: [^;]+\.png);.*`)
 func (s *Server) reviewFile() string { return filepath.Join(s.dataDir(), "review.json") }
 
 func (s *Server) loadReview() map[string]reviewState {
-	m := map[string]reviewState{}
+	m, old := map[string]reviewState{}, map[string]reviewState{}
 	if b, err := os.ReadFile(s.reviewFile()); err == nil {
-		_ = json.Unmarshal(b, &m)
+		_ = json.Unmarshal(b, &old)
+	}
+	// Marks written under a numbered key are moved to the screen's name; of several, the furthest along wins.
+	rank := func(k string, st reviewState) int {
+		switch {
+		case k == screenID(k):
+			return 3
+		case st.Complete:
+			return 2
+		case st.Status == "done":
+			return 1
+		}
+		return 0
+	}
+	from := map[string]string{}
+	for k, st := range old {
+		id := screenID(k)
+		if prev, ok := from[id]; !ok || rank(k, st) > rank(prev, old[prev]) {
+			m[id], from[id] = st, k
+		}
 	}
 	return m
 }
+
+// screenID is a screen's name in a picture or list key, without its place in the list: adding a screen
+// renumbers the ones after it.
+func screenID(key string) string { return reScreenNumber.ReplaceAllString(key, "") }
+
+var reScreenNumber = regexp.MustCompile(`^flow-\d+-`)
 
 // firstShot picks the best picture of one screen on one device: light theme, first part.
 func firstShot(shots []Screen, key, device string) string {
@@ -147,12 +181,13 @@ func (s *Server) reviewUnits() []ReviewUnit {
 		if b, err := os.ReadFile(filepath.Join(s.dataDir(), "understanding", slug+".md")); err == nil && len(b) < 8<<10 {
 			u.Understood = string(b)
 		}
-		if st, ok := state[key]; ok {
+		if st, ok := state[screenID(key)]; ok {
 			u.Note = st.Note
+			u.Complete = st.Complete && !reopened(st.CompleteSeen, u.Issues, true)
 			if st.Status != "" {
 				u.Status = st.Status
 			}
-			if u.Status == "done" && reopened(st, u.Issues) {
+			if u.Status == "done" && reopened(st.Seen, u.Issues, false) {
 				u.Status = "todo"
 			}
 		}
@@ -163,6 +198,15 @@ func (s *Server) reviewUnits() []ReviewUnit {
 	// anything (the home page, a report), is that same screen: listed once, keeping its faults.
 	for i, m := range s.screenMap() {
 		key := fmt.Sprintf("flow-%02d-%s", i+1, capture.Slug(m.Name))
+		// pictures taken before a screen was added or moved carry its old number
+		if firstShot(shots, key, "desktop") == "" && firstShot(shots, key, "mobile") == "" {
+			for _, sc := range shots {
+				if sc.Page != screenID(sc.Page) && screenID(sc.Page) == capture.Slug(m.Name) {
+					key = sc.Page
+					break
+				}
+			}
+		}
 		seen[key] = true
 		add(key, m.Name, m.How, &out)
 	}
@@ -181,12 +225,13 @@ func (s *Server) reviewUnits() []ReviewUnit {
 		}
 	}
 	if len(app.Issues) > 0 {
-		if st, ok := state[app.Key]; ok {
+		if st, ok := state[screenID(app.Key)]; ok {
 			app.Note = st.Note
+			app.Complete = st.Complete && !reopened(st.CompleteSeen, app.Issues, true)
 			if st.Status != "" {
 				app.Status = st.Status
 			}
-			if app.Status == "done" && reopened(st, app.Issues) {
+			if app.Status == "done" && reopened(st.Seen, app.Issues, false) {
 				app.Status = "todo"
 			}
 		}
@@ -197,13 +242,16 @@ func (s *Server) reviewUnits() []ReviewUnit {
 
 func (s *Server) reviewAPI(w http.ResponseWriter, _ *http.Request) {
 	units := s.reviewUnits()
-	done := 0
+	done, complete := 0, 0
 	for _, u := range units {
 		if u.Status == "done" {
 			done++
 		}
+		if u.Complete {
+			complete++
+		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"units": units, "done": done, "total": len(units)})
+	writeJSON(w, http.StatusOK, map[string]any{"units": units, "done": done, "complete": complete, "total": len(units)})
 }
 
 // setReview saves the person's note and whether they finished reviewing one screen.
@@ -211,7 +259,10 @@ func (s *Server) setReview(w http.ResponseWriter, r *http.Request) {
 	if !s.writable(w, r) {
 		return
 	}
-	var in struct{ Key, Status, Note string }
+	var in struct {
+		Key, Status, Note string
+		Complete          *bool // absent leaves it as it was
+	}
 	if !decode(w, r, &in) {
 		return
 	}
@@ -244,7 +295,12 @@ func (s *Server) setReview(w http.ResponseWriter, r *http.Request) {
 			seen = strings.Join(ids, " ")
 		}
 	}
-	m[in.Key] = reviewState{Status: in.Status, Note: in.Note, Seen: seen}
+	st := m[screenID(in.Key)]
+	st.Status, st.Note, st.Seen = in.Status, in.Note, seen
+	if in.Complete != nil {
+		st.Complete, st.CompleteSeen = *in.Complete, seen
+	}
+	m[screenID(in.Key)] = st
 	b, _ := json.MarshalIndent(m, "", " ")
 	if err := os.WriteFile(s.reviewFile(), b, 0o644); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
