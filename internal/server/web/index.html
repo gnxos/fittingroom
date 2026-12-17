@@ -64,6 +64,8 @@ p,li{text-wrap:pretty}
 #cmp-view{width:98vw;max-width:98vw;height:96dvh;max-height:96dvh;overflow:auto}
 @media(max-width:700px){.cmp{grid-template-columns:minmax(0,1fr)}}
 #design p{max-width:80ch}.syshead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}.syshead p{flex:1 1 320px}.syshead .b{margin:16px 0 0 auto}
+#themes{min-height:100dvh}.themehead{display:grid;grid-template-columns:1fr minmax(0,360px) 1fr;align-items:center;gap:12px;padding:8px 0;position:sticky;top:0;z-index:5;background:var(--bg)}.themehead h3{margin:0}.themehead .b{justify-self:end}
+@media(max-width:700px){.themehead{grid-template-columns:1fr auto}.themehead input{grid-row:2;grid-column:1/-1}}
 #theme-view{width:min(1000px,96vw);max-height:92dvh;overflow:auto}
 #b-words{width:100%}
 .jobrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
@@ -460,7 +462,7 @@ async function send(path, body, method = "POST") {
   if (!r.ok) throw new Error(j.error || "something went wrong");
   return j;
 }
-let designData = null, designPick = {sys: "", file: ""};
+let designData = null, designPick = {sys: "", file: ""}, showPreview = ""; // showPreview: the look a finished preview job made, to bring into view
 function loadDesign() { fetch("/api/design").then(r => r.json()).then(d => { designData = d; renderDesign(); }); }
 // A small sample page drawn in the system's own colours, fonts, corners and borders.
 function sysCard(s, d) {
@@ -481,9 +483,8 @@ function suggestedCards(d) {
 let themesOpen = false, themeQuery = "";
 function themeGallery(d) {
   if (!d.themes.length) return `<p class="mute">More themes appear here once the Hallmark style is installed. It installs the first time you redesign a screen with it.</p>`;
-  return `<div id="themes"${themesOpen ? "" : " hidden"}><p class="mute">Sample pages for made-up products: judge the colour, type and shape, not the layout.</p>
-  <div class="field"><label for="theme-q">Search</label><input type="text" id="theme-q" placeholder="data, editorial, dark" value="${esc(themeQuery)}"></div>
-  <div class="syscards">${d.themes.map(t => `<figure class="syscard" data-words="${esc([t.title, t.feel, t.keywords].join(" ").toLowerCase())}">
+  return `<div id="themes"><div class="themehead"><h3>More themes</h3><input type="search" id="theme-q" autocomplete="off" aria-label="Search themes" placeholder="Search: data, editorial, dark" value="${esc(themeQuery)}"><button class="b" id="themes-close">Close themes</button></div><p class="mute">Sample pages for made-up products: judge the colour, type and shape, not the layout.</p>
+    <div class="syscards">${d.themes.map(t => `<figure class="syscard" data-words="${esc([t.title, t.feel, t.keywords].join(" ").toLowerCase())}">
     <button class="themepic" data-theme="${esc(t.picture)}" data-title="${esc(t.title)}"><img src="/themes/${encodeURIComponent(t.picture)}" alt="${esc(t.title)} sample page" loading="lazy"></button>
     <figcaption><b>${esc(t.title)}</b>${t.name === d.chosen ? " (chosen)" : d.previews[t.name] ? " (previewed)" : ""}<span class="mute">${esc(t.feel)}</span>
     <button class="b" data-preview="${esc(t.name)}" aria-label="Preview ${esc(t.title)}">Preview</button>${d.previews[t.name] ? `<button class="b small" data-sysapply="${esc(t.name)}" aria-label="Apply ${esc(t.title)}">Apply to my project</button>` : ""}</figcaption></figure>`).join("")}</div></div>`;
@@ -503,20 +504,23 @@ const folds = {previews: false, sug: localStorage.frSuggestions !== "closed"};
 const fold = (key, title, body) => `<details class="about" data-fold="${key}" ${folds[key] ? "open" : ""}><summary><b>${title}</b></summary>${body}</details>`;
 function renderDesign() {
   const d = designData, el = $("design"); if (!d) return;
-  const have = Object.keys(d.previews);
+  const have = Object.keys(d.previews), arrived = have.includes(showPreview);
+  if (arrived) { designPick.sys = showPreview; folds.previews = true; themesOpen = false; } // the pictures are on the main view
   if (!designPick.sys || !have.includes(designPick.sys)) designPick.sys = have[0] || "";
   const files = d.previews[designPick.sys] || [];
   if (!files.includes(designPick.file)) designPick.file = files.find(f => f.includes("-desktop-light")) || files[0] || "";
-  el.innerHTML = `<div class="syshead"><p class="mute">${d.chosen ? `Chosen: <b>${esc(d.chosen)}</b>. ` : ""}One look for the whole app. <b>Preview</b> tries it on your screens and changes none of your files. After a preview you can <b>Apply to my project</b>: it asks first and works on a separate branch, so you can revert.</p>${d.themes.length ? `<button class="b" id="themes-btn" aria-expanded="${themesOpen}" aria-controls="themes">${themesOpen ? "Close the themes" : `Browse ${d.themes.length} more themes`}</button>` : ""}</div>
-   ${themeGallery(d)}
+  el.innerHTML = themesOpen && d.themes.length ? themeGallery(d) : `<div class="syshead"><p class="mute">${d.chosen ? `Chosen: <b>${esc(d.chosen)}</b>. ` : ""}One look for the whole app. <b>Preview</b> tries it on your screens and changes none of your files. After a preview you can <b>Apply to my project</b>: it asks first and works on a separate branch, so you can revert.</p>${d.themes.length && !themesOpen ? `<button class="b" id="themes-btn" aria-expanded="false" aria-controls="themes">Browse ${d.themes.length} more themes</button>` : ""}</div>
    ${have.length ? fold("previews", `Your previews (${have.length})`, previewCompare(have, files)) : ""}
-   ${fold("sug", "Suggestions for your app", suggestedCards(d))}`;
+   ${fold("sug", "Suggestions for your app", suggestedCards(d))}
+   ${d.themes.length ? "" : themeGallery(d)}`;
+  if (arrived) { showPreview = ""; el.querySelector("[data-fold=previews]").scrollIntoView({block: "start"}); }
 
   el.querySelectorAll("[data-fold]").forEach(x => { x.ontoggle = () => { folds[x.dataset.fold] = x.open; if (x.dataset.fold === "sug") localStorage.frSuggestions = x.open ? "open" : "closed"; }; });
   el.querySelectorAll("[data-preview]").forEach(b => { b.onclick = () => { folds.previews = true; runJob("preview", {system: b.dataset.preview}, b); }; });
   el.querySelectorAll("[data-sysapply]").forEach(b => { b.onclick = async () => { const n = b.dataset.sysapply; if (await ask(`Apply ${n}?`, `This reapplies your app's design in ${n}. Don't worry: Claude does it on a separate branch, so you can revert. Nothing is merged or pushed.`, "Apply to my project")) runJob("apply", {confirm: true, screen: n}, b); }; });
-  if ($("themes-btn")) {
-    $("themes-btn").onclick = () => { themesOpen = !themesOpen; renderDesign(); };
+  if ($("themes-btn")) $("themes-btn").onclick = () => { themesOpen = true; renderDesign(); $("themes").scrollIntoView({block: "start"}); $("themes-close").focus(); };
+  if ($("themes")) {
+    $("themes-close").onclick = () => { themesOpen = false; renderDesign(); $("themes-btn").focus(); $("themes-btn").scrollIntoView({block: "center"}); };
     $("theme-q").oninput = e => { themeQuery = e.target.value; filterThemes(); };
     el.querySelectorAll("[data-theme]").forEach(b => { b.onclick = () => { $("theme-img").src = "/themes/" + encodeURIComponent(b.dataset.theme); $("theme-img").alt = b.dataset.title + " sample page"; $("theme-name").textContent = b.dataset.title; $("theme-view").showModal(); }; });
     filterThemes();
@@ -803,7 +807,11 @@ $("work").addEventListener("click", async e => {
 async function pollJobs() {
   let d; try { d = await (await fetch("/api/jobs")).json(); } catch (e) { return; }
   const j = d.current, box = $("work");
-  if (lastJob && lastJob.status === "running" && (!j || j.id !== lastJob.id || j.status !== "running")) refreshAll();
+  if (lastJob && lastJob.status === "running" && (!j || j.id !== lastJob.id || j.status !== "running")) {
+    const ended = j && j.id === lastJob.id ? j : (d.recent || []).find(r => r.id === lastJob.id); // the next job may already be current
+    if (ended && ended.status === "done" && ended.title.startsWith("Preview ")) showPreview = ended.title.slice(8);
+    refreshAll();
+  }
   lastJob = j;
   if (!j || (j.status !== "running" && dismissed === j.id)) { box.hidden = true; return; }
   box.hidden = false;
