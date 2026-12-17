@@ -1,10 +1,12 @@
 package server
 
 import (
+	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -66,7 +68,45 @@ func (s *Server) listMockups() []string {
 }
 
 func (s *Server) mockupsAPI(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"mockups": s.listMockups()})
+	writeJSON(w, http.StatusOK, map[string]any{"mockups": s.listMockups(), "archived": s.archived()})
+}
+
+// archived are the designs put away to clear the view. The files stay where they are.
+func (s *Server) archived() []string {
+	out := []string{}
+	if b, err := os.ReadFile(filepath.Join(s.dataDir(), "archived.json")); err == nil {
+		_ = json.Unmarshal(b, &out)
+	}
+	return out
+}
+
+func (s *Server) archiveMockup(w http.ResponseWriter, r *http.Request) {
+	if !s.writable(w, r) {
+		return
+	}
+	var in struct {
+		Name     string
+		Archived bool
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	if !slugName.MatchString(in.Name) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "no such design"})
+		return
+	}
+	s.archiveMu.Lock()
+	defer s.archiveMu.Unlock()
+	list := slices.DeleteFunc(s.archived(), func(n string) bool { return n == in.Name })
+	if in.Archived {
+		list = append(list, in.Name)
+	}
+	b, _ := json.Marshal(list)
+	if err := os.WriteFile(filepath.Join(s.dataDir(), "archived.json"), b, 0o644); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 // mockupFile serves a mock-up page Claude wrote. It cannot run scripts, load anything from the
