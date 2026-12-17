@@ -60,7 +60,7 @@ const usage = `fitting-room ` + version + `
   recheck [--project DIR]                          add the faults the capture measured as fixes, then test every fix again
   claim   add|list|rm [--project DIR] ...          what Claude believes about the app's users and design
                                                    add --kind users|design --text T [--evidence E] [--confidence high|medium|low]
-                                                       [--question Q] [--status S]; with --id ID it updates only the flags given
+                                                       [--question Q] [--status S] [--change C]; with --id ID it updates only the flags given
                                                    list   prints every claim with the user's verdict
                                                    rm ID  deletes one
   serve   [--project DIR] [--port 8890] [--open]   run the board in the foreground
@@ -745,6 +745,7 @@ func runClaim(args []string) {
 	question := fs.String("question", "", "ask the user")
 	status := fs.String("status", "", "unreviewed, kept, edited, wrong, unsure, struck, open or fixed")
 	check := fs.String("check", "", "for a fix: screen:NAME:DEVICE or audit:METRIC:DEVICE, so recheck can test it")
+	change := fs.String("change", "", "for a fix or redesign: what would be done about it, shown to the user to accept or reword")
 	files := fs.String("files", "", "for a fix or redesign: the project files it may change, comma-separated (globs allowed); Aside tells Claude, and the review flags any other file it changes")
 	_ = fs.Parse(args[1:])
 	abs, err := filepath.Abs(*project)
@@ -801,14 +802,14 @@ func runClaim(args []string) {
 		}
 		if *id != "" {
 			c, err := cs.Update(*id, claims.Patch{Text: opt("text", *text), Evidence: opt("evidence", *evidence),
-				Confidence: opt("confidence", *confidence), Question: opt("question", *question), Status: opt("status", *status), Check: opt("check", *check), Files: opt("files", *files)})
+				Confidence: opt("confidence", *confidence), Question: opt("question", *question), Status: opt("status", *status), Check: opt("check", *check), Files: opt("files", *files), Change: opt("change", *change)})
 			if err != nil {
 				fatal(err)
 			}
 			fmt.Println(c.ID)
 			return
 		}
-		c, err := cs.Add(claims.Claim{Kind: *kind, Text: *text, Evidence: *evidence, Confidence: *confidence, Question: *question, Status: *status, Check: *check, Files: *files})
+		c, err := cs.Add(claims.Claim{Kind: *kind, Text: *text, Evidence: *evidence, Confidence: *confidence, Question: *question, Status: *status, Check: *check, Files: *files, Change: *change})
 		if err != nil {
 			fatal(err)
 		}
