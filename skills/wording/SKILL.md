@@ -22,6 +22,17 @@ If a next step is missing from the facts but the person would need it ("then rel
 
 Aim for a first line a person gets in two seconds. Put the action or the outcome first, the reason second, the reassurance last.
 
+## The way people speak
+
+Write the way a person would say it to someone standing next to them. Short, common words. Fragments are fine, sometimes better: "No screens yet." beats "There are currently no screens available." Too much grammar makes a sentence heavy; too little makes it unclear. Keep the grammar the ear needs and drop the rest.
+
+Work in two passes, because they pull in opposite directions:
+
+1. **Give it substance (the marketing pass).** Make sure the text says what the person gains or needs: the result, the reason, the next step. Specific beats vague.
+2. **Clean it (the humanizer pass).** Cut what the person does not need, swap stiff words for plain ones, remove stock phrases. Stop when one more cut would lose a fact.
+
+The target is the right amount: enough to engage and to answer "what is this and what do I do?", not so much that it takes a second read. If you are unsure, the shorter version that keeps every fact wins on a screen. Choose words a tired person understands at once. Never use two words where one works.
+
 ## What to write
 
 1. **Say what the page offers, not only what the buttons do.** An intro answers "what can I do here?" first. Weak: "Shows the saved reports." Good: "Every report you have saved, newest first. Open one to see what changed."
