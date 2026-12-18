@@ -9,7 +9,7 @@ const loadStatus = () => fetch("/api/status").then(r => r.json()).then(s => {
   $("info-ver").textContent = `(Fitting Room ${s.version})`;
   $("info").innerHTML = `<div><dt>Fitting Room version</dt><dd>${esc(s.version)}</dd></div><div><dt>Branch</dt><dd>${esc(s.branch) || "not a git repository"}</dd></div><div><dt>Project</dt><dd>${esc(s.project)}</dd></div><div><dt>Checks</dt><dd class="${missing.length ? "no" : "ok"}">${esc(checks)}</dd></div>`;
   if (typeof drawReading === "function") drawReading();
-}).catch(() => { $("line").textContent = "Could not reach the server."; });
+}).catch(() => { $("line").textContent = "Can't reach the board. It may have stopped. Run /fitting-room:start-server in Claude Code to start it again."; });
 loadStatus();
 window.addEventListener("focus", loadStatus); // the app may have changed while this tab was in the background
 
