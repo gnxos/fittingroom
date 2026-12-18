@@ -38,7 +38,7 @@ function drawReview() {
   const go = key => { rv.key = key; if (rv.tab === "all") rv.tab = "review"; drawReview(); };
   pick.innerHTML = rv.units.map(u => `<option value="${esc(u.key)}">${esc(u.name)}${state(u) ? ` (${state(u)})` : ""}</option>`).join("");
   pick.value = rv.key; pick.onchange = () => go(pick.value);
-  if (!rv.units.length) { list.innerHTML = $("rv-head").innerHTML = "";main.innerHTML = `<p class="mute">No screens yet. <b>Capture the app</b> on step 1 takes them.</p>`; return; }
+  if (!rv.units.length) { list.innerHTML = $("rv-head").innerHTML = "";main.innerHTML = `<p class="mute">No screens yet. Go to <b>1 Understand</b> and press <b>Capture the app</b>.</p>`; return; }
   list.innerHTML = rv.units.map(u => `<button class="b" data-key="${esc(u.key)}" title="${esc(u.name)}" aria-current="${u.key === rv.key}"><span>${esc(u.name)}</span>${u.complete ? `<span class="sysmark" role="img" aria-label="complete"></span>` : `<span class="mute">${state(u)}</span>`}</button>`).join("");
   list.querySelectorAll("button").forEach(b => { b.onclick = () => go(b.dataset.key); });
   const i = rv.units.findIndex(u => u.key === rv.key), u = rv.units[i], file = rv.view === "phone" && u.phone ? u.phone : u.desktop || u.phone;
@@ -74,7 +74,7 @@ function drawReview() {
       return open.map(card).join("") + (talked.length ? `<details id="rv-talked"${rv.showTalk ? " open" : ""}><summary>In discussion (${talked.length})</summary>${talked.map(card).join("")}</details>` : "") + (sentList.length ? `<details id="rv-showsent"${shown ? " open" : ""}><summary>Sent to Aside (${sentList.length})</summary>${sentList.map(card).join("")}</details>` : "");
     })() : `<p class="mute">Nothing found on this screen yet.</p>`}
     <div class="doit" style="justify-content:flex-end"${u.complete ? " hidden" : ""}><button class="b${u.status === "done" ? "" : " main"}" id="rv-done">${u.status === "done" ? "Reviewed (undo)" : "Mark reviewed"}</button></div>
-    ${u.understood ? `<div class="card"><b>What Claude understood</b>${u.understood.split(/\n+/).filter(l => l && !l.startsWith("# ")).map(l => `<p>${esc(l.replace(/\*\*/g, ""))}</p>`).join("")}</div>` : ""}
+    ${u.understood ? `<div class="card"><b>What was understood about this screen</b>${u.understood.split(/\n+/).filter(l => l && !l.startsWith("# ")).map(l => `<p>${esc(l.replace(/\*\*/g, ""))}</p>`).join("")}</div>` : ""}
     <div class="card"><label for="rv-ask"><b>Ask for a change</b></label><p class="mute">The screenshot goes with it.</p><textarea id="rv-ask">${esc(rv.asks[u.key])}</textarea><div class="doit"><button class="b" id="rv-send">Send to Aside</button>${rv.sent[u.key] ? '<span class="mute" id="rv-sent" role="status">Sent to the Aside queue.</span>' : ""}</div></div>
     <div class="doit sysdone">${u.complete ? `<span class="sysmark" role="img" aria-label="complete"></span><button class="b small" id="rv-complete">Reopen</button>` : `<span class="mute">Happy with the look?</span><button class="b go" id="rv-complete">Mark complete</button>`}</div>
     </div></div>`;

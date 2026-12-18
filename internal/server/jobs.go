@@ -127,7 +127,7 @@ func (s *Server) mergeApplied(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.runner().Busy() {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "Claude is still working; wait for it to finish"})
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "Still working. Try again when it finishes."})
 		return
 	}
 	rec, err := apply.Merge(s.Project)
@@ -144,7 +144,7 @@ func (s *Server) undoApplied(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.runner().Busy() {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "Claude is still working; wait for it to finish"})
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "Still working. Try again when it finishes."})
 		return
 	}
 	rec, err := apply.Undo(s.Project)
@@ -161,7 +161,7 @@ func (s *Server) revertApplied(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.runner().Busy() {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "Claude is still working; wait for it to finish"})
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "Still working. Try again when it finishes."})
 		return
 	}
 	m, err := apply.Revert(s.Project)
