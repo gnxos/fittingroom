@@ -527,7 +527,7 @@ func main() {
 		// Nothing changed since the last capture: the pictures would be the same. Pages named on the command line mean "take these", so they are not skipped.
 		// shortcut: only files are compared, so a change in the app's data or a deploy of a remote site is not seen; use --force then.
 		if r := fresh.Check(abs); !*force && fs.NArg() == 0 && r.CapturedAt != 0 && !r.Changed {
-			fmt.Printf("Skipped. No file in this project changed since the last capture (%s), so the screenshots are current. To capture again anyway, use --force.\n", time.Unix(r.CapturedAt, 0).Format("2 Jan 15:04"))
+			fmt.Printf("Capture skipped: no file in this project has changed since the last capture (%s), so your screenshots are current. You can still ask for a new capture with --force.\n", time.Unix(r.CapturedAt, 0).Format("2 Jan 15:04"))
 			return
 		}
 		out, err := datadir.Ensure(abs)
