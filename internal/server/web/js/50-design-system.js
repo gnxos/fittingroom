@@ -27,7 +27,7 @@ function suggestedCards(d) {
 // Hallmark's themes, shown as its own sample pages: a quick look that costs nothing.
 let themesOpen = false, themeQuery = "";
 function themeGallery(d) {
-  if (!d.themes.length) return `<p class="mute">More themes appear here once the Hallmark style is installed. It installs the first time you redesign a screen with it.</p>`;
+  if (!d.themes.length) return `<p class="mute">Hallmark brings more themes. It installs the first time you redesign a screen with it.</p>`;
   return `<div id="themes"><div class="themehead"><h2>More themes</h2><input type="search" id="theme-q" autocomplete="off" aria-label="Search themes" placeholder="Search: data, editorial, dark" value="${esc(themeQuery)}"><button class="b" id="themes-close">Close themes</button></div><p class="mute">Each theme is shown on a made-up product. Look at its colours, fonts and shapes, and ignore the layout.</p>
     <div class="syscards">${d.themes.map(t => `<figure class="syscard" data-words="${esc([t.title, t.feel, t.keywords].join(" ").toLowerCase())}">
     <button class="themepic" data-theme="${esc(t.picture)}" data-title="${esc(t.title)}"><img src="/themes/${encodeURIComponent(t.picture)}" alt="${esc(t.title)} sample page" loading="lazy"></button>
@@ -58,7 +58,7 @@ function renderDesign() {
    ${have.length ? fold("previews", `Your previews (${have.length})`, previewCompare(have, files)) : ""}
    ${fold("sug", "Suggestions for your app", suggestedCards(d))}
    ${d.themes.length ? "" : themeGallery(d)}
-   <div class="doit sysdone">${d.done ? `<span class="sysmark" role="img" aria-label="complete"></span><button class="b small" id="done-btn">Reopen</button>` : `<span class="mute">Happy with the look?</span><button class="b go" id="done-btn">Mark complete</button>`}</div>`;
+   <div class="doit sysdone">${d.done ? `<span class="sysmark" role="img" aria-label="complete"></span><button class="b small" id="done-btn">Reopen</button>` : `<span class="mute">Happy with this look?</span><button class="b go" id="done-btn">Mark complete</button>`}</div>`;
   if ($("done-btn")) $("done-btn").onclick = async () => {
     try { await send("/api/design/done", {done: !d.done}); } catch (e) { alert(e.message); return; }
     d.done = !d.done; markDone(d.done); renderDesign();

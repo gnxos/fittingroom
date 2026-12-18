@@ -38,14 +38,14 @@
         <details class="about" id="apply-box" hidden open><summary>Changes on a branch</summary><div id="applied"></div></details>
         <div id="sub-system"><div id="design"></div></div>
         <div id="sub-screens" hidden>
-        <div class="doit rvhead" id="rvhead" hidden><button class="b main" data-job="suggest">Suggest improvements for all screens</button><span class="mute" id="rv-progress"></span></div>
+        <div class="doit rvhead" id="rvhead" hidden><button class="b main" data-job="suggest">Suggest improvements for every screen</button><span class="mute" id="rv-progress"></span></div>
         <div class="rvgrid"><nav id="rv-list" aria-label="Screens to review"></nav><select id="rv-pick" aria-label="Screens to review"></select><div><div id="rv-head"></div><div class="rvtabs" id="rv-tabs" role="group" aria-label="Views of this screen"></div><div id="rv-main"></div>
           <div id="rv-looks" hidden>
           <details id="build-fold" open><summary class="b main">Redesign this screen</summary>
           <div class="card" id="build">
-            <div class="field"><label for="b-what">What</label><select id="b-what"><option value="all">The whole screen</option><option value="part">Only a part I mark</option></select>
+            <div class="field"><label for="b-what">What</label><select id="b-what"><option value="all">The whole screen</option><option value="part">Only the part I mark</option></select>
               <label for="b-from">Start from</label><select id="b-from"><option value="current">The current screen</option><option value="blank">A blank page</option></select></div>
-            <div id="b-part" hidden><p class="mute" id="b-hint">Drag a box on the picture over the part to change. Drag again to redo it.</p><p><button class="b small" id="b-clear" hidden>Clear the box</button></p><div id="b-pick"><img id="b-img" alt="The current screen" draggable="false" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="><div id="b-box" hidden></div></div></div>
+            <div id="b-part" hidden><p class="mute" id="b-hint">Draw a box around the part to change. Draw again to start over.</p><p><button class="b small" id="b-clear" hidden>Clear the box</button></p><div id="b-pick"><img id="b-img" alt="The current screen" draggable="false" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="><div id="b-box" hidden></div></div></div>
             <div class="field"><label for="b-words">What you want</label><textarea id="b-words" rows="3" maxlength="600" placeholder="For example: make the schedule the main thing"></textarea></div>
             <div class="field"><label for="b-style">Style</label><select id="b-style"></select><button class="b main" id="b-go">Redesign this screen</button><button class="b" id="b-cancel">Cancel</button><span class="mute" id="b-said" role="status"></span></div>
             <p class="mute" id="b-note">Tell Claude what you want, in words or a drawing, and it designs this screen. Start from the screen as it is, or from a blank page built around what the screen is for. Your files change (on a separate branch) only when you apply a design.</p>
@@ -53,16 +53,16 @@
           <div id="mockups"></div></div>
           </div></div>
         <details class="about" id="feat-box" open><summary>Flow reviews</summary><div id="features"></div></details>
-        <div id="skipped" hidden><h2>Screens that could not be captured</h2><div class="card" id="skipped-list"></div></div>
+        <div id="skipped" hidden><h2>Screens that couldn't be captured</h2><div class="card" id="skipped-list"></div></div>
         <details class="about" id="facts-wrap" hidden><summary>What the audit found</summary><div class="facts" id="facts"></div></details>
-        <details class="about" id="log-box"><summary>What was read on each screen</summary><div id="readlog"></div></details>
+        <details class="about" id="log-box"><summary>What was understood on each screen</summary><div id="readlog"></div></details>
         </div>
       </div>
     </div>
   </div>
 </main>
 <footer id="foot">
-  <button class="b" id="foot-btn" aria-expanded="false" aria-controls="foot-body"><span id="foot-line"><span class="mute">Usage: none yet</span></span><span aria-hidden="true" id="foot-arrow">&#x25B8;</span></button>
+  <button class="b" id="foot-btn" aria-expanded="false" aria-controls="foot-body"><span id="foot-line"><span class="mute">No usage yet</span></span><span aria-hidden="true" id="foot-arrow">&#x25B8;</span></button>
   <div id="foot-body" hidden>
     <div class="tiles" id="foot-tiles"></div>
     <details><summary>Usage by kind</summary><div id="foot-kinds"></div></details>
@@ -80,7 +80,7 @@
 <dialog id="theme-view" aria-labelledby="theme-name"><form method="dialog" class="doit" style="margin:0 0 8px"><b id="theme-name"></b><button class="b" aria-label="Close" style="margin-left:auto">&#x2715;</button></form><img id="theme-img" alt="" style="display:block;max-width:100%" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="></dialog>
 <dialog id="cmp-view" aria-labelledby="cmp-title"><form method="dialog" class="doit" style="margin:0 0 8px"><b id="cmp-title"></b><button class="b" aria-label="Close" style="margin-left:auto">&#x2715;</button></form><div class="cmp big"><figure><img id="cmp-now" alt="Current screen" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="><figcaption>Now</figcaption></figure><figure><img id="cmp-next" alt="Preview" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="><figcaption id="cmp-next-name"></figcaption></figure></div></dialog>
 <dialog id="zoom" aria-label="Screenshot"><div class="zbar"><div class="doit" role="toolbar" aria-label="Drawing tools" style="margin:0"><button class="b" data-tool="pin" aria-pressed="true">Pin</button><button class="b" data-tool="pen" aria-pressed="false">Draw</button><button class="b" data-tool="box" aria-pressed="false">Box</button><button class="b" data-tool="arrow" aria-pressed="false">Arrow</button><button class="b" id="z-undo">Undo</button><button class="b" id="z-clear">Clear</button></div><div class="doit" role="toolbar" aria-label="Zoom and close" style="margin:0 0 0 auto"><button class="b" data-zoom="fit" aria-pressed="true">Fit width</button><button class="b" data-zoom="actual" aria-pressed="false">100%</button><button class="b main" id="z-save" hidden>Save drawing</button><button class="b" id="z-close" aria-label="Close">&#x2715;</button></div></div>
-<div class="zmid"><p class="mute" style="margin:0 0 8px" id="zoom-help">Pin: click the screenshot to pin what should change. Or draw on it with the tools.</p>
+<div class="zmid"><p class="mute" style="margin:0 0 8px" id="zoom-help">Click the screenshot to pin what should change, or draw on it with the tools.</p>
 <div id="zoom-wrap"><img id="zoom-img" alt="Enlarged screenshot" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="><canvas id="zoom-canvas" style="position:absolute;left:0;top:0;pointer-events:none;touch-action:none"></canvas></div>
 </div>
 <div class="zfoot"><label for="z-note">What I mean</label><input type="text" id="z-note" size="40" placeholder="For example: make this the main button"><button class="b main" id="z-queue">Add to the queue</button><button class="b" id="z-chat">Discuss in Aside</button><span class="mute" id="z-status" role="status"></span></div></dialog>
