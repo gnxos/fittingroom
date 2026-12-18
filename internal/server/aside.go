@@ -192,18 +192,76 @@ func (s *Server) dropNote(cs *claims.Store, id string) error {
 
 var reportPage = template.Must(template.New("report").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Design report</title>
 <style>
-:root{color-scheme:light dark;--bg:#fafaf5;--ink:#1a1a1a;--mute:#62625f;--accent:#3553ff}
-@media (prefers-color-scheme:dark){:root{--bg:#0a0d1a;--ink:#e8e6dc;--mute:#9a9894;--accent:#6b8eff}}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Literata,"Iowan Old Style",Georgia,serif}
-main{max-width:46rem;margin:0 auto;padding:32px 16px 64px}
-h1,h2,h3{font-family:"VT323",ui-monospace,"SF Mono",Menlo,monospace;font-weight:400;line-height:1.2;text-wrap:balance}h3{font-size:22px}
-summary{list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"\25B8";margin-right:8px}details[open]>summary::before{content:"\25BE"}
-h1{font-size:40px;margin:0}h2{font-size:26px;margin-top:32px}
+/* a record sheet on dotted paper: a tally strip over a ruled ledger */
+:root{color-scheme:light dark;--bg:#fafaf5;--panel:#f3f1e8;--ink:#1a1a1a;--mute:#62625f;--accent:#3553ff;--on-accent:#fafaf5;--dots:#1a1a1a14;--head:"VT323",ui-monospace,"SF Mono",Menlo,monospace;--body:Literata,"Iowan Old Style",Georgia,serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0d1a;--panel:#131830;--ink:#e8e6dc;--mute:#9a9894;--accent:#6b8eff;--on-accent:#0a0d1a;--dots:#e8e6dc14}}
 @font-face{font-family:"VT323";font-weight:400;font-display:swap;src:url(/fonts/vt323-400.woff2) format("woff2")}
-.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-.dl{font:inherit;padding:6px 14px;color:var(--ink);background:var(--bg);border:2px solid var(--ink);box-shadow:2px 2px 0 0 var(--ink);text-decoration:none}
-.foot{margin-top:48px;padding-top:12px;border-top:1px solid var(--mute);color:var(--mute);font-size:15px}li{margin:10px 0}summary{cursor:pointer;padding:10px 0}em{color:var(--mute)}code{overflow-wrap:anywhere}
-</style><main><div class="top"><h1>Design report</h1><a class="dl" href="/api/report" download>Download</a></div>{{.Body}}<p class="foot">{{.Usage}}</p></main></html>`))
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+html{caret-color:var(--accent);scrollbar-color:var(--ink) var(--bg)}
+::selection{background:var(--accent);color:var(--on-accent)}
+body{margin:0;background:var(--bg) radial-gradient(var(--dots) 1px,transparent 1px) 0 0/16px 16px;color:var(--ink);font:16px/1.5 var(--body)}
+h1,h2,h3{font-family:var(--head);font-weight:400;line-height:1.2;margin:0;text-wrap:balance;overflow-wrap:break-word;min-width:0}
+h1{font-size:40px}h2{font-size:32px;border-bottom:2px solid var(--ink);padding-bottom:4px}h3{font-size:24px;margin-top:24px}
+p{margin:12px 0 0;max-width:65ch;text-wrap:pretty}
+a{color:var(--ink);text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:32px 24px 64px}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.dl{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;background:var(--accent);color:var(--on-accent);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);text-decoration:none;font-weight:700}
+.dl:hover{box-shadow:2px 2px 0 var(--ink)}
+.tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin:24px 0 40px;border:2px solid var(--ink);background:var(--panel);box-shadow:4px 4px 0 var(--ink)}
+.tally a{display:block;padding:12px 16px;border-left:2px solid var(--ink);text-decoration:none}
+.tally a:first-child{border-left:0}
+.tally a:hover{background:var(--bg)}
+.tally b{display:block;font:400 40px/1.2 var(--head);font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:200px minmax(0,1fr);gap:40px;align-items:start}
+nav{position:sticky;top:16px;display:flex;flex-direction:column}
+nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;border-bottom:1px solid var(--mute)}
+nav a:hover{text-decoration:underline}
+h2[id]{scroll-margin-top:16px;margin-top:48px}main>h2:first-child{margin-top:0}
+ul{padding-left:24px}li{margin:8px 0;overflow-wrap:anywhere}
+details{border-bottom:2px solid var(--ink)}
+summary{display:flex;align-items:center;gap:16px;min-height:52px;cursor:pointer;font-weight:700;list-style:none}
+summary::-webkit-details-marker{display:none}summary::before{content:"+";display:inline-block;width:24px;font:400 24px/1 var(--head)}details[open]>summary::before{content:"\2212"}
+summary:hover{background:var(--panel)}
+details>:not(summary){margin-left:24px}
+em{color:var(--mute)}code{overflow-wrap:anywhere}
+.foot{margin-top:48px;padding-top:12px;border-top:1px solid var(--mute);color:var(--mute);font-size:15px}
+@media(max-width:720px){
+.wrap{padding:24px 16px 48px}
+.cols{grid-template-columns:minmax(0,1fr);gap:24px}
+nav{position:static;flex-direction:row;flex-wrap:wrap;gap:0 20px}
+}
+</style><body><div class="wrap"><div class="top"><h1>Design report</h1><a class="dl" href="/api/report" download>Download</a></div>{{.Tally}}<div class="cols"><nav aria-label="Report sections">{{.Nav}}</nav><main>{{.Body}}<p class="foot">{{.Usage}}</p></main></div></div></body></html>`))
+
+var (
+	reH2    = regexp.MustCompile(`<h2>(.*?)</h2>`)
+	reCount = regexp.MustCompile(` \((\d+)\)$`)
+)
+
+// anchorSections gives each section heading an id, and returns the body, a contents list and a strip of counts.
+func anchorSections(body template.HTML) (template.HTML, template.HTML, template.HTML) {
+	var nav, tally strings.Builder
+	n, counted := 0, 0
+	out := reH2.ReplaceAllStringFunc(string(body), func(h string) string {
+		n++
+		title := reH2.FindStringSubmatch(h)[1]
+		id := fmt.Sprintf("s%d", n)
+		label := reCount.ReplaceAllString(title, "")
+		nav.WriteString(`<a href="#` + id + `">` + label + `</a>`)
+		if c := reCount.FindStringSubmatch(title); c != nil && counted < 4 {
+			counted++
+			tally.WriteString(`<a href="#` + id + `"><b>` + c[1] + `</b>` + label + `</a>`)
+		}
+		return `<h2 id="` + id + `">` + title + `</h2>`
+	})
+	strip := ""
+	if counted > 0 {
+		strip = `<div class="tally">` + tally.String() + `</div>`
+	}
+	return template.HTML(out), template.HTML(nav.String()), template.HTML(strip)
+}
 
 var (
 	reBold   = regexp.MustCompile(`\*\*([^*\n]+)\*\*`)
@@ -292,10 +350,11 @@ func foldReference(body template.HTML) template.HTML {
 // reportHTML is the design report as a page, with a button to download it.
 func (s *Server) reportHTML(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	body, nav, tally := anchorSections(foldReference(foldFixed(markdownHTML(docs.Build(s.Project)))))
 	_ = reportPage.Execute(w, struct {
-		Body  template.HTML
-		Usage string
-	}{foldReference(foldFixed(markdownHTML(docs.Build(s.Project)))), s.usageLine()})
+		Body, Nav, Tally template.HTML
+		Usage            string
+	}{body, nav, tally, s.usageLine()})
 }
 
 // usageRuns is every Claude call on this project: Aside's and the board's own jobs, oldest first.
