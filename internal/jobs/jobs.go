@@ -66,7 +66,7 @@ var (
 	// Others wait their turn; ErrBusy is only for asking the same thing twice.
 	ErrBusy = errors.New("that job is already running or waiting")
 	// ErrNoClaude means the Claude Code command-line tool was not found.
-	ErrNoClaude = errors.New("Claude Code was not found on this machine (the `claude` command)")
+	ErrNoClaude = errors.New("Claude Code isn't installed on this machine, so the job can't run. Install it so the `claude` command works, then try again.")
 
 	areaRe   = regexp.MustCompile(`^(\d{1,3},){3}\d{1,3}$`)
 	screenRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._ -]{0,80}$`)
