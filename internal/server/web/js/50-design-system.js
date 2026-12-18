@@ -20,15 +20,15 @@ function sysCard(s, d) {
 // Claude's picks from the confirmed points; the built-in looks stand in until there are some.
 function suggestedCards(d) {
   const s = d.suggested;
-  if (!s) return `<p class="mute">Capture the app to get looks suggested for it. Until then, these four are built in.</p><div class="syscards">${d.systems.map(x => sysCard(x, d)).join("")}</div>`;
-  return `${s.stale ? `<p class="mute">Your points changed since this was written. <b>Capture the app</b> looks again.</p>` : ""}${s.view ? `<h2>Your look and your users</h2><p>${esc(s.view)}</p>` : ""}${s.none ? `<p>${esc(s.none)}</p>` : ""}
+  if (!s) return `<p class="mute">Capture the app to get looks that fit it. Until then, try one of these four.</p><div class="syscards">${d.systems.map(x => sysCard(x, d)).join("")}</div>`;
+  return `${s.stale ? `<p class="mute">Your points have changed, so these looks may not fit any more. <b>Capture the app</b> again for fresh ones.</p>` : ""}${s.view ? `<h2>Your look and your users</h2><p>${esc(s.view)}</p>` : ""}${s.none ? `<p>${esc(s.none)}</p>` : ""}
   ${s.picks.length ? `<h2>If you would like to try something else</h2><p class="mute">Yours stays as it is unless you apply one.</p><div class="syscards">${s.picks.map(x => sysCard(x, d)).join("")}</div>` : ""}`;
 }
 // Hallmark's themes, shown as its own sample pages: a quick look that costs nothing.
 let themesOpen = false, themeQuery = "";
 function themeGallery(d) {
   if (!d.themes.length) return `<p class="mute">More themes appear here once the Hallmark style is installed. It installs the first time you redesign a screen with it.</p>`;
-  return `<div id="themes"><div class="themehead"><h2>More themes</h2><input type="search" id="theme-q" autocomplete="off" aria-label="Search themes" placeholder="Search: data, editorial, dark" value="${esc(themeQuery)}"><button class="b" id="themes-close">Close themes</button></div><p class="mute">Sample pages for made-up products: judge the colour, type and shape, not the layout.</p>
+  return `<div id="themes"><div class="themehead"><h2>More themes</h2><input type="search" id="theme-q" autocomplete="off" aria-label="Search themes" placeholder="Search: data, editorial, dark" value="${esc(themeQuery)}"><button class="b" id="themes-close">Close themes</button></div><p class="mute">Each theme is shown on a made-up product. Look at its colours, fonts and shapes, and ignore the layout.</p>
     <div class="syscards">${d.themes.map(t => `<figure class="syscard" data-words="${esc([t.title, t.feel, t.keywords].join(" ").toLowerCase())}">
     <button class="themepic" data-theme="${esc(t.picture)}" data-title="${esc(t.title)}"><img src="/themes/${encodeURIComponent(t.picture)}" alt="${esc(t.title)} sample page" loading="lazy"></button>
     <figcaption><b>${esc(t.title)}</b>${t.name === d.chosen ? " (chosen)" : d.previews[t.name] ? " (previewed)" : ""}<span class="mute">${esc(t.feel)}</span>
@@ -68,7 +68,7 @@ function renderDesign() {
 
   el.querySelectorAll("[data-fold]").forEach(x => { x.ontoggle = () => { folds[x.dataset.fold] = x.open; if (x.dataset.fold === "sug") localStorage.frSuggestions = x.open ? "open" : "closed"; }; });
   el.querySelectorAll("[data-preview]").forEach(b => { b.onclick = () => { folds.previews = true; runJob("preview", {system: b.dataset.preview}, b); }; });
-  el.querySelectorAll("[data-sysapply]").forEach(b => { b.onclick = async () => { const n = b.dataset.sysapply; if (await ask(`Apply ${n}?`, `This reapplies your app's design in ${n}. Don't worry: Claude does it on a separate branch, so you can revert. Nothing is merged or pushed.`, "Apply to my project")) runJob("apply", {confirm: true, screen: n}, b); }; });
+  el.querySelectorAll("[data-sysapply]").forEach(b => { b.onclick = async () => { const n = b.dataset.sysapply; if (await ask(`Apply ${n}?`, `Try ${n} on your real app. It goes on a separate branch, so you can undo it.`, "Apply to my project")) runJob("apply", {confirm: true, screen: n}, b); }; });
   if ($("themes-btn")) $("themes-btn").onclick = () => { themesOpen = true; renderDesign(); $("themes").scrollIntoView({block: "start"}); $("themes-close").focus(); };
   if ($("themes")) {
     $("themes-close").onclick = () => { themesOpen = false; renderDesign(); $("themes-btn").focus(); $("themes-btn").scrollIntoView({block: "center"}); };

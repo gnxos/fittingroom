@@ -180,7 +180,7 @@ func (s *Server) dropNote(cs *claims.Store, id string) error {
 			}
 			switch it.Status {
 			case queue.Running, queue.Review, queue.Asking:
-				return errors.New("Claude has started on this; decide it in Aside first")
+				return errors.New("Claude has started working on this. Decide it in Aside first.")
 			case queue.Approved:
 				return nil
 			}

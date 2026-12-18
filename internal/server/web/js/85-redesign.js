@@ -47,13 +47,13 @@ function loadOverview() {
       return f ? `<button class="shot" data-shot="${esc(f)}" aria-label="Open the screenshot of ${esc(name)}"><img src="/screens/${encodeURIComponent(f)}" alt="" loading="lazy"></button>` : `<div class="mute">No picture of this screen.</div>`;
     };
     if (d.error) { box.innerHTML = `<p class="warn">${esc(d.error)}</p>`; return; }
-    if (!o) { box.innerHTML = `<p class="mute">No overview yet. <b>Capture the app</b> makes Claude read your code and screens and write down what the app is for, what it can do, and how people move through it.</p>`; return; }
+    if (!o) { box.innerHTML = `<p class="mute">Nothing here yet. Press <b>Capture the app</b>, and Claude reads your code and screens and writes down what the app is for, what it does and how people move through it.</p>`; return; }
     const list = a => (a || []).filter(Boolean);
     box.innerHTML = `<p>${esc(o.purpose || "")}</p>`
       + (list(o.users).length ? `<p class="mute"><b>Who uses it:</b> ${list(o.users).map(esc).join("; ")}</p>` : "")
       + (list(o.features).length ? `<h2>Features</h2><div class="ovgrid">${o.features.map(f => `<div class="card"><b>${esc(f.name)}</b><div>${esc(f.what || "")}</div><div class="chips">${list(f.screens).map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>`).join("")}</div>` : "")
       + (list(o.flows).length ? `<h2>Flows</h2>${o.flows.map(f => `<div class="card" style="margin-bottom:12px"><b>${esc(f.name)}</b> <span class="mute">${esc(f.goal || "")}</span><ol class="flowrow">${list(f.steps).map(st => `<li><b>${esc(st.screen)}</b>: ${esc(st.action || "")}${picture(st.screen)}</li>`).join("")}</ol>${list(f.suggestions).length ? `<b>Suggestions about the path</b><ul>${list(f.suggestions).map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}</div>`).join("")}` : "")
-      + (list(o.unknown).length ? `<details class="about"><summary>What Claude could not tell (${o.unknown.length})</summary><ul>${o.unknown.map(u => `<li>${esc(u)}</li>`).join("")}</ul></details>` : "");
+      + (list(o.unknown).length ? `<details class="about"><summary>What isn't clear yet (${o.unknown.length})</summary><ul>${o.unknown.map(u => `<li>${esc(u)}</li>`).join("")}</ul></details>` : "");
     box.querySelectorAll("[data-shot]").forEach(b => { b.onclick = () => openZoom(b.dataset.shot); });
   });
 }
