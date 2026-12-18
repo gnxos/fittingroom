@@ -89,13 +89,13 @@ function loadApplied() { fetch("/api/applied").then(r => r.json()).then(d => {
   if (!d.open) {
     if (!d.kept) return;
     $("applied").innerHTML = `<p>The last change you kept, <code>${esc(d.kept.branch)}</code>, is on <code>${esc(d.kept.base)}</code>.</p><div class="doit"><button class="b" id="ap-revert">Revert it</button></div>`;
-    $("ap-revert").onclick = async () => { if (!await ask("Revert the kept change?", `This adds a new commit on ${d.kept.base} that takes the change back. Nothing is pushed.`, "Revert it")) return; try { await send("/api/applied/revert", {}); loadApplied(); refreshAll(); } catch (e) { showErr($("ap-revert"), e.message); } };
+    $("ap-revert").onclick = async () => { if (!await ask("Revert this change?", `This adds a new commit on ${d.kept.base} that undoes the change. Nothing is pushed.`, "Revert")) return; try { await send("/api/applied/revert", {}); loadApplied(); refreshAll(); } catch (e) { showErr($("ap-revert"), e.message); } };
     return;
   }
   $("apply-box").open = true;
   $("applied").innerHTML = `<p>Branch <code>${esc(d.branch)}</code>, started from <code>${esc(d.base)}</code>. Your <code>${esc(d.base)}</code> branch is untouched. To keep it: <code>git switch ${esc(d.base)} &amp;&amp; git merge ${esc(d.branch)}</code>. To drop it: <code>fitting-room apply undo</code>.</p><pre style="white-space:pre-wrap;overflow:auto;max-height:420px">${esc(d.diff || "No commits on this branch yet.")}</pre><div class="doit"><button class="b main" id="ap-keep">Keep these changes</button><button class="b" id="ap-undo">Undo all of it</button></div>`;
   $("ap-keep").onclick = async () => { if (!await ask(`Merge ${d.branch} into ${d.base}?`, `This changes your ${d.base} branch. Nothing is pushed.`, "Merge")) return; try { await send("/api/applied/merge", {}); loadApplied(); refreshAll(); } catch (e) { showErr($("ap-keep"), e.message); } };
-  $("ap-undo").onclick = async () => { if (!await ask("Delete this branch?", `Delete ${d.branch} and everything on it? Your ${d.base} branch stays as it is.`, "Delete branch")) return; try { await send("/api/applied/undo", {}); loadApplied(); refreshAll(); } catch (e) { showErr($("ap-undo"), e.message); } };
+  $("ap-undo").onclick = async () => { if (!await ask(`Delete ${d.branch}?`, `${d.branch} and everything on it will be deleted. The ${d.base} branch is not touched.`, "Delete")) return; try { await send("/api/applied/undo", {}); loadApplied(); refreshAll(); } catch (e) { showErr($("ap-undo"), e.message); } };
 }); }
 // One line of counts beside Capture the app: how much was captured, and what changed since the capture before.
 function loadChanged() { Promise.all(["/api/changed", "/api/screens", "/api/fresh"].map(u => fetch(u).then(r => r.json()))).then(([{diff: d}, sc, fr]) => {
