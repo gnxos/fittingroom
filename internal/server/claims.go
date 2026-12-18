@@ -43,7 +43,7 @@ func (s *Server) listClaims(w http.ResponseWriter, _ *http.Request) {
 // writable checks the per-run token, which only the board page this server served knows.
 func (s *Server) writable(w http.ResponseWriter, r *http.Request) bool {
 	if s.token == "" || r.Header.Get("X-FR-Token") != s.token {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "bad token"})
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "The board was restarted, so this tab can no longer make changes. Reload the tab to fix it."})
 		return false
 	}
 	return true

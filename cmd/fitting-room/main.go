@@ -144,7 +144,7 @@ func main() {
 			fatal(err)
 		}
 		if len(apps) == 0 {
-			fmt.Println("No running web app found for this project.")
+			fmt.Println("Fitting Room can't find your app. Start it yourself from this project, then try again. Fitting Room never starts it.")
 			os.Exit(1)
 		}
 		for _, a := range apps {
@@ -527,7 +527,7 @@ func main() {
 		// Nothing changed since the last capture: the pictures would be the same. Pages named on the command line mean "take these", so they are not skipped.
 		// shortcut: only files are compared, so a change in the app's data or a deploy of a remote site is not seen; use --force then.
 		if r := fresh.Check(abs); !*force && fs.NArg() == 0 && r.CapturedAt != 0 && !r.Changed {
-			fmt.Printf("SKIPPED: no file in the project changed since the last capture (%s). The screenshots on the board are current. Use --force to capture again.\n", time.Unix(r.CapturedAt, 0).Format("2 Jan 15:04"))
+			fmt.Printf("Skipped. No file in this project changed since the last capture (%s), so the screenshots are current. To capture again anyway, use --force.\n", time.Unix(r.CapturedAt, 0).Format("2 Jan 15:04"))
 			return
 		}
 		out, err := datadir.Ensure(abs)
@@ -541,7 +541,7 @@ func main() {
 			}
 			switch len(apps) {
 			case 0:
-				fatal(fmt.Errorf("no running web app found for this project; start it, or pass --base with its address"))
+				fatal(fmt.Errorf("Fitting Room can't find your app. Start it yourself from this project, then try again. Fitting Room never starts it. If it runs somewhere else, pass --base with its address"))
 			case 1:
 				*base = apps[0].URL
 				fmt.Printf("Found your app: %s (%s, pid %d)\n", apps[0].URL, apps[0].Command, apps[0].PID)
