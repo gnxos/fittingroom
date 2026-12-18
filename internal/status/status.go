@@ -113,22 +113,22 @@ func Compute(project string) Report {
 	switch {
 	case applyOpen:
 		r.Stage = Applied
-		r.Next = fmt.Sprintf("Review the changes on branch %s (the board shows the diff): merge it yourself, or undo it with `fitting-room apply undo`.", branch)
+		r.Next = fmt.Sprintf("Your changes are on branch %s, and the board shows what changed. Merge them or undo them with `fitting-room apply undo`.", branch)
 	case r.Screens == 0:
 		r.Stage, r.ClaudeNext = Capture, true
-		r.Next = "Capture your running app."
+		r.Next = "Capture the app."
 	case r.Claims == 0:
 		r.Stage, r.ClaudeNext = Read, true
-		r.Next = "Write the reading: who uses the app and what its design is."
+		r.Next = "Next, find out who uses your app and how it should feel."
 	case r.Wrong+r.Unsure > 0:
 		r.Stage, r.ClaudeNext = Rework, true
-		r.Next = fmt.Sprintf("Rework %s you marked wrong or not sure.", plural(r.Wrong+r.Unsure, "point", "points"))
+		r.Next = fmt.Sprintf("Redo the %s you marked Wrong or Not sure.", plural(r.Wrong+r.Unsure, "point", "points"))
 	case r.Unreviewed > 0:
 		r.Stage = Review
-		r.Next = fmt.Sprintf("Check %s on the Understand step of the board: keep, edit, mark wrong, or answer the questions.", plural(r.Unreviewed, "point", "points"))
+		r.Next = fmt.Sprintf("%s waiting on 1 Understand. Keep or Edit each, mark it Wrong, or answer Claude's questions.", plural(r.Unreviewed, "point", "points"))
 	default:
 		r.Stage = Confirmed
-		r.Next = fmt.Sprintf("You have checked every point (%s). Next: mark what to redesign, pick a look with /fitting-room:design system, then put it in your project with /fitting-room:apply.", plural(r.Confirmed, "point", "points"))
+		r.Next = fmt.Sprintf("All %s checked. Now mark what to redesign, pick a look with /fitting-room:design system, and apply it with /fitting-room:apply.", plural(r.Confirmed, "point", "points"))
 	}
 	return r
 }

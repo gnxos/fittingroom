@@ -37,7 +37,7 @@ const at = ev => { const r = $("zoom-canvas").getBoundingClientRect(); return [M
 $("zoom-canvas").onpointerdown = ev => { $("zoom-canvas").setPointerCapture(ev.pointerId); const p = at(ev); draw2.cur = draw2.tool === "pen" ? {t: "pen", p: [p]} : {t: draw2.tool, a: p, b: p}; };
 $("zoom-canvas").onpointermove = ev => { if (!draw2.cur) return; const p = at(ev); if (draw2.cur.t === "pen") draw2.cur.p.push(p); else draw2.cur.b = p; repaint(); };
 $("zoom-canvas").onpointerup = () => { if (draw2.cur) { draw2.shapes.push(draw2.cur); draw2.cur = null; repaint(); } };
-const closeZoom = async () => { if (!draw2.shapes.length || await ask("Discard your drawing?", "What you drew on this screenshot will be lost.", "Discard")) $("zoom").close(); };
+const closeZoom = async () => { if (!draw2.shapes.length || await ask("Discard your drawing?", "Closing now discards your drawing.", "Discard")) $("zoom").close(); };
 $("z-close").onclick = closeZoom;
 $("zoom").addEventListener("cancel", ev => { ev.preventDefault(); closeZoom(); }); // Esc
 $("zoom").addEventListener("close", () => { draw2.shapes = []; draw2.cur = null; $("z-save").hidden = true; setTool("pin"); setZoom("fit"); $("z-note").value = ""; $("z-status").textContent = ""; });
@@ -66,7 +66,7 @@ $("z-chat").onclick = () => zoomToAside("chat");
 $("z-queue").onclick = () => zoomToAside("queue");
 $("z-save").onclick = async () => {
   const note = $("z-note").value.trim();
-  if (!draw2.shapes.length && !note) { $("z-status").textContent = "Draw something or say what you mean first."; return; }
+  if (!draw2.shapes.length && !note) { $("z-status").textContent = "Draw on the screenshot or describe the change first."; return; }
   const png = drawn();
   try { await send("/api/annotations", {file: zoomFile, note, png}); $("z-status").textContent = "Saved. It's used when you design this screen."; draw2.shapes = []; repaint(); $("z-note").value = ""; claims = (await (await fetch("/api/claims")).json()).claims; loadClaims(); loadReview(); }
   catch (e) { $("z-status").textContent = e.message; }
@@ -77,10 +77,10 @@ function loadFresh() {
   fetch("/api/fresh").then(r => r.json()).then(d => {
     // said beside the capture button, where it cannot be dismissed; the bell lists it too
     const names = d.changed ? d.files.slice(0, 4).join(", ") + (d.total > 4 ? ` and ${d.total - 4} more` : "") : "";
-    const text = d.changed ? `<b>Your app changed since the last capture</b> <span class="mute">(${d.total} file${d.total === 1 ? "" : "s"}: ${esc(names)}). The screenshots and notes may be out of date.</span>` : "";
+    const text = d.changed ? `<b>Your app has changed since the last capture</b> <span class="mute">(${d.total} file${d.total === 1 ? "" : "s"}: ${esc(names)}). The screenshots and notes may be out of date.</span>` : "";
     $("capstale").hidden = !d.changed; $("capstale").innerHTML = text;
     if (!d.changed) { notice("stale", null, null); return; }
-    notice("stale", null, text, "The app changed since the last capture", "Your app has changed, so the screenshots and notes may be out of date.", "Go to capture", goCapture);
+    notice("stale", null, text, "Your app has changed", "Your app has changed, so the screenshots and notes may be out of date.", "Go to capture", goCapture);
   });
 }
 loadFresh(); setInterval(loadFresh, 20000); window.addEventListener("focus", loadFresh);

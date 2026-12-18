@@ -33,7 +33,7 @@ $("b-pick").onpointerdown = e => {
 $("b-go").onclick = async () => {
   const fresh = $("b-from").value === "blank", part = !fresh && $("b-what").value === "part";
   $("b-said").textContent = "";
-  if (part && !area) { $("b-said").textContent = "Drag a box on the picture first."; return; }
+  if (part && !area) { $("b-said").textContent = "First, draw a box around the part to change."; return; }
   await runJob("redesign", {screen: rv.key, style: $("b-style").value, words: $("b-words").value.trim(), area: part ? area.join(",") : "", fresh}, $("b-go"));
 };
 loadStyles();
@@ -44,7 +44,7 @@ function loadOverview() {
     const o = d.overview, box = $("overview");
     const picture = name => {
       const u = review.units.find(x => x.name.toLowerCase() === String(name).toLowerCase()), f = u && (u.desktop || u.phone);
-      return f ? `<button class="shot" data-shot="${esc(f)}" aria-label="Open the screenshot of ${esc(name)}"><img src="/screens/${encodeURIComponent(f)}" alt="" loading="lazy"></button>` : `<div class="mute">No picture of this screen.</div>`;
+      return f ? `<button class="shot" data-shot="${esc(f)}" aria-label="Open the screenshot of ${esc(name)}"><img src="/screens/${encodeURIComponent(f)}" alt="" loading="lazy"></button>` : `<div class="mute">No picture of this screen yet.</div>`;
     };
     if (d.error) { box.innerHTML = `<p class="warn">${esc(d.error)}</p>`; return; }
     if (!o) { box.innerHTML = `<p class="mute">Nothing here yet. Press <b>Capture the app</b>, and Claude reads your code and screens and writes down what the app is for, what it does and how people move through it.</p>`; return; }

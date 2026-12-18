@@ -49,7 +49,7 @@ function drawPending(d) {
   notice("pending", null, n ? `<b>Aside:</b> ${text}.` : null, "Changes waiting in Aside", `${text}.`, "Open Aside", open);
   // said on the page, not only under the bell: nothing in the queue runs until Send is pressed
   $("queuedbar").hidden = !(d.queued || d.rejected) || !$("dock").hidden;
-  const line = [d.rejected && "The reviewer rejected a change: read why before you keep it.", d.queued && `${d.queued} action item${d.queued === 1 ? " is" : "s are"} waiting in the Aside queue. Press Send there to start.`].filter(Boolean).join(" ");
+  const line = [d.rejected && "The reviewer rejected a change. Read why before you keep it.", d.queued && `${d.queued} change${d.queued === 1 ? " is" : "s are"} lined up in Aside. Press Send to start ${d.queued === 1 ? "it" : "them"}.`].filter(Boolean).join(" ");
   if ($("queuedtext").textContent !== line) $("queuedtext").textContent = line; // unchanged text is not read out again
   $("queuedopen").textContent = d.review ? "Open review" : "Open queue";
   $("queuedopen").onclick = open;
