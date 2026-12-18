@@ -113,7 +113,7 @@ func Compute(project string) Report {
 	switch {
 	case applyOpen:
 		r.Stage = Applied
-		r.Next = fmt.Sprintf("Your changes are on branch %s, and the board shows what changed. Merge them or undo them with `fitting-room apply undo`.", branch)
+		r.Next = fmt.Sprintf("The changes are on branch %s, and the board shows what changed. Merge it yourself when you're happy, or undo it with `fitting-room apply undo`. Nothing is pushed.", branch)
 	case r.Screens == 0:
 		r.Stage, r.ClaudeNext = Capture, true
 		r.Next = "Capture the app."

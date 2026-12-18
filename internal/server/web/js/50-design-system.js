@@ -58,7 +58,7 @@ function renderDesign() {
    ${have.length ? fold("previews", `Your previews (${have.length})`, previewCompare(have, files)) : ""}
    ${fold("sug", "Suggestions for your app", suggestedCards(d))}
    ${d.themes.length ? "" : themeGallery(d)}
-   <div class="doit sysdone">${d.done ? `<span class="sysmark" role="img" aria-label="complete"></span><button class="b small" id="done-btn">Reopen</button>` : `<span class="mute">Happy with this look?</span><button class="b go" id="done-btn">Mark complete</button>`}</div>`;
+   <div class="doit sysdone">${d.done ? `<span class="sysmark" role="img" aria-label="complete"></span><button class="b small" id="done-btn">Reopen</button>` : `<span class="mute">Happy with this look? Mark it complete. You can reopen it later.</span><button class="b go" id="done-btn">Mark complete</button>`}</div>`;
   if ($("done-btn")) $("done-btn").onclick = async () => {
     try { await send("/api/design/done", {done: !d.done}); } catch (e) { alert(e.message); return; }
     d.done = !d.done; markDone(d.done); renderDesign();
