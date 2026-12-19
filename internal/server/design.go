@@ -18,6 +18,10 @@ func (s *Server) designInfo(w http.ResponseWriter, _ *http.Request) {
 	for _, t := range themes {
 		all = append(all, t.System)
 	}
+	looks := append([]design.Look{}, design.Looks(s.Project)...)
+	for _, l := range looks {
+		all = append(all, design.System{Name: l.Name, Tokens: l.Tokens})
+	}
 	custom, hasCustom := design.CustomSystem(s.Project)
 	if hasCustom {
 		all = append(all, custom)
@@ -51,7 +55,7 @@ func (s *Server) designInfo(w http.ResponseWriter, _ *http.Request) {
 		}
 		out["suggested"] = map[string]any{"view": sug.View, "picks": picks, "none": sug.None, "stale": sug.Points != design.PointsStamp(s.Project)}
 	}
-	for k, v := range map[string]any{"systems": design.Systems, "chosen": chosen.System, "done": design.Done(s.Project), "previews": previews, "themes": themes} {
+	for k, v := range map[string]any{"systems": design.Systems, "chosen": chosen.System, "done": design.Done(s.Project), "previews": previews, "themes": themes, "looks": looks} {
 		out[k] = v
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -95,4 +99,37 @@ func (s *Server) previewFile(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "image/png")
 	http.ServeFile(w, r, filepath.Join(design.PreviewDir(s.Project, sys), "screens", file))
+}
+
+// saveLook keeps a look made on the board: values are checked as plain colours, fonts and lengths, and nothing
+// else is written. It costs nothing because Claude is not involved.
+func (s *Server) saveLook(w http.ResponseWriter, r *http.Request) {
+	if !s.writable(w, r) {
+		return
+	}
+	var l design.Look
+	if !decode(w, r, &l) {
+		return
+	}
+	sys, err := design.SaveLook(s.Project, l)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"name": sys.Name})
+}
+
+func (s *Server) deleteLook(w http.ResponseWriter, r *http.Request) {
+	if !s.writable(w, r) {
+		return
+	}
+	var in struct{ Name string }
+	if !decode(w, r, &in) {
+		return
+	}
+	if err := design.DeleteLook(s.Project, in.Name); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }

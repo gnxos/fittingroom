@@ -19,23 +19,24 @@ type System struct {
 	Name   string            `json:"name"`
 	Feel   string            `json:"feel"`
 	Tokens map[string]string `json:"tokens"`
+	Dark   map[string]string `json:"dark,omitempty"` // colours only, for people whose device is dark
 }
 
 // Systems is the library. Fonts are named with a fallback so a page without the font still reads.
 var Systems = []System{
 	{"warm-paper", "Warm and calm, like a good notebook: cream paper, soft corners, a serif for headings.", map[string]string{
 		"bg": "#faf5ec", "surface": "#fffdf8", "text": "#2b2520", "muted": "#6b6259", "line": "#e5dccd", "accent": "#b4532a", "on-accent": "#ffffff",
-		"radius": "14px", "border": "1px", "font-display": "'Fraunces', Georgia, serif", "font-body": "'Nunito Sans', system-ui, sans-serif"}},
+		"radius": "14px", "border": "1px", "font-display": "'Fraunces', Georgia, serif", "font-body": "'Nunito Sans', system-ui, sans-serif"}, nil},
 	{"quiet-ink", "Plain and precise: white, near-black ink, one blue accent, small corners, a sturdy sans.", map[string]string{
 		"bg": "#ffffff", "surface": "#f7f7f8", "text": "#16181d", "muted": "#5c616b", "line": "#dcdee3", "accent": "#1f4fd8", "on-accent": "#ffffff",
-		"radius": "4px", "border": "1px", "font-display": "'IBM Plex Sans', system-ui, sans-serif", "font-body": "'IBM Plex Sans', system-ui, sans-serif"}},
+		"radius": "4px", "border": "1px", "font-display": "'IBM Plex Sans', system-ui, sans-serif", "font-body": "'IBM Plex Sans', system-ui, sans-serif"}, nil},
 	{"bold-blocks", "Loud and clear: flat colour blocks, thick black borders, square corners, a geometric sans.", map[string]string{
 		"bg": "#fff7d6", "surface": "#ffffff", "text": "#111111", "muted": "#4a4a4a", "line": "#111111", "accent": "#e8412c", "on-accent": "#ffffff",
-		"radius": "0px", "border": "3px", "font-display": "'Space Grotesk', system-ui, sans-serif", "font-body": "'DM Sans', system-ui, sans-serif"}},
+		"radius": "0px", "border": "3px", "font-display": "'Space Grotesk', system-ui, sans-serif", "font-body": "'DM Sans', system-ui, sans-serif"}, nil},
 	// from web-design-systems/designs/printout (light theme)
 	{"printout", "Printed on dotted paper: two-pixel ink boxes, square corners, one signal blue, pixel headings over a book serif.", map[string]string{
 		"bg": "#fafaf5", "surface": "#f3f1e8", "text": "#1a1a1a", "muted": "#62625f", "line": "#1a1a1a", "accent": "#3553ff", "on-accent": "#fafaf5",
-		"radius": "0px", "border": "2px", "font-display": "'VT323', ui-monospace, monospace", "font-body": "'Literata', Georgia, serif"}},
+		"radius": "0px", "border": "2px", "font-display": "'VT323', ui-monospace, monospace", "font-body": "'Literata', Georgia, serif"}, nil},
 }
 
 // Get finds a system by name.
@@ -77,6 +78,12 @@ var darkColours = map[string]map[string]string{
 	"printout":    {"bg": "#0a0d1a", "surface": "#131830", "text": "#e8e6dc", "muted": "#a3a6b0", "line": "#e8e6dc", "accent": "#6b8eff", "on-accent": "#0a0d1a"},
 }
 
+func init() {
+	for i := range Systems {
+		Systems[i].Dark = darkColours[Systems[i].Name]
+	}
+}
+
 // vars writes the app's variables for the tokens given, skipping any the map does not name.
 func vars(tokens map[string]string, m Map) string {
 	keys := make([]string, 0, len(tokens))
@@ -97,7 +104,7 @@ func vars(tokens map[string]string, m Map) string {
 // set to dark. Tokens the map does not name are left out.
 func Root(s System, m Map) string {
 	css := ":root{\n" + vars(s.Tokens, m) + "}\n"
-	if d := darkColours[s.Name]; d != nil {
+	if d := s.Dark; d != nil {
 		css += "@media (prefers-color-scheme: dark){\n:root{\n" + vars(d, m) + "}\n}\n"
 	}
 	return css
@@ -110,7 +117,7 @@ func Preview(s System, m Map) string {
 	t := s.Tokens
 	css := Root(s, m) + fmt.Sprintf("html,body{background:%s !important;color:%s !important;font-family:%s !important}\nh1,h2,h3{font-family:%s !important}\n",
 		t["bg"], t["text"], t["font-body"], t["font-display"])
-	if d := darkColours[s.Name]; d != nil { // a dark capture must show the dark palette, not the light one forced on top
+	if d := s.Dark; d != nil { // a dark capture must show the dark palette, not the light one forced on top
 		css += fmt.Sprintf("@media (prefers-color-scheme: dark){html,body{background:%s !important;color:%s !important}}\n", d["bg"], d["text"])
 	}
 	return css

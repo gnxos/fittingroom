@@ -71,7 +71,7 @@ var (
 	areaRe   = regexp.MustCompile(`^(\d{1,3},){3}\d{1,3}$`)
 	screenRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._ -]{0,80}$`)
 	pointRe  = regexp.MustCompile(`^[0-9a-f]{8}$`)
-	kinds    = map[string]string{"preview": "Preview a design system", "scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Design a screen", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Capture the app", "recapture": "Capture anyway", "capture-data": "Capture with personal data", "rework": "Rework the points", "suggest": "Suggest improvements", "apply": "Apply the chosen look to my project"}
+	kinds    = map[string]string{"preview": "Preview a design system", "look": "Write a look from a style", "scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Design a screen", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Capture the app", "recapture": "Capture anyway", "capture-data": "Capture with personal data", "rework": "Rework the points", "suggest": "Suggest improvements", "apply": "Apply the chosen look to my project"}
 )
 
 // Runner runs jobs for one project.
@@ -160,6 +160,12 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 		if w := strings.TrimSpace(q.Words); w != "" {
 			text += " What I want (step 0a): " + w
 		}
+	case "look": // Claude reads one style and writes a look (tokens) for this app; nothing in the project changes
+		if q.Style == "" || q.Style == "compare" {
+			return "", "", nil, errors.New("pick one style to write a look from")
+		}
+		title = "Write a look from " + q.Style
+		text = "/fitting-room:design system-from " + q.Style + "." + inBoard
 	case "preview": // screenshots with the look injected; the project's files are not touched
 		sys, err := design.Find(project, q.System)
 		if err != nil {

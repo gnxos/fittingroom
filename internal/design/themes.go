@@ -123,6 +123,11 @@ func Find(project, name string) (System, error) {
 	if c, ok := CustomSystem(project); ok && name == CustomName {
 		return c, nil
 	}
+	for _, l := range Looks(project) {
+		if l.Name == name {
+			return l.system(), nil
+		}
+	}
 	for _, t := range Themes(project) {
 		if t.Name == name {
 			return t.System, nil

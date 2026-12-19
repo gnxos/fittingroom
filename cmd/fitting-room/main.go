@@ -154,7 +154,7 @@ func main() {
 		runClaim(os.Args[2:])
 	case "design":
 		if len(os.Args) < 3 {
-			fatal(fmt.Errorf("usage: design list | design themes | design suggest FILE | design preview NAME --base URL [--flow FILE] | design apply NAME"))
+			fatal(fmt.Errorf("usage: design list | design themes | design suggest FILE | design save-look FILE | design preview NAME --base URL [--flow FILE] | design apply NAME"))
 		}
 		sub := os.Args[2]
 		fs := flag.NewFlagSet("design", flag.ExitOnError)
@@ -209,6 +209,22 @@ func main() {
 				fatal(err)
 			}
 			fmt.Println("Saved: the board shows them on the Design system tab.")
+			return
+		}
+		if sub == "save-look" { // a look Claude wrote from a style: a JSON file of tokens, checked before it is kept
+			data, err := os.ReadFile(name)
+			if err != nil {
+				fatal(err)
+			}
+			var l design.Look
+			if err := json.Unmarshal(data, &l); err != nil {
+				fatal(fmt.Errorf("the look file is not valid JSON: %w", err))
+			}
+			sys, err := design.SaveLook(abs, l)
+			if err != nil {
+				fatal(err)
+			}
+			fmt.Printf("Saved %s. Preview it with: fitting-room design preview %s --base ADDRESS\n", sys.Name, sys.Name)
 			return
 		}
 		if name == "" {

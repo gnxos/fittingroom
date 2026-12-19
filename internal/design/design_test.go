@@ -20,7 +20,7 @@ func TestEverySystemHasAllTokens(t *testing.T) {
 	}
 	for _, s := range Systems {
 		for _, k := range []string{"bg", "surface", "text", "muted", "line", "accent", "on-accent"} {
-			if darkColours[s.Name][k] == "" {
+			if s.Dark[k] == "" {
 				t.Errorf("%s has no dark %s", s.Name, k)
 			}
 		}

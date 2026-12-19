@@ -1,6 +1,7 @@
 package server
 
 import (
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -30,5 +31,30 @@ func TestDesignInfoListsSystemsPreviewsAndChoice(t *testing.T) {
 		if rec := get(t, s, bad); rec.Code == 200 {
 			t.Errorf("%s must not be served", bad)
 		}
+	}
+}
+
+func TestTunedLookIsSavedAndListedAndBadValuesRefused(t *testing.T) {
+	s := &Server{Project: t.TempDir(), Version: "test", port: 8787, token: testToken}
+	good := `{"name":"look-mine","tokens":{"bg":"#ffffff","surface":"#f7f7f8","text":"#111111","muted":"#555555","line":"#dddddd","accent":"#1f4fd8","on-accent":"#ffffff","radius":"6px","border":"1px","font-display":"Georgia, serif","font-body":"system-ui, sans-serif"}}`
+	if rec := post(t, s, "/api/design/look", good, "nope"); rec.Code != http.StatusForbidden {
+		t.Fatalf("saving needs the token, got %d", rec.Code)
+	}
+	if rec := post(t, s, "/api/design/look", good, testToken); rec.Code != http.StatusOK {
+		t.Fatalf("a plain look must save, got %d %s", rec.Code, rec.Body)
+	}
+	if b := get(t, s, "/api/design").Body.String(); !strings.Contains(b, `"look-mine"`) {
+		t.Fatalf("the look must be listed:\n%s", b)
+	}
+	bad := strings.Replace(good, "#ffffff\",\"surface", "red;}body{display:none\",\"surface", 1)
+	if rec := post(t, s, "/api/design/look", bad, testToken); rec.Code != http.StatusBadRequest {
+		t.Fatalf("CSS smuggled into a colour must be refused, got %d", rec.Code)
+	}
+}
+
+func TestDesignInfoHasAnEmptyLooksListNotNull(t *testing.T) {
+	s := &Server{Project: t.TempDir(), Version: "test", port: 8787}
+	if b := get(t, s, "/api/design").Body.String(); !strings.Contains(b, `"looks":[]`) {
+		t.Fatalf("the page counts the looks, so an empty list must not be null:\n%s", b)
 	}
 }

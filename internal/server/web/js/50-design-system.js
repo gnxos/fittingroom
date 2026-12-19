@@ -9,13 +9,14 @@ function loadDesign() {
     if (first && d.done) showSub("screens"); // a settled design system needs no visit
   });
 }
+const sampleBox = (style, cls = "") => `<div class="syssample${cls}" style="${esc(style)}" aria-hidden="true"><div class="st">Title text</div><p>Content looks like this, on the background colour.</p>
+    <div class="sbox"><small>A quieter note</small><span class="sbtn">Main button</span></div></div>`;
 // A small sample page drawn in the system's own colours, fonts, corners and borders.
-function sysCard(s, d) {
+function sysCard(s, d, extra = "") {
   const style = Object.entries(s.tokens).map(([k, v]) => `--s-${k}:${v}`).join(";"), font = k => s.tokens[k].split(",")[0].replace(/'/g, "");
-  return `<figure class="syscard"><div class="syssample" style="${esc(style)}" aria-hidden="true"><div class="st">Title text</div><p>Content looks like this, on the background colour.</p>
-    <div class="sbox"><small>A quieter note</small><span class="sbtn">Main button</span></div></div>
+  return `<figure class="syscard">${sampleBox(style)}${s.dark ? sampleBox(Object.entries({...s.tokens, ...s.dark}).map(([k, v]) => `--s-${k}:${v}`).join(";"), " dk") : ""}
     <figcaption><b>${esc(s.name)}</b>${s.name === d.chosen ? " (chosen)" : d.previews[s.name] ? " (previewed)" : ""}<span class="mute">${esc(s.feel.split(":")[0])}</span>${s.why ? `<span>${esc(s.why)}</span>` : ""}<span class="mute">${esc([...new Set([font("font-display"), font("font-body")])].join(" + "))}</span>
-    <button class="b" data-preview="${esc(s.name)}" aria-label="Preview ${esc(s.name)}">Preview</button>${d.previews[s.name] ? `<button class="b small" data-sysapply="${esc(s.name)}" aria-label="Apply ${esc(s.name)}">Apply to my project</button>` : ""}</figcaption></figure>`;
+    <button class="b" data-preview="${esc(s.name)}" aria-label="Preview ${esc(s.name)}">Preview</button>${extra}${d.previews[s.name] ? `<button class="b small" data-sysapply="${esc(s.name)}" aria-label="Apply ${esc(s.name)}">Apply to my project</button>` : ""}</figcaption></figure>`;
 }
 // Claude's picks from the confirmed points; the built-in looks stand in until there are some.
 function suggestedCards(d) {
@@ -57,6 +58,7 @@ function renderDesign() {
   el.innerHTML = themesOpen && d.themes.length ? themeGallery(d) : `<div class="syshead"><p class="mute">${d.chosen ? `Chosen: <b>${esc(d.chosen)}</b>. ` : ""}Find the look that suits your app. Start with our suggestions${d.themes.length ? `, or pick from ${d.themes.length} more themes` : ""}. <b>Preview</b> one to see it beside your app. Your files don’t change. If you like it, <b>Apply to my project</b> puts it on a separate branch, so you can undo it.</p>${d.themes.length && !themesOpen ? `<button class="b" id="themes-btn" aria-expanded="false" aria-controls="themes">Browse ${d.themes.length} more themes</button>` : ""}</div>
    ${have.length ? fold("previews", `Your previews (${have.length})`, previewCompare(have, files)) : ""}
    ${fold("sug", "Suggestions for your app", suggestedCards(d))}
+   ${fold("looks", `Your looks: from the six styles, and tuned by hand (${d.looks.length})`, looksPanel(d))}
    ${d.themes.length ? "" : themeGallery(d)}
    <div class="doit sysdone">${d.done ? `<span class="sysmark" role="img" aria-label="complete"></span><button class="b small" id="done-btn">Reopen</button>` : `<span class="mute">Happy with this look? Mark it complete. You can reopen it later.</span><button class="b go" id="done-btn">Mark complete</button>`}</div>`;
   if ($("done-btn")) $("done-btn").onclick = async () => {
@@ -66,6 +68,7 @@ function renderDesign() {
   };
   if (arrived) { showPreview = ""; el.querySelector("[data-fold=previews]").scrollIntoView({block: "start"}); }
 
+  bindLooks(el, d);
   el.querySelectorAll("[data-fold]").forEach(x => { x.ontoggle = () => { folds[x.dataset.fold] = x.open; if (x.dataset.fold === "sug") localStorage.frSuggestions = x.open ? "open" : "closed"; }; });
   el.querySelectorAll("[data-preview]").forEach(b => { b.onclick = () => { folds.previews = true; runJob("preview", {system: b.dataset.preview}, b); }; });
   el.querySelectorAll("[data-sysapply]").forEach(b => { b.onclick = async () => { const n = b.dataset.sysapply; if (await ask(`Apply ${n}?`, `Try ${n} on your real app. It goes on a separate branch, so you can undo it.`, "Apply to my project")) runJob("apply", {confirm: true, screen: n}, b); }; });
