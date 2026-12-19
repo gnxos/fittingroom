@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -30,6 +31,34 @@ func looksDir(project string) string { return filepath.Join(datadir.Path(project
 
 var darkTokens = []string{"bg", "surface", "text", "muted", "line", "accent", "on-accent"}
 
+// Optional parts of a system beyond the eleven every system has: the colours of states, a shadow, a spacing
+// unit and the base text size. A look may leave them out; if it has one it must be plain.
+var (
+	shadowRe    = regexp.MustCompile(`^(none|(inset )?-?[0-9.]+(px)? -?[0-9.]+(px)? [0-9.]+(px)?( -?[0-9.]+(px)?)? (#[0-9a-fA-F]{3,8}|rgba?\([0-9., %/]+\)))$`)
+	extraTokens = []struct {
+		token string
+		ok    *regexp.Regexp
+	}{{"success", colourRe}, {"warning", colourRe}, {"danger", colourRe}, {"shadow", shadowRe}, {"space", lengthRe}, {"text-size", lengthRe}}
+	darkExtras = []string{"success", "warning", "danger"}
+)
+
+// plain says whether every optional value a look carries is a plain one; empty ones are dropped.
+func (l Look) plain() error {
+	for _, k := range extraTokens {
+		if v := l.Tokens[k.token]; v == "" {
+			delete(l.Tokens, k.token)
+		} else if !k.ok.MatchString(v) {
+			return fmt.Errorf("%s is not a plain value: %q", k.token, v)
+		}
+	}
+	for _, k := range darkExtras {
+		if v := l.Dark[k]; v != "" && !colourRe.MatchString(v) {
+			return fmt.Errorf("dark %s is not a plain colour: %q", k, v)
+		}
+	}
+	return nil
+}
+
 // SaveLook checks every value is a plain colour, font list or length (the values end up in CSS), then stores it.
 func SaveLook(project string, l Look) (System, error) {
 	slug := strings.TrimPrefix(l.Name, LookPrefix)
@@ -53,6 +82,9 @@ func SaveLook(project string, l Look) (System, error) {
 				return System{}, fmt.Errorf("dark %s is not a plain colour: %q", k, l.Dark[k])
 			}
 		}
+	}
+	if err := l.plain(); err != nil {
+		return System{}, err
 	}
 	l.Name = LookPrefix + slug
 	if err := os.MkdirAll(looksDir(project), 0o755); err != nil {
@@ -98,7 +130,7 @@ func Looks(project string) []Look {
 		for _, k := range darkTokens {
 			ok = ok && (l.Dark == nil || colourRe.MatchString(l.Dark[k]))
 		}
-		if ok {
+		if ok && l.plain() == nil {
 			out = append(out, l)
 		}
 	}

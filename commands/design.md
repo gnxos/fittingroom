@@ -61,7 +61,7 @@ Rules for part 1:
 Run `fitting-room design list`. Tell me the systems in one line each. If I named one, use it. If not, pick the one that fits the confirmed design points best (run `fitting-room brief --project .` and read what it prints) and say why in one sentence. Do not ask me.
 
 2. **Map the app's variables (once).**
-Read my project's CSS. If it keeps its colours, radius and fonts in CSS variables, write `.fitting-room/tokenmap.json` mapping each token to the variable that holds it, for example `{"bg":"--background","text":"--ink","accent":"--brand","radius":"--radius","font-body":"--font"}`. Tokens: bg, surface, text, muted, line, accent, on-accent, radius, border, font-display, font-body. Leave out any token you cannot match. If the project has no variables, skip this; the preview then sets only the page background, text colour and fonts.
+Read my project's CSS. If it keeps its colours, radius and fonts in CSS variables, write `.fitting-room/tokenmap.json` mapping each token to the variable that holds it, for example `{"bg":"--background","text":"--ink","accent":"--brand","radius":"--radius","font-body":"--font"}`. Tokens: bg, surface, text, muted, line, accent, on-accent, radius, border, font-display, font-body, and when the app has them: success, warning, danger (state colours), shadow, space (spacing unit), text-size (base size). Leave out any token you cannot match. If the project has no variables, skip this; the preview then sets only the page background, text colour and fonts.
 
 3. **Preview on my own site.**
 Find the running app as `fitting-room:capture-app` does (`fitting-room detect --project .`), then run `fitting-room design preview NAME --base ADDRESS` (add `--flow .fitting-room/flow.json` if that file exists; pass `--allow-user-data` or `--allow-remote` only if I typed them). It captures my app with the new look injected into the browser tab only; nothing in my project changes. The board shows "Design systems" with the current screen and the preview side by side.
@@ -80,10 +80,11 @@ The words after `system-from` name one style (`fitting-room styles list --projec
 3. Write `.fitting-room/looks-draft/NAME.json` (inside `.fitting-room/`) as exactly this JSON, plain values only (hex colours like `#1a2b3c`, font lists like `Georgia, serif`, lengths like `6px`; no `var()`, no `url()`, no semicolons or braces). Give a dark palette too, even if the app is light today, because some people use dark:
 ```
 {"name": "look-NAME", "style": "NAME", "feel": "one sentence, under 200 characters", "why": "one sentence on why this suits my users, under 300",
- "tokens": {"bg": "#...", "surface": "#...", "text": "#...", "muted": "#...", "line": "#...", "accent": "#...", "on-accent": "#...", "radius": "6px", "border": "1px", "font-display": "...", "font-body": "..."},
- "dark": {"bg": "#...", "surface": "#...", "text": "#...", "muted": "#...", "line": "#...", "accent": "#...", "on-accent": "#..."}}
+ "tokens": {"bg": "#...", "surface": "#...", "text": "#...", "muted": "#...", "line": "#...", "accent": "#...", "on-accent": "#...", "radius": "6px", "border": "1px", "font-display": "...", "font-body": "...",
+            "success": "#...", "warning": "#...", "danger": "#...", "shadow": "0 1px 3px rgba(0,0,0,.15)", "space": "8px", "text-size": "16px"},
+ "dark": {"bg": "#...", "surface": "#...", "text": "#...", "muted": "#...", "line": "#...", "accent": "#...", "on-accent": "#...", "success": "#...", "warning": "#...", "danger": "#..."}}
 ```
-Text on `bg` and `surface` must keep at least 4.5:1 contrast with `text`, and `on-accent` on `accent` too, in both palettes. Use fonts that are installed on most machines or one named Google font with a safe fallback.
+Text on `bg` and `surface` must keep at least 4.5:1 contrast with `text`, `muted` on `bg` too, and `on-accent` on `accent`; `accent` against `bg` and the three state colours against `bg` at 4.5:1, in both palettes. Give the state colours, a shadow (one value, or `none` for a flat style), a spacing unit and a base text size: a system without them leaves every error message, card and gap to chance. Use fonts that are installed on most machines or one named Google font with a safe fallback.
 4. Run `fitting-room design save-look .fitting-room/looks-draft/NAME.json`. If it refuses a value, fix that value and run it again. Do not preview or apply: the board has Preview and Apply buttons, and I press them.
 5. Say in two lines what the look is and which of my confirmed points it follows. Do not ask me questions.
 
