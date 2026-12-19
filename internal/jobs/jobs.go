@@ -132,7 +132,7 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 		}
 	}
 	// Claude may run only fitting-room, read files, and write inside .fitting-room: nothing else, no prompts.
-	tools = []string{"Bash(fitting-room:*)", "Read", "Glob", "Grep", "Write(.fitting-room/**)", "Edit(.fitting-room/**)"}
+	tools = []string{"Bash(fitting-room:*)", "Read", "Glob", "Grep", "Write(.fitting-room/**)", "Edit(.fitting-room/**)", "Skill(fitting-room:*)"} // only this plugin's own skills
 	inBoard := " You are running inside the Fitting Room board and I am looking at it now: do not start, stop or restart the board, and give no board address."
 	notes := inBoard + " My words are in .fitting-room/intent.md, my notes for each screen are in .fitting-room/review.json, and my drawings are pictures in .fitting-room/annotations/; read them first if they exist."
 	// the jobs that edit the project, each only after the person has confirmed it
