@@ -1,6 +1,6 @@
 ---
 name: screen-layout
-description: Lay out one screen the way people actually take it in and reach it - what is seen first, where each action sits for thumbs on a phone and for a pointer on a desktop, what is easy to reach and what is deliberately hard, what is shown and what is hidden, and how the screen leads a person to the next step without tricks. Use whenever someone asks to design, redesign, rearrange or review a screen, page, form, dialog, toolbar or navigation, "where should this button go", or "make this easier to use", even if they never mention layout.
+description: Lay out one screen the way people actually take it in and reach it - what is seen first, where each action sits for thumbs on a phone and for a pointer on a desktop, what is easy to reach and what is deliberately hard, what is shown and what is hidden, and how the screen leads a person to the next step without tricks. Load this BEFORE answering, even for a short chat question, whenever someone asks to lay out, design, redesign, rearrange or review a screen, page, form, dialog, toolbar or navigation, where a button or control should go, how big tap targets should be, what sits above the fold, or "make this easier to use" - even if they never mention layout.
 ---
 
 # Screen layout

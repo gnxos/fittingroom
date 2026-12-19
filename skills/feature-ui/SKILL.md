@@ -1,6 +1,6 @@
 ---
 name: feature-ui
-description: Design a feature from the UI side before any screen is drawn - list every action a person might take, rank each one (always in view, quiet, one step away, deliberately hard to reach, or not needed at all), pick how each is surfaced (button, row menu, shortcut, default, step), compare two different structures, and hand the screens a clear action plan. Use whenever someone asks to design, redesign, plan or rethink a feature, a flow, a form, a settings area, a checkout, a bulk action or "what buttons should this have", even if they never say "feature design".
+description: Design a feature from the UI side before any screen is drawn - list every action a person might take, rank each one (always in view, quiet, one step away, deliberately hard to reach, or not needed at all), pick how each is surfaced (button, row menu, shortcut, default, step), compare two different structures, and hand the screens a clear action plan. Load this BEFORE answering, even for a short chat question, whenever someone asks which actions, buttons, toggles or controls a feature, flow, form, settings page, checkout, ticket view or bulk action should have, which to show or hide, or how to design, redesign or rethink one - even if they never say "feature design".
 ---
 
 # Feature UI
