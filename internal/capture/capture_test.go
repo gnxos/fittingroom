@@ -53,7 +53,7 @@ func TestRunCapturesScreensAndAudit(t *testing.T) {
 	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
-		_, _ = w.Write([]byte(`<!doctype html><html lang="en"><head><title>Test page</title></head><body><h1>Hello</h1><button>Go</button></body></html>`))
+		_, _ = w.Write([]byte(`<!doctype html><html lang="en"><head><title>Test page</title><style>@media (prefers-color-scheme: dark){html{background:#000;color:#fff}}</style></head><body><h1>Hello</h1><button>Go</button></body></html>`))
 	}))
 	defer srv.Close()
 

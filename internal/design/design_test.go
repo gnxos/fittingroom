@@ -18,6 +18,13 @@ func TestEverySystemHasAllTokens(t *testing.T) {
 			}
 		}
 	}
+	for _, s := range Systems {
+		for _, k := range []string{"bg", "surface", "text", "muted", "line", "accent", "on-accent"} {
+			if darkColours[s.Name][k] == "" {
+				t.Errorf("%s has no dark %s", s.Name, k)
+			}
+		}
+	}
 	if len(Systems) != 4 {
 		t.Errorf("expected 4 systems, got %d", len(Systems))
 	}
@@ -77,5 +84,18 @@ func TestLoadMapMissingBadAndGood(t *testing.T) {
 	os.WriteFile(f, []byte(`{"bg":"--bg"}`), 0o644)
 	if m, _ := LoadMap(p); m["bg"] != "--bg" {
 		t.Fatalf("got %v", m)
+	}
+}
+
+func TestDarkCaptureGetsTheDarkPalette(t *testing.T) {
+	s, _ := Get("quiet-ink")
+	css := Preview(s, Map{"bg": "--background"})
+	if !strings.Contains(css, "--background: #0f1115;") {
+		t.Fatalf("the dark variables are missing:\n%s", css)
+	}
+	// the last page rule wins, so it must be the dark one, inside the dark media query
+	last := css[strings.LastIndex(css, "@media (prefers-color-scheme: dark)"):]
+	if !strings.Contains(last, "html,body{background:#0f1115 !important;color:#e8eaee !important}") || strings.Contains(last, "#ffffff") {
+		t.Fatalf("a dark capture must end with the dark page colours:\n%s", last)
 	}
 }

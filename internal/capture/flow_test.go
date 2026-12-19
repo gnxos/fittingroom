@@ -59,7 +59,7 @@ func TestLoadFlowRejectsMistakesBeforeAnyBrowserOpens(t *testing.T) {
 	}
 }
 
-const navPage = `<!doctype html><title>App</title><body>
+const navPage = `<!doctype html><title>App</title><style>@media (prefers-color-scheme: dark){html{background:#000;color:#fff}}</style><body>
 <nav><button id="t1" onclick="show('a')">Week</button> <button id="t2" onclick="show('b')">Reports</button>
  <button id="del" onclick="fetch('/deleted')">Delete account</button>
  <button id="reveal" onclick="pii.style.display='block'">Contacts</button>

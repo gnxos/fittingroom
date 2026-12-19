@@ -257,6 +257,7 @@ func Run(ctx context.Context, o Options) (Result, error) {
 			audit["errors-"+v.device+"-"+scheme] = errs
 		}
 	}
+	dropTwinScheme(dir)
 	if err := restoreKept(o.Out, dir); err != nil {
 		return res, err
 	}

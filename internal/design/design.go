@@ -69,26 +69,38 @@ func LoadMap(project string) (Map, error) {
 	return m, nil
 }
 
-func sortedTokens(s System) []string {
-	keys := make([]string, 0, len(s.Tokens))
-	for k := range s.Tokens {
+// darkColours is each system's dark palette: colours only, since radius, borders and fonts do not change with the scheme.
+var darkColours = map[string]map[string]string{
+	"warm-paper":  {"bg": "#1e1a16", "surface": "#27221d", "text": "#f1e9dc", "muted": "#b3a897", "line": "#3a332b", "accent": "#e08a5f", "on-accent": "#1e1a16"},
+	"quiet-ink":   {"bg": "#0f1115", "surface": "#171a20", "text": "#e8eaee", "muted": "#9aa1ad", "line": "#2a2f38", "accent": "#6c8cff", "on-accent": "#0f1115"},
+	"bold-blocks": {"bg": "#1a1608", "surface": "#25200c", "text": "#fff7d6", "muted": "#cfc7a3", "line": "#fff7d6", "accent": "#ff6a4f", "on-accent": "#111111"},
+	"printout":    {"bg": "#0a0d1a", "surface": "#131830", "text": "#e8e6dc", "muted": "#a3a6b0", "line": "#e8e6dc", "accent": "#6b8eff", "on-accent": "#0a0d1a"},
+}
+
+// vars writes the app's variables for the tokens given, skipping any the map does not name.
+func vars(tokens map[string]string, m Map) string {
+	keys := make([]string, 0, len(tokens))
+	for k := range tokens {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	return keys
-}
-
-// Root is the :root block for the app's own variables. Tokens the map does not name are left out.
-func Root(s System, m Map) string {
 	var b strings.Builder
-	b.WriteString(":root{\n")
-	for _, k := range sortedTokens(s) {
+	for _, k := range keys {
 		if v := m[k]; v != "" {
-			fmt.Fprintf(&b, "  %s: %s;\n", v, s.Tokens[k])
+			fmt.Fprintf(&b, "  %s: %s;\n", v, tokens[k])
 		}
 	}
-	b.WriteString("}\n")
 	return b.String()
+}
+
+// Root is the :root block for the app's own variables, then the dark palette for people whose device is
+// set to dark. Tokens the map does not name are left out.
+func Root(s System, m Map) string {
+	css := ":root{\n" + vars(s.Tokens, m) + "}\n"
+	if d := darkColours[s.Name]; d != nil {
+		css += "@media (prefers-color-scheme: dark){\n:root{\n" + vars(d, m) + "}\n}\n"
+	}
+	return css
 }
 
 // Preview is CSS injected into every page of a capture. It sets the app's variables (when mapped)
@@ -96,8 +108,12 @@ func Root(s System, m Map) string {
 // when the app's styles do not use variables. It is only ever injected into a browser tab; it never touches the project.
 func Preview(s System, m Map) string {
 	t := s.Tokens
-	return Root(s, m) + fmt.Sprintf("html,body{background:%s !important;color:%s !important;font-family:%s !important}\nh1,h2,h3{font-family:%s !important}\n",
+	css := Root(s, m) + fmt.Sprintf("html,body{background:%s !important;color:%s !important;font-family:%s !important}\nh1,h2,h3{font-family:%s !important}\n",
 		t["bg"], t["text"], t["font-body"], t["font-display"])
+	if d := darkColours[s.Name]; d != nil { // a dark capture must show the dark palette, not the light one forced on top
+		css += fmt.Sprintf("@media (prefers-color-scheme: dark){html,body{background:%s !important;color:%s !important}}\n", d["bg"], d["text"])
+	}
+	return css
 }
 
 // Choice is the design system the user picked.
