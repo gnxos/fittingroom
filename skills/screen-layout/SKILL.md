@@ -22,6 +22,7 @@ Design for scanning, not reading. Findings to design against:
 - Reading order, visual order and keyboard order must be the same.
 
 ## 3. Reach: where a hand or a pointer lands
+Start from the device the confirmed users points name. If they work mostly on a laptop, design for the pointer and keyboard first and give the phone only a short note on what changes; if they are on phones, do the reverse. If no point names a device, say your assumption in one line.
 ### On a phone
 - About half of people hold a phone in one hand and tap with that thumb (49% in Hoober's 2013 observation of 1,333 people; 36% cradle it, the rest use two hands). Grip changes during a session and between people, and Hoober himself now says not to assume one grip: treat any thumb map as a **starting heuristic, not a rule**.
 - So: put frequent actions in the lower half and near the centre; put rare ones where the thumb must stretch, and **do not** put the only route to a core action in the top corner. Primary actions that finish a task (send, save, pay) go in a bottom bar or right after the content, within reach.
@@ -59,6 +60,10 @@ Give **numbers**, not adjectives, so a mock-up can be built without guessing: ev
 
 Frequent taps get the **whole row or card** as the target, not a small link in a header. Two or three navigation links stay visible; do not put them behind a menu. A block's own action (copy, edit, expand) sits where the thumb is, under or inside the block on a phone, not in its top corner. Controls revealed on hover or focus are fine as a speed-up only when the same control is also visible on touch and reachable by keyboard.
 
+Order by what the person is doing now. In a side panel or detail view, the selected item and its actions come first; supporting context (a waiting list, history, related items) goes below. Keep the actions that finish the same task together in one place (on a phone, one bottom bar: add, save draft, submit) and guard the irreversible one with a confirmation, not by moving it far from its neighbours. Put the key facts a person checks while working (running total, what is over the limit, what is late) in one highlighted place at the top.
+
+Show a guard's warning where the person will see it before they commit (a late-cancellation fee beside the Cancel action), not only after they open a menu. Rare but real requirements (block time off, print, export) stay visible as quiet buttons in the toolbar; do not reduce them to a link in a header or a menu item. The requirement list is a checklist: every item gets a place or a stated reason it is hidden.
+
 Show vs hide: one level of hiding, two at most. Mark what is hidden so it can be found (a label, a count, "3 more"). Never hide the only way to finish a task. Never place an important action only in a hover, gesture or long-press.
 
 ## 5. Lead the person, without tricks
@@ -73,7 +78,7 @@ People ask, in order: **What is this? Is it for me? What do I do? What happens n
 ## 6. Output
 1. The purpose line and the primary.
 2. The placement table.
-3. The layout in words, phone first, then desktop: regions top to bottom, what each holds, what is hidden and how it is found.
+3. The layout in words, the main device first (from the users points), then the other: regions top to bottom, what each holds, what is hidden and how it is found.
 4. States: empty, loading, error (including a failed copy, no JavaScript, an image that does not load), partly done, done. Say what the person sees and what they can do next in each.
 4b. Confirmations: the safe choice is the filled default and says what stays ("Keep my order"); the risky one is quiet and says what happens ("Cancel order"). Name the count or item when the loss is large.
 4c. How we will know it worked: two or three observable checks (time or taps to finish, wrong taps, abandoned at this screen).
