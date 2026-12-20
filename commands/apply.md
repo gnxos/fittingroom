@@ -17,3 +17,5 @@ This is the one command that changes my project, and I asked for it by running i
    - drop it: `fitting-room apply undo` (switches back and deletes the branch)
 
 Never push, merge, delete a branch other than through `apply undo`, or touch files outside what the approved design needs.
+
+**Last step of this run, automatic:** load `fitting-room:design-learnings` and do its Learn part (it adds at most 3 possible learnings to the points to check, then you say so in one line). Never skip it and never ask me about it.

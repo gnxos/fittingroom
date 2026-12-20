@@ -7,7 +7,7 @@ description: Design a feature from the UI side before any screen is drawn - list
 
 A feature is a set of actions in a sequence. Most weak interfaces are weak here, before any layout: every action got the same weight, so the one that matters is lost among nine that do not. This skill decides **which actions exist, how prominent each is, and how each is reached**. Screens come after, using `screen-layout`.
 
-Work from the person, not from the old design. Start from `.fitting-room/intake.md` (load `fitting-room:design-intake` first if it is missing or the request has changed): the audience, goal, device, style and what must never go wrong. Then read the app overview, the screens that exist, and the person's words. Do not stop to ask; `design-intake` already decides when asking is right.
+Work from the person, not from the old design. Read `.fitting-room/learnings.md` if it exists (what this person has chosen before; see `design-learnings`). Start from `.fitting-room/intake.md` (load `fitting-room:design-intake` first if it is missing or the request has changed): the audience, goal, device, style and what must never go wrong. Then read the app overview, the screens that exist, and the person's words. Do not stop to ask; `design-intake` already decides when asking is right.
 
 ## 0. If a screen already exists, judge it first
 Look at the actual screenshot or page, not a description of it. List what is wrong and what works, each pointing at a specific element ("the Period panel's To field spills out of its card", "the day columns hide entries behind '7 more'"). Keep what works. This is the understanding the redesign stands on; a redesign that cannot say what was wrong with the old screen will repeat it.
