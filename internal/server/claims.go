@@ -80,6 +80,7 @@ func (s *Server) addClaim(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
+	cs.LogAction("add", c, "")
 	writeJSON(w, http.StatusOK, c)
 }
 
@@ -107,6 +108,11 @@ func (s *Server) updateClaim(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if in.Delete {
+		for _, c := range cs.List() {
+			if c.ID == id {
+				cs.LogAction("remove", c, "")
+			}
+		}
 		var turnedDown *claims.Claim // a fault or suggestion not wanted: it also shows under Denied in Aside
 		for _, c := range cs.List() {
 			if c.ID == id && (c.Kind == "fix" || c.Kind == "redesign" && strings.HasPrefix(c.Text, "Suggestion:")) {
@@ -130,6 +136,12 @@ func (s *Server) updateClaim(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
+	}
+	switch {
+	case in.Status != nil:
+		cs.LogAction(*in.Status, c, "")
+	case in.Text != nil:
+		cs.LogAction("edit", c, "")
 	}
 	writeJSON(w, http.StatusOK, c)
 }

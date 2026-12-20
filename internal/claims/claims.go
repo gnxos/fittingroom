@@ -273,3 +273,32 @@ func (s *Store) Remove(id string) error {
 	}
 	return fmt.Errorf("no claim with id %q", id)
 }
+
+// Action is one thing the user did on the board, kept so a later run can see which choices repeat.
+type Action struct {
+	At       int64  `json:"at"`
+	Action   string `json:"action"` // add, remove, or the new status ("kept", "struck", "done", ...); "edit" for a wording change
+	ID       string `json:"id"`
+	Kind     string `json:"kind"`
+	Text     string `json:"text"`     // the point's wording, cut to 200 characters
+	Evidence string `json:"evidence"` // where it points: a screen file or "mockup: NAME"
+	Reason   string `json:"reason,omitempty"`
+}
+
+// LogAction appends what the user just did to actions.jsonl beside claims.json. It never fails a request.
+func (s *Store) LogAction(action string, c Claim, reason string) {
+	t := c.Text
+	if r := []rune(t); len(r) > 200 {
+		t = string(r[:200])
+	}
+	b, err := json.Marshal(Action{At: time.Now().Unix(), Action: action, ID: c.ID, Kind: c.Kind, Text: t, Evidence: c.Evidence, Reason: reason})
+	if err != nil {
+		return
+	}
+	f, err := os.OpenFile(filepath.Join(filepath.Dir(s.path), "actions.jsonl"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	_, _ = f.Write(append(b, '\n'))
+}
