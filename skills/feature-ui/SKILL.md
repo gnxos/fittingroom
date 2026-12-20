@@ -7,7 +7,7 @@ description: Design a feature from the UI side before any screen is drawn - list
 
 A feature is a set of actions in a sequence. Most weak interfaces are weak here, before any layout: every action got the same weight, so the one that matters is lost among nine that do not. This skill decides **which actions exist, how prominent each is, and how each is reached**. Screens come after, using `screen-layout`.
 
-Work from the person, not from the old design. Read first: the app overview and the screens that exist, the confirmed points about who uses it and on what device, and the person's words. If those are missing, state your assumptions in one line each; do not stop to ask.
+Work from the person, not from the old design. Start from `.fitting-room/intake.md` (load `fitting-room:design-intake` first if it is missing or the request has changed): the audience, goal, device, style and what must never go wrong. Then read the app overview, the screens that exist, and the person's words. Do not stop to ask; `design-intake` already decides when asking is right.
 
 ## 1. The situation (4 lines, no more)
 - **Who**, in the situation they are in (hurried, one hand, first time, expert, interrupted).
