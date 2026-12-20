@@ -64,6 +64,10 @@ Order by what the person is doing now. In a side panel or detail view, the selec
 
 Lead with status. The header answers the job's main question at a glance: the object's name, progress (4 of 9 inspected, 3 open), and what needs attention as highlighted counts. Highlight what needs action; mute what is fine.
 
+A disabled or locked action says why, in words beside it ("Scan first to unlock"), and what unlocks it; a greyed button with no reason looks broken. Keep the quieter actions (skip, report a problem) apart from the main pair, so a gloved or hurried tap cannot hit the wrong one.
+
+On a single-purpose screen (a boarding pass, a receipt, a ticket), the one or two actions people come for, such as share or add to wallet, sit right beside the main object in the first screen without scrolling, and any alert goes at the very top. Extras and risky actions go below, lower in emphasis.
+
 Keep the selected item's actions together: one labelled action area right beside or under its details, never in a footer and never mixed in with the data. On a long phone list, collapse finished items into sections at the top and open the current one with a clearly different background, so it is obvious where you are.
 
 Design the screen that carries the requirements. When the brief lists many things to do, show the overview or list where most of them live, not a detail screen that drops the rest; give each requirement not on it one line saying where it lives.
@@ -104,6 +108,9 @@ People ask, in order: **What is this? Is it for me? What do I do? What happens n
 - Works with either hand and with a keyboard.
 - Every number a builder needs is there: sizes, gaps, type sizes, widths, sticky behaviour. The spec is specific rather than short; use the space you have.
 - No tricks from the dark-pattern list.
+
+## Look at what you made
+A design you have not looked at is a guess. When you build a page or mock-up, render it (a headless browser screenshot at the device size) and read the picture before you hand it over. Look for: text that wraps mid-word, boxes whose content spills out of them, buttons or links in the wrong font, a grid cut off with no sign that more exists, large empty areas, a main action that is not where the person's eye or hand is, and a locked action with no reason beside it. Fix what you see and render again. When the person gave a screenshot or an earlier mock-up, put the old and new side by side in your head: say what was wrong with the old one in specific terms (point at the element) before you change it, and keep what worked.
 
 ## What to avoid
 - Putting everything in the first screen because it is "all important".

@@ -9,6 +9,9 @@ A feature is a set of actions in a sequence. Most weak interfaces are weak here,
 
 Work from the person, not from the old design. Start from `.fitting-room/intake.md` (load `fitting-room:design-intake` first if it is missing or the request has changed): the audience, goal, device, style and what must never go wrong. Then read the app overview, the screens that exist, and the person's words. Do not stop to ask; `design-intake` already decides when asking is right.
 
+## 0. If a screen already exists, judge it first
+Look at the actual screenshot or page, not a description of it. List what is wrong and what works, each pointing at a specific element ("the Period panel's To field spills out of its card", "the day columns hide entries behind '7 more'"). Keep what works. This is the understanding the redesign stands on; a redesign that cannot say what was wrong with the old screen will repeat it.
+
 ## 1. The situation (4 lines, no more)
 - **Who**, in the situation they are in (hurried, one hand, first time, expert, interrupted).
 - **The job**, as "When ___, I want to ___, so I can ___".
