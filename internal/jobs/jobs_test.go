@@ -169,7 +169,7 @@ func TestScanAndOverviewAreJobs(t *testing.T) {
 func TestEveryJobIsToldItRunsInsideTheBoard(t *testing.T) {
 	claude, argsFile := fake(t)
 	r := &Runner{Project: t.TempDir(), Claude: claude}
-	for _, k := range []string{"redesign", "understand", "read", "recheck", "suggest", "scan", "overview"} {
+	for _, k := range []string{"redesign", "read", "recheck", "suggest", "scan", "overview"} {
 		if _, err := r.Start(Request{Kind: k}); err != nil {
 			t.Fatal(k, err)
 		}

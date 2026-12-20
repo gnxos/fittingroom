@@ -71,7 +71,7 @@ var (
 	areaRe   = regexp.MustCompile(`^(\d{1,3},){3}\d{1,3}$`)
 	screenRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._ -]{0,80}$`)
 	pointRe  = regexp.MustCompile(`^[0-9a-f]{8}$`)
-	kinds    = map[string]string{"preview": "Preview a design system", "look": "Write a look from a style", "scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Design a screen", "understand": "Understand what I meant", "read": "Read the app", "recheck": "Capture the app", "recapture": "Capture anyway", "capture-data": "Capture with personal data", "rework": "Rework the points", "suggest": "Suggest improvements", "apply": "Apply the chosen look to my project"}
+	kinds    = map[string]string{"preview": "Preview a design system", "look": "Write a look from a style", "scan": "Scan the whole app", "overview": "Explain what this app does", "redesign": "Design a screen", "read": "Read the app", "recheck": "Capture the app", "recapture": "Capture anyway", "capture-data": "Capture with personal data", "rework": "Rework the points", "suggest": "Suggest improvements", "apply": "Apply the chosen look to my project"}
 )
 
 // Runner runs jobs for one project.
@@ -177,8 +177,6 @@ func prompt(project string, q Request) (title, text string, tools []string, err 
 		text = "/fitting-room:fitting-room." + inBoard
 	case "overview":
 		text = "/fitting-room:capture-app." + inBoard
-	case "understand":
-		text = "/fitting-room:understand." + notes
 	case "read":
 		text = "/fitting-room:capture-app." + inBoard
 	case "recheck":
