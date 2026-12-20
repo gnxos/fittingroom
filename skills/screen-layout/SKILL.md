@@ -7,7 +7,7 @@ description: Lay out one screen the way people actually take it in and reach it 
 
 A screen is a conversation with a person who is busy. They arrive with a question, glance, and either find the next step or leave. This skill decides **what goes where and why**: the order things are seen, where each action sits so it is easy or hard to reach on purpose, what is hidden, and how the screen leads to one next step. Colours, fonts and corners are not decided here; those come from the design system (or the app's current look).
 
-Start from `feature-ui` output when it exists: the actions on this screen and their tiers (1 always in view, 2 quiet, 3 one step away, 4 away and guarded, 5 removed). If it does not exist, build that list from what the screen does today, in a few lines, before placing anything.
+Start from `.fitting-room/intake.md` (the written spec of the product, audience, goal, device, style and what must never go wrong; load `fitting-room:design-intake` first if it is missing). Then start from `feature-ui` output when it exists: the actions on this screen and their tiers (1 always in view, 2 quiet, 3 one step away, 4 away and guarded, 5 removed). If it does not exist, build that list from what the screen does today, in a few lines, before placing anything.
 
 ## 1. One purpose, one primary
 Write one sentence: **what this screen is for** and what a person decides or does here. Name the **one primary action**. If two things feel primary, the screen has two jobs: split it, or demote one. Everything else supports or gets out of the way.
@@ -61,6 +61,12 @@ Give **numbers**, not adjectives, so a mock-up can be built without guessing: ev
 Frequent taps get the **whole row or card** as the target, not a small link in a header. Two or three navigation links stay visible; do not put them behind a menu. A block's own action (copy, edit, expand) sits where the thumb is, under or inside the block on a phone, not in its top corner. Controls revealed on hover or focus are fine as a speed-up only when the same control is also visible on touch and reachable by keyboard.
 
 Order by what the person is doing now. In a side panel or detail view, the selected item and its actions come first; supporting context (a waiting list, history, related items) goes below. Keep the actions that finish the same task together in one place (on a phone, one bottom bar: add, save draft, submit) and guard the irreversible one with a confirmation, not by moving it far from its neighbours. Put the key facts a person checks while working (running total, what is over the limit, what is late) in one highlighted place at the top.
+
+Lead with status. The header answers the job's main question at a glance: the object's name, progress (4 of 9 inspected, 3 open), and what needs attention as highlighted counts. Highlight what needs action; mute what is fine.
+
+Keep the selected item's actions together: one labelled action area right beside or under its details, never in a footer and never mixed in with the data. On a long phone list, collapse finished items into sections at the top and open the current one with a clearly different background, so it is obvious where you are.
+
+Design the screen that carries the requirements. When the brief lists many things to do, show the overview or list where most of them live, not a detail screen that drops the rest; give each requirement not on it one line saying where it lives.
 
 Match the screen's job. On a checklist, daily routine or queue the job is to get through the items, so each row shows the name and one status, nothing more, and the header is the title, the date and the progress. Details and per-item actions (note, skip, edit, archive, delete) live one step in, behind a tap on the row itself, not as a menu button on every row; a row with a separate "⋯" beside it feels inconsistent when the row is already tappable. Pick one way to open an item and use it everywhere on the screen. Add no tips, banners or explanatory messages the job does not need.
 
